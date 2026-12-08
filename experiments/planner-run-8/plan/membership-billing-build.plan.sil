@@ -1,0 +1,48 @@
+CONSTRUCT  plan
+ID         membership-billing-build
+VERSION    1
+─────────────────────────────────────────────────────────
+specs:
+  - membership.billing
+
+owns:
+  - src/main.ts  app entry: starts the app, fixes the C-02 clock for the review build, connects adapters
+  - src/routes.ts  route table: mounts L-01's membership.account route
+  - tests/e2e/
+
+contracts:
+  - C-01  toolchain: manifest, TypeScript and test config
+  - C-02  the one clock: time zone, today, date and time formats
+  - C-03  rule-table row shape and as-of lookup, no rows
+  - C-04  freeze allowance logic (R-09)
+
+lanes:
+  - L-01  membership account: fees, discount, guest passes, late cancels, training packs, freezes, monthly charge, screen
+
+integration:
+  - 1. Run the contract tests (C-02, C-03, C-04) and L-01's own tests and acceptance tests against the frozen contracts
+  - 2. Mount L-01's membership.account route in src/routes.ts
+  - 3. In src/main.ts fix the C-02 clock to the review data date (2026-12-07 for the v7 copy; the date of whichever copy the next build uses)
+  - 4. Connect the Classes and Payments stand-ins (the real systems are not available); the switch to the real adapters is a choice, not new code
+  - 5. Load the masked production copy into data/membership/ through L-01's loader
+  - 6. Run end-to-end tests: open membership.account for members covering each rule example; confirm a screen read writes nothing; then generate the review build
+
+serial-share:  about 30%. Contract pass: 3 toolchain files, 3 small shared modules with their tests and one test-data fixture (about 10 files). Integration pass: entry, route table and end-to-end tests (about 4 files). Against L-01: screen, four rules, freeze recording, monthly charge, two adapters with stand-ins, loader, store, config, rows and tests (about 30 files).
+
+risks:
+  - No architecture or blueprint supplied. Stack (Node, TypeScript, Vitest) and all paths are placeholders; the paths are renamed before building, the cut is not.
+  - No architecture says how state is stored. L-01's store is named data/membership/ anyway; the store technology is chosen by L-01 and kept behind one module.
+  - Spec gap: family memberships are not described. If they arrive, the member record (plan, joined date, who pays) widens and could add lanes; R-04 and R-07 would need to say whether they apply per person or per family.
+  - R-04 answer came from the front desk lead, not its owner (membership manager); it does not settle R-04.
+  - R-04 open question (does a freeze count toward 12 months) and R-15 open question (does a freeze move expiry) both read freeze periods. C-04 already exposes freeze periods, and L-01 owns them, so either answer changes L-01 only; if an answer needed a new freeze function in C-04, that is the expensive path.
+  - no rule: the monthly charge sent to Payments (spec boundary "Payments → monthly charge") is planned in L-01 with no rule describing when it runs or what it contains.
+  - question: when does the monthly charge run (which day, which time) and what happens if Payments is down? → L-01
+  - question: when are cancellations read from Classes (on each cancellation, hourly, daily) and what happens if Classes is down? → L-01
+  - question: is a cancellation at exactly 4 hours before start a late cancel? → L-01
+  - question: does "after 12 consecutive months" mean from month 13, or from the 12-month anniversary? Is the discount on the base fee only, not on late fees? → L-01
+  - question: do unused guest passes carry over, and do they reset on the 1st of each month in the studio's time zone? → L-01
+  - question: does a freeze that crosses 31 December count against the old year, the new year, or split? → L-01 (C-04 does not decide this until a rule does)
+  - question: does a pack expire at the end of day 90 or the start of it? → L-01
+  - question: in what order are fees, passes and entitlements shown on membership.account? L-01 follows the screen file's order until a rule gives one → L-01
+  - question: which time zone is the studio's? → C-02 (one setting, owner to answer)
+  - question: when does each rule take effect in production (R-04, R-07, R-09, R-12, R-15)? → rule owners

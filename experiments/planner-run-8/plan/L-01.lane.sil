@@ -1,0 +1,31 @@
+CONSTRUCT  lane
+ID         L-01
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   The front desk's membership account for one member, end to end: monthly fee with the loyalty discount (R-04), Flex Monthly weekend guest passes (R-07), late class cancellation fees (R-12), training pack expiry (R-15), freeze requests and freeze weeks remaining (through C-04), the monthly charge sent to Payments, and the membership.account screen.
+owns:
+  - src/membership/
+  - config/membership.config.json  R-07 config (passes per month, allowed days), plan names, base monthly fee per plan, day pass price, each dated with a review date
+  - config/rule-table.rows.json  R-04 and R-12 rows, effective-from labelled as review dates
+  - data/membership/  the lane's store: members (plan, joined date), freeze periods, guest pass uses, class cancellations and the fee ledger, training packs, monthly charges sent
+  - tests/membership/
+rules:
+  - R-04  rule-table rows; reads member joined date, freeze periods (open question), billing month, base fee for the plan
+  - R-07  config; reads member plan (only Flex Monthly), guest visit date and weekday, passes used this month
+  - R-12  rule-table rows; reads class start time and cancellation time from the Classes adapter
+  - R-15  lane code; reads pack purchase date and today
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+checks:
+  - Classes adapter: builds the real adapter and a stand-in (the real Classes system is not available to build against); tests cover a Classes outage leaving fees unchanged and retried, not lost
+  - Payments adapter: builds the real adapter and a stand-in; a failed monthly charge is kept as unsent and retried, never charged twice for one member and month
+  - Fee work-out and fee record are separate operations; rendering membership.account writes nothing to data/membership/ (test asserts the store is unchanged after a screen read)
+  - Late fee for a month whose charge has already run is recorded with its own date and carried into the next open month's charge, marked with the closed month; the closed charge is never edited
+  - Boundaries: cancellation exactly 4 hours before start; member at exactly 12 months; guest visit when 0 passes left; freeze crossing 31 December; pack on day 90 and day 91
+  - Missing values: member with no plan, plan with no base fee, rule-table row missing for a date; each shows a visible error, not a zero fee
+  - Every assumed value (base fee, day pass price) and every review date is shown on screen as assumed
+  - Screen order of fees, passes and entitlements follows the screen file's order until a rule gives one
+  - All dates and times come from C-02; a test fixes the clock and no code reads the system clock

@@ -1,0 +1,12 @@
+CONSTRUCT  contract
+ID         C-03
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      rule-table-shape
+describes: The shape of a rule-table row (rule key, value name, value, effective-from, review-date label) and a pure lookup "value of rule key + value name as of a date". One row per value under the same rule key (R-04 percent, R-04 months; R-12 amount, R-12 window-hours). Holds no rows; the rows belong to the lane that reads them. Shape tests use rows plainly marked as test data.
+owns:
+  - src/shared/rule-table.ts
+  - tests/contracts/rule-table.test.ts
+  - tests/contracts/fixtures/rule-table.test-data.json
+used-by:
+  - L-01  reads its R-04 and R-12 rows through this shape

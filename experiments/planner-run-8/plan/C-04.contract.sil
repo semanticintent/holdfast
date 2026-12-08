@@ -1,0 +1,13 @@
+CONSTRUCT  contract
+ID         C-04
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      logic
+describes: Freeze allowance (R-09, locked, low). Types for a freeze period (member id, start date, end date) and two pure functions over freeze periods passed in plus a date from C-02: freeze weeks remaining in that date's calendar year, and whether a requested freeze fits the allowance (allowed or refused, with weeks remaining). Works out only; recording a freeze is the lane's separate operation. Contract tests use freeze periods plainly marked as test data.
+owns:
+  - src/shared/freeze.ts
+  - tests/contracts/freeze.test.ts
+rules:
+  - R-09
+used-by:
+  - L-01  shows freeze weeks remaining, refuses requests over the allowance, and passes freeze periods to its R-04 count

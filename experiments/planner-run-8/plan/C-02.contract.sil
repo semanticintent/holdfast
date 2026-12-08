@@ -1,0 +1,11 @@
+CONSTRUCT  contract
+ID         C-02
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      logic
+describes: The one clock for the whole system. One time zone setting (the studio's local zone; which zone is a question for the owner), today() as a calendar date in that zone, now() as a zoned date-time, dates stored as ISO YYYY-MM-DD and date-times as ISO 8601 with offset, dates shown as "2 Nov 2026" and times as "6:00 pm". The clock can be fixed to a given date-time; the review build fixes it to the review data date. No code reads the system clock except this contract.
+owns:
+  - src/shared/clock.ts
+  - tests/contracts/clock.test.ts
+used-by:
+  - L-01  reads today and now for every rule
