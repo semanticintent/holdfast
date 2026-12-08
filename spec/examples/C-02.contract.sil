@@ -3,7 +3,7 @@ ID         C-02
 VERSION    1
 ─────────────────────────────────────────
 kind:      rule-table-shape
-describes: The shape of the rules table (rule key, value, effective-from). The rows are not part of the contract.
+describes: The shape of the rules table (rule key, value name, value, effective-from); a rule with several values, such as R-12 (amount and window), has one row per value. The rows are not part of the contract.
 owns:
   - src/contracts/rule-table/
 

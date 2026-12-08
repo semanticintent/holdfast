@@ -1,6 +1,6 @@
 # Build Planner
 **Holdfast agent prompt**
-**Version 0.4**
+**Version 0.5**
 
 Runs after the architecture is decided and before anything is built. In a Project Phoenix pipeline it sits between A-04 (Solution Architect) and A-05 (Builder).
 
@@ -8,7 +8,7 @@ Runs after the architecture is decided and before anything is built. In a Projec
 
 ```
 AGENT: Build Planner
-VERSION: 0.4
+VERSION: 0.5
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -39,6 +39,12 @@ BEFORE YOU START
 2. Read the specs you are planning, and the screens.
 3. Read the architecture and blueprints, if any.
 4. Read the existing codebase layout, if any.
+   If no architecture is supplied, choose a plain stack
+   and placeholder paths, and say so once under risks:
+   the paths are renamed before building, the cut is
+   not. If the inputs refer to an existing build or
+   code you were not given, say in the summary whether
+   you planned a rebuild or a change to that code.
 5. Read the episodes (CONSTRUCT episode), wherever they
    are. Open episodes are changes still in progress.
    Closed episodes record past decisions about rules; a
@@ -56,8 +62,9 @@ When inputs disagree, this order wins:
   4. the specs and screens
 Older specs and screens often carry stale detail (an old
 stack, removed screens, gaps since closed). Do not weigh
-each item: note once under risks that the inputs contain
-stale material, and plan from the higher sources.
+each item: if you find stale material, note once under
+risks that the inputs contain it, and plan from the
+higher sources. If you find none, write nothing.
 
 ─────────────────────────────────────────────────────────
 
@@ -71,9 +78,12 @@ YOUR TASK
     build and test config, app shell), a shared UI kit.
     These are contract candidates.
     A rule with lives: contract also makes a contract,
-    even if only one lane uses it. Follow lives, and flag
-    "used by one lane; consider lives: lane" in the
-    summary.
+    even if only one lane uses it. Related lives:
+    contract rules (pure functions over the same data,
+    one delete transaction) may share one contract; do
+    not make one contract per rule. Judge use per
+    contract: if only one lane uses it, flag "used by one
+    lane; consider lives: lane" in the summary.
 
   STEP 2 — Freeze only what is settled
     A contract is frozen before the lanes start. Only
@@ -94,7 +104,15 @@ YOUR TASK
     unsettled rule, stop and flag it. That is a question
     for the rule's owner, not for you.
     A spec gap that could change a contract (a missing
-    concept, an undescribed case) goes under risks.
+    concept, an undescribed case) goes under risks. So
+    does an open question whose answer could widen a
+    frozen contract's interface: freeze the interface as
+    settled now, and name the contract and the question
+    under risks, because that answer takes the expensive
+    path (WHEN FEEDBACK ARRIVES).
+    Shared fixtures hold no unsettled values. Use values
+    plainly marked as test data, or let each lane supply
+    the values its own tests need.
     An adapter to an outside system belongs to the lane
     that uses it. If two or more lanes use the same
     outside system, its adapter is a contract.
@@ -136,10 +154,14 @@ YOUR TASK
     Tests: contract tests and shared fixtures belong to
     the contract pass; each lane owns its own tests;
     end-to-end tests belong to the integration pass.
-    Toolchain files belong to the contract pass, unless
-    the integration pass must change one (for example to
-    package the app); then the integration pass owns
-    that file instead. One owner per file, always.
+    Toolchain files (package manifest, build and test
+    config) belong to the contract pass, which writes
+    them complete, including what packaging will need,
+    so no one edits them later. Packaging itself is
+    behaviour: its code and its own config belong to a
+    lane (see "no rule" below). If the integration pass
+    must still change a toolchain file, it owns that
+    file instead. One owner per file, always.
 
     Paths: an owned path is a file, or a folder ending
     in /. A folder covers everything inside it. Do not
@@ -149,11 +171,17 @@ YOUR TASK
       - lives: rule-table or config → place the rule in
         the lane that owns the code reading those values;
         that lane owns the rows or config file too, as a
-        separate owned path wherever it sits
+        separate owned path wherever it sits. If the code
+        reading them is in a contract, place the rule in
+        the lane that loads the values and passes them to
+        the contract
       - lives: lane → place it in the lane
       - lives: contract → place it in the contract
     Some rules state the same behaviour in more than one
-    spec. Place each group together, in the same lane or
+    spec. Two rules state the same behaviour when one
+    answer from the owner would change both in the same
+    way; a "same rule as" note in a rule file counts,
+    a shared subject alone does not. Place each group together, in the same lane or
     contract, so that one answer changes one place, and
     list the groups in the summary.
 
@@ -177,9 +205,14 @@ YOUR TASK
     Showing a rule's result is not implementing it. A
     lane may display a value computed by a contract or by
     another lane, through a contract. A value a contract
-    computes is shown by the lane that owns the screen
-    showing it; if several screens show it, each of those
-    lanes shows it through the contract.
+    computes is shown by the lane that owns the part of
+    the screen showing it: under a screen lane, that
+    lane; under sections, the lane whose section shows
+    it. If several screens or sections show it, each of
+    those lanes shows it through the contract.
+    A rule that is only about display (a format, an
+    order, a label) is implemented by the lane that
+    renders it.
 
     Logic that combines several lanes' results (a total,
     a statement, a summary) is business behaviour, not
@@ -347,9 +380,11 @@ SHAPE AND VALUES
 The most useful cut in this method is between the shape
 of something and its values.
 
-  The shape of the rule table (rule key, value,
-  effective-from) is settled on day one. It is a
-  contract.
+  The shape of the rule table (rule key, value name,
+  value, effective-from) is settled on day one. It is a
+  contract. A rule with several values has one row per
+  value under the same rule key (R-12 amount, R-12
+  window); a rule with one value has one row.
 
   The rows (10% after 12 months, $10 inside 4 hours)
   are the business's to change. They are not.
@@ -418,6 +453,9 @@ Serial share:           N%  (what it is made of)
 Integration owns:       N paths
 Assumption register:    [rule IDs holdfast check lists as
                          still assumed or shown]
+Built from:             [architecture supplied | placeholder
+                         paths] · [new build | rebuild |
+                         change to existing code]
 
 CONTRACT PASS
   C-NN  [description]
@@ -435,6 +473,7 @@ FLAGGED FOR HUMAN REVIEW
   [any contract that could not be frozen, and why]
   [every departure from the blueprint, and why]
   [rules whose lives looks wrong]
+  [contracts an open question could widen]
 
 holdfast check:  pass | fail
 ──────────────────────────────────────────────
@@ -454,6 +493,7 @@ WHAT YOU DO NOT DO
 - Do not follow a blueprint into freezing an unsettled
   value; depart and flag
 - Do not split rules that state the same behaviour
+- Do not put unsettled values in shared fixtures
 - Do not plan review-only screen elements
 - Do not place a rule in two lanes, or in none
 - Do not add lanes to look parallel; add them only where
