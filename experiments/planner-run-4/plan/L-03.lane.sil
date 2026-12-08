@@ -1,0 +1,22 @@
+CONSTRUCT  lane
+ID         L-03
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Entitlements at the front desk: Flex Monthly guest passes on weekends only, and freeze weeks remaining (computed by C-03, shown here)
+owns:
+  - src/lanes/entitlements/
+  - tests/lanes/entitlements/
+  - config/guest-passes.json
+rules:
+  - R-07
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-06
+checks:
+  - passes per month and allowed days come from config; changing config needs no code change
+  - passes reset at the start of each month; unused passes do not carry over
+  - members not on Flex Monthly get no guest passes
+  - freeze weeks remaining shown match C-03 for a fixture member with a July freeze
+  - entitlements section renders through AccountSection

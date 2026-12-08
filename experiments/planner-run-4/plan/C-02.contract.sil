@@ -1,0 +1,16 @@
+CONSTRUCT  contract
+ID         C-02
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      schema
+describes: Member, membership (start date, plan, monthly fee) and freeze record shapes, the core migration, and shared test fixtures. No rule values are seeded.
+owns:
+  - src/contracts/member.ts
+  - db/schema/core.sql
+  - tests/fixtures/
+  - tests/contracts/member.test.ts
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04

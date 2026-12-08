@@ -1,0 +1,20 @@
+CONSTRUCT  lane
+ID         L-04
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Personal training session packs: purchase date, sessions left and expiry, shown on the account screen
+owns:
+  - src/lanes/training-packs/
+  - tests/lanes/training-packs/
+  - db/schema/training-packs.sql
+rules:
+  - R-15
+uses:
+  - C-01
+  - C-02
+  - C-06
+checks:
+  - expiry length is one named constant in the lane, so the expected change is one edit
+  - a session booked on the expiry date is allowed; the day after is refused
+  - expired packs show as expired with sessions lost
+  - training packs section renders through AccountSection

@@ -1,0 +1,25 @@
+CONSTRUCT  lane
+ID         L-01
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Charge each member the right monthly amount: monthly fee with the loyalty discount applied, plus fees other lanes report, sent to Payments; shows the fee section on the account screen
+owns:
+  - src/lanes/monthly-charge/
+  - tests/lanes/monthly-charge/
+  - config/rule-rows/loyalty-discount.json
+rules:
+  - R-04
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+  - C-05
+  - C-06
+checks:
+  - discount reads its threshold and percentage from the rule-table rows; changing a row changes the result with no code change
+  - exactly 12 months: boundary behaves as the row says
+  - a row with a future effective-from is not applied yet
+  - monthly charge sums the discounted fee and every ChargeLine from fixture ChargeSources
+  - Payments adapter is called once per member per month; a retry does not double charge
+  - fee section renders through AccountSection

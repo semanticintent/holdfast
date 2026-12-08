@@ -1,0 +1,45 @@
+CONSTRUCT  plan
+ID         membership-billing-build
+VERSION    1
+─────────────────────────────────────────────────────────
+specs:
+  - membership.billing
+
+owns:
+  - src/app/main.ts  app entry point
+  - src/app/routes.ts  route table
+  - src/app/lane-registry.ts  lists lane modules and hands each its rows/config and contract implementations
+  - src/app/account-page.tsx  places the account sections on membership.account (sections pattern)
+  - tests/e2e/  end-to-end tests
+
+contracts:
+  - C-01  toolchain: package manifest, build and test config
+  - C-02  schema: member, membership and freeze records; shared fixtures
+  - C-03  logic: freeze allowance, 3 weeks per calendar year (R-09)
+  - C-04  rule-table-shape: rule key, value, effective-from; reader interface
+  - C-05  type: ChargeLine, fees a lane reports into the monthly charge
+  - C-06  type: AccountSection, the section interface for membership.account
+
+lanes:
+  - L-01  monthly charge: fee with loyalty discount, plus fees reported by other lanes, sent to Payments
+  - L-02  late class cancellation fee, via the Classes system
+  - L-03  entitlements: weekend guest passes and freeze weeks remaining
+  - L-04  personal training packs and their expiry
+
+integration:
+  - 1. wire lane-registry: give L-01 its loyalty rows and L-02 its late-cancel rows through the C-04 reader, and L-03 its guest-pass config
+  - 2. connect L-02's ChargeLine source (C-05) to L-01's monthly charge
+  - 3. place the four sections (C-06) on account-page in the order fees, entitlements, training packs
+  - 4. register routes and app entry
+  - 5. e2e: a member with a late cancel this month gets one monthly charge holding the discounted fee and the $10 fee
+  - 6. e2e: account page for a member with a freeze shows fee, freeze weeks left, guest passes and pack expiry together
+  - 7. all lane checks and contract tests green, then generate the review build
+
+serial-share:  about 35%. Contract pass: toolchain, core schema and fixtures, freeze logic with tests, rule-table shape and reader, two type files (roughly 12 files with tests). Integration pass: entry, routes, registry, account page, e2e tests (about 6 files). Lanes: about 4 to 6 files each with tests.
+
+risks:
+  - No architecture, blueprint or codebase was supplied; paths and stack (TypeScript) are placeholders and may change contract file names
+  - Spec gap: family memberships not described; a family plan could change the member schema (C-02) and the monthly charge
+  - Spec gap: whether late-cancel fees are part of the Payments monthly charge or charged separately is not stated; the plan assumes one monthly charge (C-05)
+  - R-04 open question (does a freeze count toward 12 months) and R-15 open question (does a freeze move pack expiry) both read freeze records; if answered "pauses" or "moves", L-01 and L-04 need freeze history from C-02/C-03 in a form not yet confirmed
+  - Inputs contain stale material (ep-008 removed R-18 streak from the screen); planned from rules and episodes

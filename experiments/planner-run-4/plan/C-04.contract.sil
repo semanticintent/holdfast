@@ -1,0 +1,12 @@
+CONSTRUCT  contract
+ID         C-04
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      rule-table-shape
+describes: Shape of a rule-table row (rule key, value, effective-from) and the reader interface that returns the row in effect on a date. Holds no rows.
+owns:
+  - src/contracts/rule-table.ts
+  - tests/contracts/rule-table.test.ts
+used-by:
+  - L-01
+  - L-02

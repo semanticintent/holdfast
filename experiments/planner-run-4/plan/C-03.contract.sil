@@ -1,0 +1,14 @@
+CONSTRUCT  contract
+ID         C-03
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      logic
+describes: Freeze allowance: how many freeze weeks a member has used and has left in a calendar year, and whether a freeze request is allowed (3 weeks per calendar year, resets 1 January)
+owns:
+  - src/contracts/freeze.ts
+  - tests/contracts/freeze.test.ts
+rules:
+  - R-09
+used-by:
+  - L-01
+  - L-03
