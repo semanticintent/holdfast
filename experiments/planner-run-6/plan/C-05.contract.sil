@@ -1,0 +1,11 @@
+CONSTRUCT  contract
+ID         C-05
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      type
+describes: Charge item type (memberId, billing month, kind, amount, reference, charged-at) and the interface "charges for a member in a month" that a lane providing extra fees implements. Lets L-01 combine late-cancellation fees into the monthly charge without importing L-03.
+owns:
+  - src/contracts/charges/
+used-by:
+  - L-01
+  - L-03

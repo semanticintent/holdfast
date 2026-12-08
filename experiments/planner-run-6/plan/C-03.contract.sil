@@ -1,0 +1,12 @@
+CONSTRUCT  contract
+ID         C-03
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      schema
+describes: Member record (memberId, plan, continuous-membership start date) and freeze record (memberId, start date, end date) types, the read interface other lanes use to fetch them, and shared test fixtures holding only values plainly marked as test data. The store behind the interface is owned by L-01.
+owns:
+  - src/contracts/members/
+used-by:
+  - L-01
+  - L-02
+  - L-04
