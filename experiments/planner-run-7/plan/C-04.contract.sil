@@ -1,0 +1,13 @@
+CONSTRUCT  contract
+ID         C-04
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      logic
+describes: Freeze allowance (R-09, locked, low). Pure functions over FreezeRecord (C-03) and the clock date (C-02): freezeWeeksUsed(freezes, calendarYear), freezeWeeksRemaining(freezes, calendarYear), canFreeze(freezes, requestedStart, requestedWeeks) returning allowed or refused with the reason. Up to 3 weeks per calendar year, counted by studio-local calendar year. Works out only; it records nothing.
+owns:
+  - src/contracts/freeze-allowance.ts
+  - tests/contracts/freeze-allowance.test.ts
+rules:
+  - R-09
+used-by:
+  - L-05

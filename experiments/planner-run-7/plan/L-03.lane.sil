@@ -1,0 +1,26 @@
+CONSTRUCT  lane
+ID         L-03
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Late class cancellation fee. Reads bookings and cancellations from Classes through its own adapter, works out whether a cancellation is late (R-12 rows: amount and window), records the late fee in its own late-fee store when the cancellation arrives, offers recorded fees to L-01 through the C-06 LateFeeSource, and shows the Class fees section.
+owns:
+  - src/lanes/class-fees/
+  - rule-table/R-12.rows.json
+  - data/late-fees/
+  - tests/lanes/class-fees/
+rules:
+  - R-12
+uses:
+  - C-01
+  - C-02
+  - C-05
+  - C-06
+  - C-07
+checks:
+  - assessLateFee is pure; recordLateFee is called only by the cancellation intake when Classes reports a cancellation, once per booking (idempotent on the booking id)
+  - rendering the Class fees section and reading through LateFeeSource write nothing
+  - boundary: cancelled exactly 4h 00m before start is not late; 3h 59m is late (question, kept in the R-12 rows logic)
+  - R-12 rows load through C-05 (R-12 amount, R-12 window); changing a row changes the fee without a code change
+  - a cancellation that arrives after its month was charged is still recorded with its real incurred date; L-01 bills it in the next open month
+  - Classes adapter talks to the real Classes system; a stand-in is built too because Classes is not available to build against; when Classes is unreachable intake retries and no fee is guessed
+  - LateFeeSource contract tests pass against the real store

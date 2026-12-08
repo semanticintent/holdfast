@@ -1,0 +1,12 @@
+CONSTRUCT  contract
+ID         C-06
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      api
+describes: Fees between lanes. Money type (integer cents, CAD). LateFee (feeId, memberId, classId, classStart, cancelledAt, amount, incurredOn date). A read-only LateFeeSource interface (lateFeesForMember(memberId, range), lateFeesNotIn(feeIds)) that L-03 implements over its own store and L-01 reads to build the monthly statement; the integration pass connects the two. MonthlyStatement type (billing month, base fee, discount, late fees billed with each fee's incurred month, total) for display. Reading through these interfaces never records anything.
+owns:
+  - src/contracts/fees.ts
+  - tests/contracts/fees.test.ts
+used-by:
+  - L-01
+  - L-03

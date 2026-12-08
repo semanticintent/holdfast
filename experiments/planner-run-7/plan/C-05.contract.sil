@@ -1,0 +1,12 @@
+CONSTRUCT  contract
+ID         C-05
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      rule-table-shape
+describes: The shape of a rule table row (ruleKey, valueName, value, effectiveFrom as YYYY-MM-DD), the row-file loader and validator, and lookup of the value in force on a given date. A rule with several values has one row per value under the same rule key. Holds no rows: each lane owns and loads its own row file and passes the values to its own code.
+owns:
+  - src/contracts/rule-table.ts
+  - tests/contracts/rule-table.test.ts
+used-by:
+  - L-01
+  - L-03

@@ -1,6 +1,6 @@
 # Build Planner
 **Holdfast agent prompt**
-**Version 0.7**
+**Version 0.8**
 
 Runs after the architecture is decided and before anything is built. In a Project Phoenix pipeline it sits between A-04 (Solution Architect) and A-05 (Builder).
 
@@ -8,7 +8,7 @@ Runs after the architecture is decided and before anything is built. In a Projec
 
 ```
 AGENT: Build Planner
-VERSION: 0.7
+VERSION: 0.8
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -232,6 +232,42 @@ YOUR TASK
     "question:" with the lane that must answer it, so it
     can become a rule; the lane keeps its choice in one
     place until then.
+
+    Some questions span lanes. If each lane answers them
+    alone, the lanes disagree, and nothing fails. Answer
+    these in the plan, once, and put the answer where
+    every lane reads it:
+      - Time: one clock for the whole system (time zone,
+        what "today" is, how a date is written) in a
+        contract. No lane reads the system clock itself.
+      - When each rule takes effect: when a rule starts
+        to apply in production is the business's
+        decision, not yours: list it as a question for
+        the rule's owner. For the review build, date each
+        rule's rows or config so the review data can show
+        it, and label those dates as review dates. A rule
+        whose start date is after the review data cannot
+        be seen, and so cannot be answered.
+      - Names and values two lanes must agree on (a plan
+        name in one lane's config and another lane's
+        records): one owner, and the others read it
+        through a contract, never by spelling it again.
+      - Values no rule gives (a price, a base fee): name
+        the lane that holds each one and say that the
+        review build shows it as assumed, so reviewers
+        can answer it. An empty value hides the rules
+        that use it.
+      - Periods that close (a month charged, a statement
+        sent): say what happens to anything that arrives
+        for a closed period (a late fee recorded after
+        the month's charge has run). It must not be lost.
+
+    Reading never writes. A section or a provider that a
+    screen reads must not record or change anything.
+    Where a value is worked out and also kept (a fee
+    assessed and recorded), plan two operations: one that
+    works it out, one that records it, and say which lane
+    calls the second and when.
 
     Follow each rule's lives field. Do not move a rule
     somewhere else because you think it belongs there:
@@ -458,6 +494,17 @@ than four, or when the serial share would be more than
 about half the work. Otherwise cut only where behaviour
 separates cleanly. Either way, say why in the summary.
 
+Each lane agent first reads the plan, the contracts and
+the rules before it writes anything. If a lane's own work
+is small (one or two rules, one section), that reading
+costs about as much as the building, and one agent doing
+the lanes one after another is faster and much cheaper.
+Measured once: four small lanes built in parallel took
+longer than one agent building them in turn, and used
+three and a half times the tokens. Cut into lanes only
+where each lane is large enough to outweigh its reading,
+and do not split a small lane further.
+
 Signs the cut is wrong:
   - most lanes have depends-on entries
   - one lane implements most of the volatile rules
@@ -522,6 +569,17 @@ QUESTIONS NO RULE ANSWERS
   [question]  → [lane that must choose until a rule
                  exists]
 
+ANSWERED IN THE PLAN FOR EVERY LANE
+  Clock:            [time zone, "today", date format]
+                    → [contract]
+  Rules take effect: review dates [rule → date], review
+                    data dated [date], rules it cannot
+                    show: [IDs]; production dates asked
+                    of the owners: [IDs]
+  Shared names:     [name or value → owner]
+  Values no rule gives: [value → lane; shown as assumed]
+  Closed periods:   [what arrives late → where it goes]
+
 FLAGGED FOR HUMAN REVIEW
   [any contract that could not be frozen, and why]
   [every departure from the blueprint, and why]
@@ -553,6 +611,9 @@ WHAT YOU DO NOT DO
 - Do not leave state without an owner
 - Do not leave a lane to build only an adapter's
   interface
+- Do not leave a question that spans lanes for each lane
+  to answer alone
+- Do not let reading a screen record or change anything
 - Do not place a rule in two lanes, or in none
 - Do not add lanes to look parallel; add them only where
   the work separates cleanly

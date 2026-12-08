@@ -1,0 +1,24 @@
+CONSTRUCT  lane
+ID         L-02
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Guest passes. Checks a guest visit against the guest-pass config (plan, passes per month, allowed days), records an admitted guest visit when the front desk confirms it, offers a day pass when refused, and shows the Guest passes section (passes left this month).
+owns:
+  - src/lanes/guests/
+  - config/guest-passes.json
+  - data/guest-visits/
+  - tests/lanes/guests/
+rules:
+  - R-07
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-07
+checks:
+  - checkGuestVisit is pure; recordGuestVisit is called only by the front-desk Admit guest action after a passing check; rendering the section writes nothing
+  - the plan the rule applies to is read as a C-03 PlanCode in config, never spelled as text; members on other plans see no guest-pass allowance
+  - weekend is decided on the studio-local date from C-02; a visit at 23:30 Sunday and 00:10 Monday are on different sides
+  - the allowance resets on the first studio-local day of the calendar month; unused passes do not carry over (question, kept in config)
+  - config effective-from is honoured: visits before it use no weekday limit
+  - day pass price has no rule; it is held in config/guest-passes.json and shown as assumed

@@ -1,0 +1,18 @@
+CONSTRUCT  contract
+ID         C-03
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      schema
+describes: Shapes of the state more than one lane reads. Member (memberId, planCode, membership periods with start and optional end dates, so "consecutive months" can be worked out) and the PlanCode list taken from the membership system's plan codes (the one place plan names are spelled, e.g. FLEX_MONTHLY "Flex Monthly"). FreezeRecord (memberId, start date, end date, recordedAt) and a read-only FreezeReader interface; the freeze store itself is written only by L-05. A read-only MemberReader interface over the existing member data. Shared fixtures hold only plainly marked test members and test freezes (no prices, no rule values).
+owns:
+  - src/contracts/members.ts
+  - src/contracts/freezes.ts
+  - db/schema/members.sql
+  - db/schema/freezes.sql
+  - tests/fixtures/members.fixture.ts
+  - tests/contracts/members.test.ts
+used-by:
+  - L-01
+  - L-02
+  - L-04
+  - L-05

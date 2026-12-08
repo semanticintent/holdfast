@@ -1,0 +1,29 @@
+CONSTRUCT  lane
+ID         L-01
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Monthly membership fee and loyalty discount. Works out each member's monthly fee for a billing month (base fee for the plan, R-04 discount from the R-04 rows), combines it with the late fees L-03 has recorded (read through C-06) into the monthly statement, records the month's charge in its own charge ledger and sends it to Payments. Shows the Billing section (monthly fee with discount, fees charged this month).
+owns:
+  - src/lanes/billing/
+  - rule-table/R-04.rows.json
+  - config/plan-fees.json
+  - data/charges/
+  - tests/lanes/billing/
+rules:
+  - R-04
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-05
+  - C-06
+  - C-07
+checks:
+  - computeMonthlyFee and buildStatement are pure; rendering the Billing section and previewing a statement write nothing (store row counts unchanged after render)
+  - recordMonthlyCharge runs only from the monthly charge run, once per member per billing month (idempotent on rerun)
+  - R-04 rows load through C-05 with one row per value (R-04 percent, R-04 months, R-04 freeze-counts); changing a row changes the result without a code change
+  - boundary: exactly 12 consecutive months on the first day of the billing month gets the discount; 11 months and 30 days does not; a gap in membership periods restarts the count
+  - freeze-counts row false makes freeze weeks (C-03) pause the count; true counts them (current guess)
+  - a late fee whose incurred month is already charged is billed on the next open month, shown with its original date, never dropped
+  - base fee for a plan with no row in plan-fees.json shows as missing and blocks that member's charge, not a zero charge
+  - Payments adapter talks to the real Payments system; a stand-in is built too because Payments is not available to build against; Payments failure leaves the charge recorded as unsent and retried, never charged twice

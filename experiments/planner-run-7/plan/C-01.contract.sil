@@ -1,0 +1,17 @@
+CONSTRUCT  contract
+ID         C-01
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      toolchain
+describes: Package manifest, TypeScript build config and test config, written complete (including the build/packaging script entries) so no lane or the integration pass edits them later. Placeholder stack: Node + TypeScript + Vitest + a small server-rendered web app. The start script names the entry path src/app/main.ts, which the integration pass owns.
+owns:
+  - package.json
+  - package-lock.json
+  - tsconfig.json
+  - vitest.config.ts
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04
+  - L-05

@@ -1,0 +1,66 @@
+CONSTRUCT  plan
+ID         membership-billing-build
+VERSION    1
+─────────────────────────────────────────────────────────
+specs:
+  - membership.billing
+
+owns:
+  - src/app/main.ts
+  - src/app/wiring.ts
+  - src/app/jobs.ts
+  - src/app/account-page.ts
+  - tests/e2e/
+
+contracts:
+  - C-01  toolchain: manifest, build and test config
+  - C-02  one clock: studio time zone, today, date formats
+  - C-03  member and freeze record schema, plan codes, test fixtures
+  - C-04  freeze allowance logic (R-09)
+  - C-05  rule-table row shape and loader
+  - C-06  fees api: LateFee, LateFeeSource, MonthlyStatement, Money
+  - C-07  account screen section type and UI kit
+
+lanes:
+  - L-01  monthly fee, loyalty discount, statement, charge run, Payments adapter
+  - L-02  guest passes, weekends only
+  - L-03  late class cancellation fee, Classes adapter
+  - L-04  training pack expiry
+  - L-05  membership freezes
+
+integration:
+  - connect the real C-02 clock (studio zone from config/clock.json) to every lane; tests keep the fixed clock
+  - connect each lane's rule rows/config loader to the lane's code (L-01 R-04 rows and plan fees, L-03 R-12 rows, L-02 guest-pass config)
+  - connect L-03 LateFeeSource implementation to L-01 through C-06; connect the L-05 freeze store as the C-03 FreezeReader for L-01 and L-04
+  - choose the real or stand-in Payments (L-01) and Classes (L-03) adapters for the review build
+  - register the two recording runs in src/app/jobs.ts at the times the plan lists (L-03 cancellation intake, L-01 monthly charge run); no logic in jobs.ts
+  - place the five sections on the member account page in the order the screen file lists its rules (Billing R-04, Guest passes R-07, Freeze R-09, Class fees R-12, Training packs R-15); order is a question
+  - cross-lane example (R-04): member 21 months, froze 3 weeks in July → 10% off; needs L-05 freeze records and L-01 billing
+  - cross-lane check: a late fee recorded by L-03 shows in L-01's statement for the next open billing month
+  - end-to-end: opening the account screen for every member in the review data changes no store (row counts and checksums identical before and after)
+  - all lane checks and rule examples pass, then holdfast review generates the review build
+
+serial-share:  about 30%: contract pass (7 contracts, about 12 source files and 6 contract test files: toolchain, clock, schemas, freeze logic, rule-table loader, fees api, section type and UI kit) plus integration (4 wiring files and the e2e suite), against roughly 5 lanes of about 8 to 10 files and tests each
+
+risks:
+  - no architecture supplied: placeholder stack (Node, TypeScript, Vitest, server-rendered pages) and placeholder paths; the paths are renamed before building, the cut is not
+  - no architecture says how state is stored; each lane's store is named anyway (data/charges/ L-01, data/guest-visits/ L-02, data/late-fees/ L-03, data/training-packs/ L-04, data/freezes/ L-05); member records are an existing source read through C-03
+  - spec gap: family memberships are not described; an answer could widen C-03 Member (linked members, shared plans) and C-06 MonthlyStatement (one charge for several members)
+  - R-04 open question (does a freeze count toward 12 months) is held as an R-04 row value; if the answer needs more than yes or no (e.g. partial months) C-03 FreezeRecord may need widening
+  - R-15 open question (does a freeze move expiry) is a change in L-04 only; freeze records already reach L-04 through C-03
+  - R-07 applies to Flex Monthly only; if other plans get guest passes the config grows, but if the allowance depends on something not in C-03 Member, C-03 widens
+  - members, plans and base fees come from the existing production system (review data is a masked copy); C-03 is frozen on the fields the rules read; a missing field there widens C-03
+  - no rule: recording a freeze request (L-05) and the monthly charge run that sends charges to Payments (L-01); write rules for both
+  - question: when does the monthly charge run happen and which month does it charge (in advance or arrears)? → L-01
+  - question: what happens when Payments refuses or is unreachable? → L-01
+  - question: is a member exactly 12 months in on the billing month's first day discounted? → L-01
+  - question: what is the base monthly fee for each plan? → L-01 (shown as assumed)
+  - question: do unused guest passes carry over, and is the month calendar or rolling? → L-02
+  - question: what is the day pass price? → L-02 (shown as assumed)
+  - question: is a cancellation exactly 4 hours before start late? → L-03
+  - question: how and how often does Classes report cancellations, and what happens while Classes is unreachable? → L-03
+  - question: is a pack usable on its expiry date, and how are pack purchases recorded in production? → L-04
+  - question: how is a freeze spanning 31 December counted, and can a freeze start in the past? → L-05
+  - question: in what order are the account screen sections shown? → integration follows the screen file until a rule exists
+  - question: which time zone is the studio in? → C-02 config, set once
+  - question: when does each rule take effect in production (go-live 2026-12-18)? review build uses the effective-from dates in the summary

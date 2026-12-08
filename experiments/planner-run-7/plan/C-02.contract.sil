@@ -1,0 +1,16 @@
+CONSTRUCT  contract
+ID         C-02
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      type
+describes: The one clock for the whole system. A Clock interface (now(), today()) and date helpers. All business dates are the studio's local time zone, read from one setting in this contract; "today" is the studio-local calendar date; dates are written ISO 8601 (YYYY-MM-DD, times YYYY-MM-DDTHH:mm with offset); a billing month is written YYYY-MM; weekday and calendar-month/calendar-year helpers (weekend = Saturday or Sunday, studio-local). No lane reads the system clock itself; the integration pass supplies the real clock, tests supply a fixed one. Contract tests cover DST changeover days and month/year boundaries.
+owns:
+  - src/contracts/clock.ts
+  - config/clock.json
+  - tests/contracts/clock.test.ts
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04
+  - L-05

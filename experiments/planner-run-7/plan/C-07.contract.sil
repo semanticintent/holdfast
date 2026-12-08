@@ -1,0 +1,16 @@
+CONSTRUCT  contract
+ID         C-07
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      ui-kit
+describes: The member account screen section contract (sections pattern). AccountSection type: id, title, and a read-only render(memberId, asOfDate) that returns markup and may only read; plus an optional list of front-desk actions (name, handler) that each lane implements behind an explicit button press. Shared plain UI kit (money, date and count formatting using the C-02 date format) so every section looks the same. No section order lives here.
+owns:
+  - src/contracts/account-section.ts
+  - src/ui-kit/
+  - tests/contracts/account-section.test.ts
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04
+  - L-05

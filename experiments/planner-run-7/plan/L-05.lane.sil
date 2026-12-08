@@ -1,0 +1,20 @@
+CONSTRUCT  lane
+ID         L-05
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Membership freezes. Takes a front-desk freeze request, checks it with the C-04 freeze allowance (R-09), records an allowed freeze in the freeze store, and shows the Freeze section (freeze weeks used and remaining this calendar year).
+owns:
+  - src/lanes/freezes/
+  - data/freezes/
+  - tests/lanes/freezes/
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+  - C-07
+checks:
+  - recordFreeze is called only by the front-desk Request freeze action after canFreeze allows it; rendering the Freeze section writes nothing
+  - the freeze store matches the C-03 FreezeRecord schema; FreezeReader contract tests pass against the real store
+  - a freeze spanning 31 December counts each week in the calendar year it falls in (question, kept in the lane until C-04 behaviour is confirmed by tests)
+  - weeks remaining shown equals C-04 freezeWeeksRemaining for the studio-local current year

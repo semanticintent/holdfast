@@ -1,0 +1,22 @@
+CONSTRUCT  lane
+ID         L-04
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Personal training pack expiry. Keeps the member's training pack purchases, works out each pack's expiry date (R-15, kept in one place in the lane) and shows the Training packs section (packs, sessions left, expiry date, expired packs marked).
+owns:
+  - src/lanes/training-packs/
+  - data/training-packs/
+  - tests/lanes/training-packs/
+rules:
+  - R-15
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-07
+checks:
+  - expiry is worked out on read from purchase date and is never written back; rendering the section writes nothing
+  - the expiry length and R-15 effective-from sit in one constant module in the lane so an answer changes one file
+  - boundary: a pack is usable on its expiry date and expired the day after (question, kept in the lane)
+  - freeze records are read through C-03 so the "freeze moves expiry" option is one change in this lane; current choice is expiry stays the same
+  - packs bought before the R-15 effective-from show no expiry
