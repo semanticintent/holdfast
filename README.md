@@ -4,6 +4,8 @@
 
 **Reaction-Driven Delivery. Spec as a living contract.**
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24972164.svg)](https://doi.org/10.5281/zenodo.24972164)
+
 > Status: early (December 2026). The spec format, its checks and the review-page generator run on one fictional example. Nothing has been used with real business users, and no speed or quality claim has been measured.
 
 ---
@@ -125,6 +127,12 @@ What has been tested, and what is still a claim. Updated with each version.
 - One screen, one record. The generator has not been tried on a multi-screen system.
 - Answers are not collected. The review page shows the questions and buttons, but nothing stores or sends the answers yet.
 - The rule lifecycle is checked, not driven. Moving a rule from one status to the next is still a manual edit to its file.
+
+## Cite
+
+Michael Shatny (2026). *Holdfast: Reaction-Driven Delivery — spec as a living contract.* Zenodo. [10.5281/zenodo.24972164](https://doi.org/10.5281/zenodo.24972164)
+
+This concept DOI always points to the latest version. Version 0.1.0 alone is [10.5281/zenodo.24972165](https://doi.org/10.5281/zenodo.24972165). [`CITATION.cff`](CITATION.cff) has the details.
 
 ## Next steps
 
