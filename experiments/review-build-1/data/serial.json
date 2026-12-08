@@ -1,0 +1,51 @@
+{
+  "screen": "membership.account",
+  "title": "Jordan Reyes",
+  "subtitle": "Member since 14 Mar 2025 · Flex Monthly plan · Harbour Lane Fitness (fictional)",
+  "note": "Fictional club, member and data. Every value comes from the serial build (experiments/serial-baseline-1/app), seeded in a temp folder by export-serial.ts; today 7 Dec 2026, billing month 2026-12.",
+  "sections": [
+    {
+      "heading": "Billing",
+      "rows": [
+        {
+          "label": "Monthly fee",
+          "value": "$53.10",
+          "rule": "R-04",
+          "inputs": "Base fee $59.00 from the build's shipped data/membership/plan-fees.json (marked ASSUMED there; the $60.00 demo value was not supplied) · member since 14 Mar 2025 · Freeze 6–27 Jul 2026 entered with requestFreeze: refused by the build (\"only 21 freeze day(s) left in 2026; 22 requested\"), so no freeze is stored · R-04 rows as shipped",
+          "case": "The build counted 20 months and took 10% ($5.90) off the $59.00 fee."
+        },
+        {
+          "label": "Class late-cancellation fees this month",
+          "value": "$10.00",
+          "rule": "R-12",
+          "inputs": "6:00 pm Spin on 2 Dec, cancelled at 3:05 pm (2 h 55 m before), local times with no offset · R-12 rows as shipped · stand-in Classes",
+          "case": "Jordan cancelled the 6:00 pm Spin at 3:05 pm; the build recorded a late-cancellation fee of $10.00."
+        },
+        {
+          "label": "Guest passes left this month",
+          "value": "2 of 2",
+          "rule": "R-07",
+          "inputs": "No guest visits this month · config/guest-passes.json as shipped"
+        }
+      ]
+    },
+    {
+      "heading": "Membership",
+      "rows": [
+        {
+          "label": "Freeze weeks available",
+          "value": "3 weeks of 3 weeks left in 2026",
+          "rule": "R-09",
+          "inputs": "Freeze 6–27 Jul 2026 entered with requestFreeze: refused by the build (\"only 21 freeze day(s) left in 2026; 22 requested\"), so no freeze is stored"
+        },
+        {
+          "label": "Personal training sessions left",
+          "value": "3, expire 31 Jan 2027",
+          "rule": "R-15",
+          "inputs": "5-pack bought 2 Nov 2026 · 2 used (demo dates 9 and 16 Nov 2026; build answered accepted, accepted)",
+          "case": "The build shows 3 sessions left, expiring 31 Jan 2027, active on 7 Dec 2026."
+        }
+      ]
+    }
+  ]
+}
