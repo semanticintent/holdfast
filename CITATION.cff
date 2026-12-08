@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use or reference this work, please cite it as below."
+title: "Holdfast: Reaction-Driven Delivery — spec as a living contract"
+abstract: >
+  A method, spec format and tools for AI-assisted software delivery from incomplete
+  requirements. A working system is built from what is known plus clearly labelled
+  assumptions; the business shapes it by reacting to a review build on real, not live,
+  data; changes are absorbed quickly without breaking what the business has already
+  confirmed. Each business rule carries a status (assumed, shown, confirmed, locked),
+  one business owner whose answer alone confirms it, and a likelihood of change that
+  decides where it may live in the design. Version 0.1: a spec format extending the
+  EMBER .sil format of Project Phoenix, seven program checks, and a generator that
+  builds the review page and a production page from the spec, tested on one fictional
+  example. Not yet used with real business users; the speed and quality benefit is
+  not measured.
+authors:
+  - family-names: "Shatny"
+    given-names: "Michael"
+    orcid: "https://orcid.org/0009-0006-2011-3258"
+    affiliation: "Semantic Intent"
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/semanticintent/holdfast"
+keywords:
+  - requirements-engineering
+  - spec-driven-development
+  - agentic-workflows
+  - business-rules
+  - last-responsible-moment
+  - specification-by-example
+  - semantic-intent

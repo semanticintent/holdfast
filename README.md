@@ -99,6 +99,29 @@ Taken alone, none of the parts above is new. The claim is the combination, made 
 
 Whether this combination delivers faster without losing quality is not yet measured.
 
+## Status of claims
+
+What has been tested, and what is still a claim. Updated with each version.
+
+| Claim | Status | Evidence |
+|---|---|---|
+| The spec format can express each rule's status, owner, likelihood of change and place in the design | **Tested** on one fictional example | 12 `.sil` files in [`spec/examples/`](spec/examples/) |
+| The files stay compatible with EMBER and Project Phoenix | **Tested** | They parse with `@semanticintent/ember` 0.1.2, unchanged |
+| The seven checks catch the problems they describe | **Tested** | 12 tests, each making one deliberate violation, plus a clean run of the example |
+| The review page can be generated from the spec, and the production build contains no review-only element | **Tested** on one screen | 9 tests; [`demo/review.html`](demo/review.html) and [`demo/production.html`](demo/production.html) |
+| Business people will answer questions asked on their own data, and the rule lifecycle works with real owners | **Not tested** | Never used with real business users |
+| Treating silence as "not confirmed", with a dated go-live list, leads to better decisions than sign-off documents | **Not tested** | |
+| Placing rules by how settled they are makes later changes cheaper | **Not tested** | No real codebase built this way yet |
+| A Build Planner lets agents build in parallel lanes faster without losing quality | **Not built** | The planner prompt and the experiment are next steps |
+| AI cuts one iteration from a sprint to hours | **Assumed** | The enabling premise; not measured here |
+
+**Known limits of version 0.1:**
+
+- The data file is written by hand. It stands in for what a running system would show; generating it from a real system is not built.
+- One screen, one record. The generator has not been tried on a multi-screen system.
+- Answers are not collected. The review page shows the questions and buttons, but nothing stores or sends the answers yet.
+- The rule lifecycle is checked, not driven. Moving a rule from one status to the next is still a manual edit to its file.
+
 ## Next steps
 
 1. ~~Draw a mock review page with synthetic data.~~ Done: [mockups/review-page.html](mockups/review-page.html).
