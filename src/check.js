@@ -62,10 +62,10 @@ export function check(model) {
     for (const id of ids(rv.fields.changed)) if (!episodes[id]) fail(2, rv.id, `episode ${id} not found`)
   }
 
-  // 6. Pending rules need a go-live date on the latest review.
+  // 6. Once a review build exists, pending rules need a go-live date on the latest review.
   const register = pending(model).map((r) => r.id)
-  if (register.length && !latest?.fields['go-live']) {
-    fail(6, latest?.id ?? '(no review)', `${register.length} rules still assumed or shown, but no go-live date set`)
+  if (register.length && latest && !latest.fields['go-live']) {
+    fail(6, latest.id, `${register.length} rules still assumed or shown, but no go-live date set`)
   }
 
   checkPlan(model, fail)

@@ -221,7 +221,7 @@ A review build or a release is blocked until these pass:
 3. **No uncertain rule in a contract.** A rule with `lives: contract` must be `confirmed` or `locked` and `likely-to-change: low`. This is Lean's "last responsible moment" turned into a check: don't build into the foundations what the business hasn't settled.
 4. A `confirmed` or `locked` rule has a `Yes`, `Corrected` or option answer from its `owner`.
 5. An `open` field has `options`.
-6. If any rule is still `assumed` or `shown`, the latest review sets a `go-live` date, and those rules make up the generated before-go-live list. Nothing ships as an unlisted guess.
+6. Once a review build exists, if any rule is still `assumed` or `shown`, the latest review sets a `go-live` date, and those rules make up the generated before-go-live list. Nothing ships as an unlisted guess.
 7. A rule's status agrees with the reviews. A `shown` rule appears in at least one review. An `assumed` rule appears in no review except the latest, where it is new.
 
 When the folder holds a plan, five more checks run on it:

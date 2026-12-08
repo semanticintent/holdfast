@@ -190,3 +190,12 @@ test('check 8: a note after an owned path does not hide an overlap', () => {
   })
   assert.ok(r.failures.some((f) => f.check === 8 && /src\/billing/.test(f.message)))
 })
+
+test('check 6: before the first review build, assumed rules need no go-live date', () => {
+  const r = withCopy((edit) => {
+    for (const v of ['v5', 'v6', 'v7']) edit(`${v}.review.sil`, 'CONSTRUCT  review', 'CONSTRUCT  draft-review')
+    edit('R-04.rule.sil', 'status:            shown', 'status:            assumed')
+    edit('R-12.rule.sil', 'status:            shown', 'status:            assumed')
+  })
+  assert.ok(!r.failures.some((f) => f.check === 6))
+})
