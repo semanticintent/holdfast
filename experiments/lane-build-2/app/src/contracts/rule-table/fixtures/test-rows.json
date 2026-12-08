@@ -1,0 +1,6 @@
+[
+  { "ruleKey": "TEST-RULE", "valueName": "testAmountCents", "value": 111, "effectiveFrom": "2000-01-01" },
+  { "ruleKey": "TEST-RULE", "valueName": "testAmountCents", "value": 222, "effectiveFrom": "2000-06-01" },
+  { "ruleKey": "TEST-RULE", "valueName": "testLabel", "value": "test-label", "effectiveFrom": "2000-01-01" },
+  { "ruleKey": "TEST-OTHER", "valueName": "testAmountCents", "value": 999, "effectiveFrom": "1999-01-01" }
+]

@@ -1,0 +1,9 @@
+{
+  "note": "DEMO stand-in Classes data for end-to-end tests; not real bookings",
+  "bookings": [
+    { "bookingId": "DEMO-BK-001", "memberId": "DEMO-M-001", "className": "DEMO class", "startsAt": "2026-12-21T18:00:00-05:00" }
+  ],
+  "cancellations": [
+    { "cancellationId": "DEMO-CX-001", "bookingId": "DEMO-BK-001", "memberId": "DEMO-M-001", "cancelledAt": "2026-12-21T16:30:00-05:00" }
+  ]
+}

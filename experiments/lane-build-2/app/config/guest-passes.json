@@ -1,0 +1,8 @@
+{
+  "rule": "R-07",
+  "passesPerMonth": 2,
+  "eligiblePlans": ["Flex Monthly"],
+  "allowedDays": ["Saturday", "Sunday"],
+  "frozenMemberKeepsPasses": true,
+  "dayPassPriceCents": null
+}

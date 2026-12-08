@@ -1,0 +1,3 @@
+[
+  { "note": "DEMO placeholder so the demo screen can show a fee. NOT a business fee: no rule gives a plan fee; the real one is an open plan question (L-01).", "ruleKey": "plan-fee", "valueName": "Flex Monthly", "value": 12345, "effectiveFrom": "2000-01-01" }
+]
