@@ -1,0 +1,24 @@
+CONSTRUCT  lane
+ID         L-01
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Work out the member's monthly fee with any loyalty discount applied, return it as a charge line and a Billing row, and show the freeze weeks left (computed by C-03) as a Membership row.
+owns:
+  - src/lanes/monthly-fee/
+  - test/lanes/monthly-fee/
+  - config/rule-tables/loyalty-discount.json
+rules:
+  - R-04
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+  - C-05
+checks:
+  - Threshold (12 months), discount (10%) and "freeze counts toward the months" are rows in loyalty-discount.json, not constants in code; flipping the freeze row changes the result without a code change
+  - A member at exactly 12 months on the first day of the billing month gets the discount; 11 months and 30 days does not
+  - Fee is rounded to the cent once, after the discount
+  - A row with a later effective-from does not apply to an earlier billing month
+  - The freeze row shows "0 of 3 left in 2026" for the fixture member and reads the number from C-03 only
+  - The charge line and the screen rows match the C-05 types

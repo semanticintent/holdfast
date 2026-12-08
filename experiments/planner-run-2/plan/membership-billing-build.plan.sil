@@ -1,0 +1,45 @@
+CONSTRUCT  plan
+ID         membership-billing-build
+VERSION    1
+─────────────────────────────────────────────────────────
+specs:
+  - membership.billing
+
+owns:
+  - src/app.ts
+  - src/routes.ts
+  - src/lanes/registry.ts
+  - src/screens/membership-account/
+  - src/billing/monthly-charge.ts
+  - test/integration/
+
+contracts:
+  - C-01  rule-table shape: rule key, value, effective-from
+  - C-02  member account schema: member, plan, membership start, billing month
+  - C-03  freeze allowance (R-09): freeze records, weeks left per calendar year, refuse a 4th week
+  - C-04  shared test fixtures: the fictional member Jordan Reyes and the club calendar
+  - C-05  screen section and charge-line types every lane returns to the integration pass
+
+lanes:
+  - L-01  monthly fee with loyalty discount, and the freeze-weeks row on the screen
+  - L-02  late class cancellation fees
+  - L-03  Flex Monthly guest passes
+  - L-04  personal training packs and their expiry
+
+integration:
+  - Register the four lane modules in src/lanes/registry.ts
+  - Mount GET /members/:memberId/account?billingMonth= in src/routes.ts and src/app.ts
+  - Compose the membership.account screen from the lane sections in the order Billing (L-01, L-02, L-03) then Membership (L-01 freeze row, L-04)
+  - Assemble the monthly charge for Payments from L-01's fee line and L-02's fee lines in src/billing/monthly-charge.ts
+  - Run every lane's acceptance tests and contract tests together against the C-04 fixtures
+  - Run test/integration/: the screen for Jordan Reyes in December 2026 matches data/membership.account.json row for row
+  - Then generate the review build
+
+serial-share:  about 35%. Contract pass about 20% (five small contracts, of which C-03 carries real behaviour: R-09 and its data access; C-04 fixtures take the rest). Integration pass about 15% (registry, one route, screen composition, monthly-charge assembly, end-to-end test). The four lanes are each small, so the fixed serial work is a large share; this is why the speed-up is modest.
+
+risks:
+  - Family memberships are a spec gap. If a family plan shares freeze weeks or guest passes, C-02 (member schema) and C-03 (freeze) would change.
+  - R-04 open question "Does a freeze count toward the 12 months?" is unanswered by its owner (the v6 answer came from the front desk lead, not the membership manager). L-01 reads it as a rule-table row so the answer is a value change, but it needs C-03 to expose freeze history by date, which C-03 does from day one.
+  - R-15 open question "Does a membership freeze move the expiry date?" If the answer is yes, L-04 starts using C-03; C-03 already exposes freeze periods, so no contract change is expected.
+  - The Classes boundary (bookings and cancellations) is not described. If its cancellation record lacks the class start time, L-02 cannot compute the window; C-05 charge-line type is not affected.
+  - The Payments boundary shape for the monthly charge is not described; a change there lands in the integration pass and C-05.

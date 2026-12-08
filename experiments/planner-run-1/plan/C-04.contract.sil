@@ -1,0 +1,13 @@
+CONSTRUCT  contract
+ID         C-04
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      fixture
+describes: Fictional member Jordan Reyes (member since 14 Mar 2025, Flex Monthly, base fee 60.00, frozen 6 to 27 Jul 2026, 6 pm Spin on 2 Dec cancelled at 3:05 pm, 5-pack bought 2 Nov 2026 with 2 used, no guest visits) and a fixed test clock. Facts only; no rule outcome is written into the fixture.
+owns:
+  - test/fixtures/members/
+  - test/fixtures/clock.ts
+used-by:
+  - L-01
+  - L-02
+  - L-03

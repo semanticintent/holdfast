@@ -1,0 +1,26 @@
+CONSTRUCT  lane
+ID         L-02
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   A class cancelled inside the late window is charged the late-cancellation fee, the fee appears on the account screen, and it is handed to the monthly charge as a charge line.
+owns:
+  - src/classes/
+  - src/rules/rows/R-12.json
+  - src/db/migrations/classes/
+  - src/screens/membership-account/rows/classes.ts
+  - test/lanes/L-02/
+rules:
+  - R-12
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+depends-on:
+checks:
+  - Fee amount and window are read from rule-table rows; changing a row changes the outcome with no code change
+  - Cancellation exactly 4 hours before start is not late (less than 4 hours only)
+  - Window is measured in the club's local time, including across a daylight-saving change
+  - A class cancelled by the studio never charges a fee
+  - Charge lines emitted pass the C-03 charge-line contract test
+  - Row provider returns rows that pass the C-03 contract test

@@ -85,8 +85,8 @@ function checkPlan(model, fail) {
   const { plans, contracts, lanes, rules, specs } = model
   if (Object.keys(plans).length === 0) return
 
-  // 8. No path owned twice: lanes and contracts own disjoint paths.
-  const owners = [...Object.values(contracts), ...Object.values(lanes)]
+  // 8. No path owned twice: contracts, lanes and the plan's integration files own disjoint paths.
+  const owners = [...Object.values(plans), ...Object.values(contracts), ...Object.values(lanes)]
     .flatMap((c) => list(c.fields.owns).map((path) => ({ id: c.id, path })))
   for (let i = 0; i < owners.length; i++) {
     for (let j = i + 1; j < owners.length; j++) {
@@ -127,7 +127,9 @@ function checkPlan(model, fail) {
   // 10. Lanes use existing contracts and depend on existing lanes; contracts name existing lanes.
   for (const l of Object.values(lanes)) {
     for (const id of ids(l.fields.uses)) if (!contracts[id]) fail(10, l.id, `uses contract ${id}, which does not exist`)
-    for (const id of ids(l.fields['depends-on'])) if (!lanes[id]) fail(10, l.id, `depends on lane ${id}, which does not exist`)
+    for (const id of ids(l.fields['depends-on'])) {
+      if (!lanes[id]) fail(10, l.id, `depends on lane ${id}, which does not exist` + (id.toLowerCase() === 'none' ? ' (leave depends-on empty when the lane waits for nothing)' : ''))
+    }
   }
   for (const c of Object.values(contracts)) {
     for (const id of ids(c.fields['used-by'])) {

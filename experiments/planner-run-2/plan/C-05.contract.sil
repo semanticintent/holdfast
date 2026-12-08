@@ -1,0 +1,15 @@
+CONSTRUCT  contract
+ID         C-05
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      type
+describes: What each lane hands to the integration pass. A screen row (label, value, rule ID, inputs, optional case text) and a charge line (member id, billing month, amount, kind, rule ID). No lane imports another lane; the integration pass composes these.
+owns:
+  - src/contracts/account-section.ts
+  - src/contracts/charge-line.ts
+  - test/contracts/section-and-charge.test.ts
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04

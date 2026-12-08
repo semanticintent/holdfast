@@ -1,0 +1,22 @@
+CONSTRUCT  lane
+ID         L-03
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Front desk sees each member's personal training sessions left and when they expire.
+owns:
+  - src/training/
+  - src/db/migrations/training/
+  - src/screens/membership-account/rows/training.ts
+  - test/lanes/L-03/
+rules:
+  - R-15
+uses:
+  - C-02
+  - C-03
+  - C-04
+depends-on:
+checks:
+  - Expiry is computed in one function so the open freeze question changes one place
+  - Expiry across a month end and a year end, and a pack bought on 29 Feb
+  - A pack with all sessions used shows no expiry; an expired pack shows 0 sessions left
+  - Row provider returns rows that pass the C-03 contract test

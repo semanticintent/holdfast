@@ -1,0 +1,17 @@
+CONSTRUCT  contract
+ID         C-03
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      type
+describes: The account screen row (heading, label, value, rule, inputs, case) that each lane's row provider returns; the screen shell that groups rows under Billing and Membership with the review-only panels; and the charge line (member, month, amount, rule, reason) that fee sources hand to the monthly charge, with a stub source for lane tests.
+owns:
+  - src/contracts/account-row.ts
+  - src/contracts/charge-line.ts
+  - src/screens/membership-account/AccountScreen.tsx
+  - src/screens/membership-account/row-providers.ts
+  - test/contracts/account-row.test.ts
+  - test/contracts/charge-line.test.ts
+used-by:
+  - L-01
+  - L-02
+  - L-03

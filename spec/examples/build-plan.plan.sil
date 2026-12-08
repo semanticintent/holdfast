@@ -18,7 +18,11 @@ lanes:
   - L-04 personal training packs
   - L-05 member account screen
 
+owns:
+  - src/app/
+
 integration:
+  - wire the lanes together in src/app/, the only place that imports lane code
   - wire L-02 charges into the L-01 statement through C-03
   - run every rule example and contract test together
   - holdfast check, then holdfast review for the next review build

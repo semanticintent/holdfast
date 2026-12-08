@@ -1,0 +1,13 @@
+CONSTRUCT  contract
+ID         C-03
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      api
+describes: Membership freezes. Stores freeze periods per member, answers weeks used and weeks left in a calendar year, refuses a request beyond 3 weeks in a calendar year, and lists freeze periods by date for other rules to read.
+owns:
+  - src/contracts/freeze/
+  - test/contracts/freeze/
+rules:
+  - R-09
+used-by:
+  - L-01

@@ -1,0 +1,17 @@
+CONSTRUCT  contract
+ID         C-02
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      schema
+describes: Member, membership periods (start, end, plan) and freeze periods (start, end), plus the freeze-allowance check of R-09 (at most 3 freeze weeks per calendar year) and freeze weeks remaining.
+owns:
+  - src/domain/member.ts
+  - src/domain/freeze.ts
+  - src/db/migrations/shared/
+  - test/contracts/freeze.test.ts
+rules:
+  - R-09
+used-by:
+  - L-01
+  - L-02
+  - L-03

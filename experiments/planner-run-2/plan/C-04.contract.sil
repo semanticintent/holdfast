@@ -1,0 +1,13 @@
+CONSTRUCT  contract
+ID         C-04
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      fixture
+describes: Shared test data: the fictional member Jordan Reyes (member since 14 Mar 2025, Flex Monthly, base fee 60.00, frozen 6 to 27 Jul 2026, a 5-pack bought 2 Nov 2026 with 2 used, a 6:00 pm Spin on 2 Dec 2026 cancelled at 3:05 pm) and a fixed "today" for tests.
+owns:
+  - test/fixtures/
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04

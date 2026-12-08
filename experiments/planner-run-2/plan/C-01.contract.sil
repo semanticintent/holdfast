@@ -1,0 +1,12 @@
+CONSTRUCT  contract
+ID         C-01
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      rule-table-shape
+describes: The shape of a rule-table row (rule key, value, effective-from) and how rows are looked up for a given date. The rows themselves belong to the lane that reads them.
+owns:
+  - src/contracts/rule-table.ts
+  - test/contracts/rule-table.test.ts
+used-by:
+  - L-01
+  - L-02

@@ -155,6 +155,9 @@ lanes:
   - L-01 monthly fee and loyalty discount
   - L-05 member account screen
 
+owns:
+  - src/app/
+
 integration:
   - run every rule example and contract test together
 
@@ -198,11 +201,12 @@ checks:
 | Construct | Field | Meaning |
 |---|---|---|
 | `plan` | `specs`, `contracts`, `lanes` | What the plan covers. Every contract and lane file must be listed. |
-| `plan` | `integration`, `serial-share`, `risks` | The pass that brings lanes together, the share of work that cannot run in parallel, and what could force a contract to change. |
+| `plan` | `owns` | Files the integration pass writes: the app entry point, route tables, registries of lane modules. The only files allowed to import from more than one lane. |
+| `plan` | `integration`, `serial-share`, `risks` | The pass that brings lanes together, the share of build effort that cannot run in parallel, and what could force a contract to change. |
 | `contract` | `kind` | `schema` · `api` · `event` · `type` · `fixture` · `rule-table-shape` |
 | `contract` | `owns`, `rules`, `used-by` | Paths only the contract pass writes; rules built into it (only `lives: contract`); the lanes that use it. |
 | `lane` | `owns`, `rules`, `uses` | Paths only this lane writes; rules it implements; contracts it builds on. |
-| `lane` | `depends-on`, `checks` | Other lanes it must wait for (avoid); checks beyond its rules' examples, which are included automatically. |
+| `lane` | `depends-on`, `checks` | Other lanes it must wait for (avoid; leave empty when there are none); checks beyond its rules' examples, which are included automatically. |
 
 The shape of a rule table is a contract; its rows are not. That is how a rule with `lives: rule-table` can change without touching any contract.
 
@@ -222,7 +226,7 @@ A review build or a release is blocked until these pass:
 
 When the folder holds a plan, five more checks run on it:
 
-8. **No path is owned twice.** Lanes and contracts own separate paths; a path inside another owner's folder counts as overlap. Every lane owns at least one path.
+8. **No path is owned twice.** Lanes, contracts and the plan's integration files own separate paths. A path is a file, or a folder ending in `/` that covers everything inside it; a path inside another owner's folder counts as overlap. Every lane owns at least one path.
 9. **Every rule is placed exactly once.** Each rule of the planned specs is in one lane or one contract. Only rules with `lives: contract` go in a contract, and those must.
 10. **The plan's references hold.** Specs, contracts and lanes it names exist; every contract and lane file is in the plan; lanes use existing contracts; a contract's `used-by` matches the lanes that use it.
 11. **The lanes can be ordered.** No cycle in `depends-on`. `holdfast check` prints the build order: contract pass, waves of lanes, integration.

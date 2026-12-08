@@ -1,0 +1,21 @@
+CONSTRUCT  lane
+ID         L-03
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Track Flex Monthly guest passes: record guest visits, refuse weekday guests and offer a day pass, and show passes left this month as a Billing row.
+owns:
+  - src/lanes/guest-passes/
+  - test/lanes/guest-passes/
+  - config/guest-passes.json
+rules:
+  - R-07
+uses:
+  - C-02
+  - C-04
+  - C-05
+checks:
+  - Passes per month (2) and allowed days (Saturday, Sunday) are read from config/guest-passes.json, not constants in code
+  - The count resets on the first day of each calendar month; unused passes do not carry over
+  - A third weekend guest visit in one month is refused
+  - Members not on Flex Monthly get no passes and see no guest row
+  - Screen shows "2 of 2" for the fixture member with no visits this month

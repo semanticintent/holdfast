@@ -1,0 +1,23 @@
+CONSTRUCT  lane
+ID         L-02
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Charge a late-cancellation fee when a class is cancelled inside the window before it starts, list this month's fees as charge lines, and show their total as a Billing row.
+owns:
+  - src/lanes/late-cancel/
+  - test/lanes/late-cancel/
+  - config/rule-tables/late-cancel-fee.json
+rules:
+  - R-12
+uses:
+  - C-01
+  - C-02
+  - C-04
+  - C-05
+checks:
+  - Window (4 hours) and amount (10.00) are rows in late-cancel-fee.json, not constants in code
+  - Cancelling exactly 4 hours before start: decide and test the boundary (treated as not late until the owner says otherwise)
+  - Cancellations in another billing month are not counted in this month's total
+  - Times are compared in the club's local time zone, including across a daylight-saving change
+  - A cancellation record from the Classes boundary with no start time is rejected, not charged
+  - Each fee is a C-05 charge line carrying rule ID R-12

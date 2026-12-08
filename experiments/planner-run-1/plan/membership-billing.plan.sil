@@ -1,0 +1,34 @@
+CONSTRUCT  plan
+ID         membership-billing-build
+VERSION    1
+─────────────────────────────────────────────────────────
+specs:
+  - membership.billing
+
+contracts:
+  - C-01  rule-table shape (rule key, value, effective-from) and its loader; no rows
+  - C-02  shared member data: member, membership periods, freeze periods; R-09 freeze allowance
+  - C-03  account screen row type, screen shell and charge-line type used by the monthly charge
+  - C-04  shared test fixture: fictional member Jordan Reyes and a fixed test clock
+
+lanes:
+  - L-01  membership manager rules: monthly fee with loyalty discount, guest passes, monthly charge
+  - L-02  studio manager rule: class late-cancellation fee
+  - L-03  training lead rule: personal training pack expiry
+
+integration:
+  - 1. Contract pass lands C-01 to C-04 and their contract tests; contracts frozen
+  - 2. Each lane merges only when its checks and its rules' examples pass against the frozen contracts
+  - 3. Wire L-02 as the charge-line source for L-01's monthly charge (replaces the C-03 stub source)
+  - 4. Build the account screen with all three lanes' row providers registered in the C-03 shell
+  - 5. Run every rule example end to end against the C-04 fixture; the screen must match data/membership.account.json
+  - 6. Generate the review build (v8) only after steps 1 to 5 pass
+
+serial-share:  about 30%: contract pass about 15% (four small contracts, R-09 logic, fixture) and integration about 15% (charge-line wiring, screen assembly, end-to-end examples). The lanes are small, so the serial share is high and three agents give well under 3x.
+
+risks:
+  - R-04 open question (does a freeze count toward the 12 months): both answers are covered by freeze periods already in C-02 and a rule-table row, but a third answer (for example a pause that needs membership history in a new shape) would change C-02
+  - R-15 open question (does a freeze move expiry): if yes, L-03 reads C-02 freeze periods; no contract change expected
+  - Family memberships are a listed spec gap; if added they change the member and membership shapes in C-02 and every lane that uses it
+  - R-07 is confirmed but medium; a change to the pass count stays in config, but a change to who counts as a guest or to the check-in point could reach the Classes or front-desk boundary
+  - Class times and cancellations come from the Classes boundary; if its time zone or cancellation timestamp is not what L-02 assumes, the R-12 window is wrong

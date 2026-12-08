@@ -1,0 +1,20 @@
+CONSTRUCT  lane
+ID         L-04
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Track personal training session packs: sessions left and the expiry date, shown as a Membership row.
+owns:
+  - src/lanes/training-packs/
+  - test/lanes/training-packs/
+rules:
+  - R-15
+uses:
+  - C-02
+  - C-04
+  - C-05
+checks:
+  - Expiry is computed in one function so the open freeze question changes one place
+  - Expiry period (90 days) is one named value at the top of the lane, not repeated
+  - Sessions used on the expiry date still count; the day after, remaining sessions show as expired
+  - Several packs are listed separately, each with its own expiry
+  - Screen shows "3, expire 31 Jan 2027" for the fixture member

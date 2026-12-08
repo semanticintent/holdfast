@@ -1,0 +1,32 @@
+CONSTRUCT  lane
+ID         L-01
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Front desk sees the right monthly fee, with the loyalty discount when it applies, the guest passes left, and the freeze weeks left; the monthly charge sums the fee and the charge lines from other fee sources. All rules here belong to the membership manager, so that owner's answers rebuild this lane only.
+owns:
+  - src/billing/loyalty/
+  - src/billing/monthly-charge/
+  - src/guest-passes/
+  - src/rules/rows/R-04.json
+  - src/config/guest-passes.json
+  - src/db/migrations/guest-passes/
+  - src/screens/membership-account/rows/membership-manager.ts
+  - test/lanes/L-01/
+rules:
+  - R-04
+  - R-07
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+depends-on:
+checks:
+  - R-04 threshold, discount and freeze-counts are read from rule-table rows; changing a row value changes the fee with no code change
+  - R-04 freeze-counts row set to false (freeze pauses the count) gives the expected result for a member who froze, so the open question can be answered by a row change
+  - R-04 at exactly 12 months, and a membership with a gap between periods (not consecutive)
+  - R-07 pass count and allowed days are read from config; changing them needs no code change
+  - R-07 passes reset on the first of the month; a Sunday visit at 23:59 counts as weekend
+  - Monthly charge uses the C-03 stub charge-line source and sums fee plus lines; amounts are in cents with no rounding drift on 10%
+  - Freeze row shows C-02 freeze weeks remaining and does not compute the allowance itself
+  - Row provider returns rows that pass the C-03 contract test

@@ -1,0 +1,14 @@
+CONSTRUCT  contract
+ID         C-02
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      schema
+describes: The member account record every lane reads: member id, name, plan (e.g. Flex Monthly), membership start date, base monthly fee, and the billing month being viewed.
+owns:
+  - src/contracts/member.ts
+  - test/contracts/member.test.ts
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04

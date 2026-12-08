@@ -14,5 +14,5 @@ reason:
 
 affects:
   R-07     → version 2, confirmed
-  billing  → guest pass check in the classes lane
+  guests   → weekend-only guest pass check
   tests    → two new examples from R-07

@@ -172,3 +172,13 @@ test('build order: a depends-on moves a lane to a later wave', () => {
   assert.deepEqual(buildOrder(model).waves, [['L-01', 'L-02', 'L-03', 'L-04'], ['L-05']])
   assert.deepEqual(check(model).failures, [])
 })
+
+test('check 8: integration files owned by the plan cannot overlap a lane', () => {
+  const r = withCopy((edit) => edit('build-plan.plan.sil', '  - src/app/', '  - src/app/\n  - src/billing/wiring.ts'))
+  assert.ok(r.failures.some((f) => f.check === 8 && /build-plan/.test(`${f.id} ${f.message}`)))
+})
+
+test('check 10: "depends-on: none" fails with a hint to leave the field empty', () => {
+  const r = withCopy((edit) => edit('L-03.lane.sil', 'checks:', 'depends-on:  none\n\nchecks:'))
+  assert.ok(r.failures.some((f) => f.check === 10 && f.id === 'L-03' && /leave depends-on empty/.test(f.message)))
+})
