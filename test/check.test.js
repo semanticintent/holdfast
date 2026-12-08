@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { load, check } from '../src/index.js'
+import { load, check, buildOrder } from '../src/index.js'
 
 const EXAMPLES = new URL('../spec/examples/', import.meta.url).pathname
 
 // Every violation is made in a temporary copy. The real example files are never written.
-function withCopy(edit) {
+function withCopyModel(edit) {
   const dir = mkdtempSync(join(tmpdir(), 'holdfast-test-'))
   try {
     cpSync(EXAMPLES, dir, { recursive: true })
@@ -18,14 +18,15 @@ function withCopy(edit) {
       assert.ok(s.includes(from), `test setup: "${from}" not found in ${file}`)
       writeFileSync(p, s.replace(from, to))
     })
-    return check(load(dir))
+    return load(dir)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 }
+const withCopy = (edit) => check(withCopyModel(edit))
 const failed = (result, n, id) => result.failures.some((f) => f.check === n && f.id === id)
 
-test('the worked example passes all seven checks', () => {
+test('the worked example passes all twelve checks', () => {
   const { failures, register } = check(load(EXAMPLES))
   assert.deepEqual(failures, [])
   assert.deepEqual(register.sort(), ['R-04', 'R-12', 'R-15'])
@@ -93,4 +94,81 @@ test('check 7: a shown rule no review lists fails', () => {
     edit('v7.review.sil', '  - R-04\n', '')
   })
   assert.ok(failed(r, 7, 'R-04'))
+})
+
+// ── build plan checks (8–12) ──
+
+test('check 8: a lane owning a path inside another lane fails', () => {
+  const r = withCopy((edit) => edit('L-03.lane.sil', '  - src/guests/', '  - src/billing/guests/'))
+  assert.ok(failed(r, 8, 'L-03'))
+})
+
+test('check 8: a lane writing into a contract path fails', () => {
+  const r = withCopy((edit) => edit('L-05.lane.sil', '  - src/screens/account/', '  - src/screens/account/\n  - test/fixtures/account.json'))
+  assert.ok(failed(r, 8, 'L-05'))
+})
+
+test('check 9: a rule placed in two lanes fails', () => {
+  const r = withCopy((edit) => edit('L-01.lane.sil', '  - R-04', '  - R-04\n  - R-07'))
+  assert.ok(failed(r, 9, 'R-07'))
+})
+
+test('check 9: a rule placed nowhere fails', () => {
+  const r = withCopy((edit) => edit('L-04.lane.sil', 'rules:\n  - R-15\n\n', ''))
+  assert.ok(failed(r, 9, 'R-15'))
+})
+
+test('check 9: the planner building an unsettled rule into a contract fails', () => {
+  const r = withCopy((edit) => {
+    edit('L-02.lane.sil', 'rules:\n  - R-12\n\n', '')
+    edit('C-02.contract.sil', 'used-by:', 'rules:\n  - R-12\n\nused-by:')
+  })
+  assert.ok(failed(r, 9, 'R-12'))
+})
+
+test('check 9: a contract rule placed in a lane instead of its contract fails', () => {
+  const r = withCopy((edit) => {
+    edit('C-01.contract.sil', 'rules:\n  - R-09\n\n', '')
+    edit('L-03.lane.sil', 'rules:\n  - R-07', 'rules:\n  - R-07\n  - R-09')
+  })
+  assert.ok(failed(r, 9, 'R-09'))
+})
+
+test('check 10: a lane using a contract that does not exist fails', () => {
+  const r = withCopy((edit) => edit('L-02.lane.sil', '  - C-04', '  - C-04\n  - C-09'))
+  assert.ok(failed(r, 10, 'L-02'))
+})
+
+test('check 10: a lane missing from the plan fails', () => {
+  const r = withCopy((edit) => edit('build-plan.plan.sil', '  - L-04 personal training packs\n', ''))
+  assert.ok(failed(r, 10, 'L-04'))
+})
+
+test('check 10: a contract listing a lane that does not use it fails', () => {
+  const r = withCopy((edit) => edit('C-03.contract.sil', '  - L-05', '  - L-05\n  - L-03'))
+  assert.ok(failed(r, 10, 'C-03'))
+})
+
+test('check 11: lanes waiting on each other fail', () => {
+  const r = withCopy((edit) => {
+    edit('L-01.lane.sil', 'checks:', 'depends-on:\n  - L-02\n\nchecks:')
+    edit('L-02.lane.sil', 'checks:', 'depends-on:\n  - L-01\n\nchecks:')
+  })
+  assert.ok(r.failures.some((f) => f.check === 11))
+})
+
+test('check 12: a lane with no rules and no checks fails', () => {
+  const r = withCopy((edit) => edit('L-05.lane.sil',
+    'checks:\n  - every value on the screen comes from C-03 or C-01, never computed on the screen\n  - holdfast review generates the review build without warnings\n', ''))
+  assert.ok(failed(r, 12, 'L-05'))
+})
+
+test('build order: lanes start together after the contract pass', () => {
+  assert.deepEqual(buildOrder(load(EXAMPLES)).waves, [['L-01', 'L-02', 'L-03', 'L-04', 'L-05']])
+})
+
+test('build order: a depends-on moves a lane to a later wave', () => {
+  const model = withCopyModel((edit) => edit('L-05.lane.sil', 'checks:', 'depends-on:\n  - L-01\n\nchecks:'))
+  assert.deepEqual(buildOrder(model).waves, [['L-01', 'L-02', 'L-03', 'L-04'], ['L-05']])
+  assert.deepEqual(check(model).failures, [])
 })

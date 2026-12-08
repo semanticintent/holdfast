@@ -1,0 +1,29 @@
+CONSTRUCT  plan
+ID         build-plan
+VERSION    1
+─────────────────────────────────────────
+specs:
+  - membership.billing
+
+contracts:
+  - C-01 member data: members, memberships, freezes
+  - C-02 rule table shape: key, value, effective-from
+  - C-03 statement API: monthly statement and charge types
+  - C-04 fixtures: synthetic members for every lane's tests
+
+lanes:
+  - L-01 monthly fee and loyalty discount
+  - L-02 class bookings and late-cancellation fees
+  - L-03 guest passes
+  - L-04 personal training packs
+  - L-05 member account screen
+
+integration:
+  - wire L-02 charges into the L-01 statement through C-03
+  - run every rule example and contract test together
+  - holdfast check, then holdfast review for the next review build
+
+serial-share:  about 25%, the contract pass and the integration pass
+
+risks:
+  - If the owner decides a freeze pauses the loyalty count (R-04), L-01 needs freeze history from C-01. C-01 already stores freeze dates, so no contract change is expected.

@@ -1,0 +1,17 @@
+CONSTRUCT  lane
+ID         L-04
+VERSION    1
+─────────────────────────────────────────
+purpose:   Sell personal training packs and track their expiry
+owns:
+  - src/training/
+
+rules:
+  - R-15
+
+uses:
+  - C-01
+  - C-04
+
+checks:
+  - expiry is shown in the member's local date

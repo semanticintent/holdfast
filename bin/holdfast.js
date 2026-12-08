@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs'
-import { load, check, render } from '../src/index.js'
+import { load, check, render, buildOrder } from '../src/index.js'
 
 const USAGE = `holdfast: Reaction-Driven Delivery tools
 
   holdfast check <dir>
-      Run the seven spec checks on the .sil files in <dir>.
+      Run the spec checks (1–7), and the build plan checks (8–12) if <dir>
+      holds a plan, on the .sil files in <dir>.
       Exits 1 if any check fails.
 
   holdfast review <dir> --data <file.json> [--out <file.html>] [--production]
@@ -31,9 +32,17 @@ if (cmd === 'check') {
     console.log(`\n${failures.length} check${failures.length > 1 ? 's' : ''} failed:`)
     for (const f of failures) console.log(`  check ${f.check}  ${f.id}: ${f.message}`)
   } else {
-    console.log('All 7 checks pass.')
+    console.log(Object.keys(model.plans).length ? 'All 12 checks pass (7 spec, 5 build plan).' : 'All 7 checks pass.')
   }
   console.log(`\nAssumption register (${register.length}): ${register.join(', ') || 'none'}`)
+  if (Object.keys(model.plans).length) {
+    const { waves, cycle } = buildOrder(model)
+    const steps = [`contract pass (${Object.keys(model.contracts).join(', ') || 'none'})`]
+    waves.forEach((w, i) => steps.push(`wave ${i + 1}: ${w.join(', ')}`))
+    if (cycle.length) steps.push(`blocked by a cycle: ${cycle.join(', ')}`)
+    steps.push('integration')
+    console.log(`Build order: ${steps.join(' → ')}`)
+  }
   process.exit(failures.length ? 1 : 0)
 } else if (cmd === 'review') {
   const dataFile = opt('--data')

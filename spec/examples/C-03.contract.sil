@@ -1,0 +1,13 @@
+CONSTRUCT  contract
+ID         C-03
+VERSION    1
+─────────────────────────────────────────
+kind:      api
+describes: The monthly statement a member sees, and the charge type other lanes add to it
+owns:
+  - src/contracts/statement/
+
+used-by:
+  - L-01
+  - L-02
+  - L-05

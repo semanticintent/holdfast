@@ -1,0 +1,15 @@
+CONSTRUCT  contract
+ID         C-04
+VERSION    1
+─────────────────────────────────────────
+kind:      fixture
+describes: Synthetic members shared by every lane's tests, including one with a July freeze
+owns:
+  - test/fixtures/
+
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04
+  - L-05

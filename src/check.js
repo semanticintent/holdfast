@@ -1,12 +1,12 @@
 import {
-  STATUSES, LIKELIHOODS, PLACES, list, ids, parseAnswer, reviewsShowing, pending,
+  STATUSES, LIKELIHOODS, PLACES, list, ids, parseAnswer, reviewsShowing, pending, buildOrder,
 } from './model.js'
 
 const REQUIRED = ['statement', 'spec', 'status', 'owner', 'likely-to-change', 'lives', 'source', 'examples']
 const ENUMS = { status: STATUSES, 'likely-to-change': LIKELIHOODS, lives: PLACES }
 
 /**
- * Run the seven checks from spec/README.md.
+ * Run the checks from spec/README.md: 1–7 on the spec, 8–12 on a build plan if there is one.
  * Returns { failures: [{ check, id, message }], register: [rule ids still assumed or shown] }.
  */
 export function check(model) {
@@ -68,5 +68,81 @@ export function check(model) {
     fail(6, latest?.id ?? '(no review)', `${register.length} rules still assumed or shown, but no go-live date set`)
   }
 
+  checkPlan(model, fail)
+
   return { failures, register }
+}
+
+const norm = (p) => p.trim().replace(/^\.\//, '')
+const overlaps = (a, b) => {
+  const x = norm(a), y = norm(b)
+  const dir = (p) => (p.endsWith('/') ? p : p + '/')
+  return x === y || x.startsWith(dir(y)) || y.startsWith(dir(x))
+}
+
+/** Checks 8–12, run only when the folder holds a plan. */
+function checkPlan(model, fail) {
+  const { plans, contracts, lanes, rules, specs } = model
+  if (Object.keys(plans).length === 0) return
+
+  // 8. No path owned twice: lanes and contracts own disjoint paths.
+  const owners = [...Object.values(contracts), ...Object.values(lanes)]
+    .flatMap((c) => list(c.fields.owns).map((path) => ({ id: c.id, path })))
+  for (let i = 0; i < owners.length; i++) {
+    for (let j = i + 1; j < owners.length; j++) {
+      const a = owners[i], b = owners[j]
+      if (a.id !== b.id && overlaps(a.path, b.path)) fail(8, b.id, `owns ${b.path}, which overlaps ${a.path} owned by ${a.id}`)
+    }
+  }
+  for (const l of Object.values(lanes)) {
+    if (list(l.fields.owns).length === 0) fail(8, l.id, 'lane owns no paths')
+  }
+
+  for (const plan of Object.values(plans)) {
+    // 10. The plan's references exist, and every contract and lane file is in the plan.
+    for (const id of ids(plan.fields.specs)) if (!specs[id]) fail(10, plan.id, `spec ${id} not found`)
+    const planContracts = ids(plan.fields.contracts)
+    const planLanes = ids(plan.fields.lanes)
+    for (const id of planContracts) if (!contracts[id]) fail(10, plan.id, `contract ${id} not found`)
+    for (const id of planLanes) if (!lanes[id]) fail(10, plan.id, `lane ${id} not found`)
+    for (const id of Object.keys(contracts)) if (!planContracts.includes(id)) fail(10, id, `not listed in plan ${plan.id}`)
+    for (const id of Object.keys(lanes)) if (!planLanes.includes(id)) fail(10, id, `not listed in plan ${plan.id}`)
+
+    // 9. Every rule of the planned specs is placed exactly once, and only settled rules go in contracts.
+    const planned = Object.values(rules).filter((r) => ids(plan.fields.specs).includes(r.fields.spec))
+    const placed = {}
+    for (const c of Object.values(contracts)) for (const id of ids(c.fields.rules)) (placed[id] ??= []).push(c.id)
+    for (const l of Object.values(lanes)) for (const id of ids(l.fields.rules)) (placed[id] ??= []).push(l.id)
+    for (const r of planned) {
+      const at = placed[r.id] ?? []
+      if (at.length === 0) fail(9, r.id, 'not placed in any lane or contract')
+      if (at.length > 1) fail(9, r.id, `placed more than once: ${at.join(', ')}`)
+      const inContract = at.some((id) => contracts[id])
+      if (r.fields.lives === 'contract' && at.length && !inContract) fail(9, r.id, `lives: contract but placed in ${at.join(', ')}`)
+      if (inContract && r.fields.lives !== 'contract') fail(9, r.id, `built into a contract but lives: ${r.fields.lives}`)
+    }
+    for (const id of Object.keys(placed)) if (!rules[id]) fail(9, placed[id][0], `rule ${id} not found`)
+  }
+
+  // 10. Lanes use existing contracts and depend on existing lanes; contracts name existing lanes.
+  for (const l of Object.values(lanes)) {
+    for (const id of ids(l.fields.uses)) if (!contracts[id]) fail(10, l.id, `uses contract ${id}, which does not exist`)
+    for (const id of ids(l.fields['depends-on'])) if (!lanes[id]) fail(10, l.id, `depends on lane ${id}, which does not exist`)
+  }
+  for (const c of Object.values(contracts)) {
+    for (const id of ids(c.fields['used-by'])) {
+      if (!lanes[id]) fail(10, c.id, `used-by lane ${id}, which does not exist`)
+      else if (!ids(lanes[id].fields.uses).includes(c.id)) fail(10, c.id, `lists ${id} in used-by, but ${id} does not use it`)
+    }
+  }
+
+  // 11. Lanes can be ordered: no cycle in depends-on.
+  const { cycle } = buildOrder(model)
+  if (cycle.length) fail(11, cycle[0], `depends-on cycle among ${cycle.join(', ')}`)
+
+  // 12. Every lane says how it is checked: rules with examples, or its own checks.
+  for (const l of Object.values(lanes)) {
+    const hasExamples = ids(l.fields.rules).some((id) => list(rules[id]?.fields.examples).length)
+    if (!hasExamples && list(l.fields.checks).length === 0) fail(12, l.id, 'no rule examples and no checks')
+  }
 }

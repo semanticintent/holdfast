@@ -1,0 +1,18 @@
+CONSTRUCT  contract
+ID         C-01
+VERSION    1
+─────────────────────────────────────────
+kind:      schema
+describes: Members, memberships and freeze periods, including the 3-week yearly freeze limit
+owns:
+  - src/contracts/member/
+
+rules:
+  - R-09
+
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04
+  - L-05

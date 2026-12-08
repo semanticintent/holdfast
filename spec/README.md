@@ -17,6 +17,9 @@ All files are EMBER `.sil` constructs: a three-line header, a separator line of 
 | `screen` | changed | Adds `rules:` (which rules the screen shows) and `review-only:` (which elements never ship). |
 | `review` | **new** | One review build: what was shown, what changed, the go-live date. |
 | `episode` | unchanged | A change that flows downstream, as in Phoenix. An owner's correction to a rule creates one. |
+| `plan` | **new** | A build plan: the specs it covers, its contracts and lanes, the integration pass. Written by the [Build Planner](../prompts/BUILD-PLANNER.md). |
+| `contract` | **new** | Something frozen before the lanes start: a schema, API, event, fixture or rule-table shape. |
+| `lane` | **new** | One piece of business behaviour that one agent builds end to end, owning its paths alone. |
 
 ---
 
@@ -132,9 +135,80 @@ changed:
 
 ---
 
+## Build plan constructs
+
+Written by the [Build Planner](../prompts/BUILD-PLANNER.md) after the architecture is decided and before anything is built. The plan says what is frozen first (contracts), what can then be built at the same time (lanes), and how it comes together (integration).
+
+```
+CONSTRUCT  plan
+ID         build-plan
+VERSION    1
+─────────────────────────────────────────
+specs:
+  - membership.billing
+
+contracts:
+  - C-01 member data: members, memberships, freezes
+  - C-02 rule table shape: key, value, effective-from
+
+lanes:
+  - L-01 monthly fee and loyalty discount
+  - L-05 member account screen
+
+integration:
+  - run every rule example and contract test together
+
+serial-share:  about 25%, the contract pass and the integration pass
+```
+
+```
+CONSTRUCT  contract
+ID         C-02
+VERSION    1
+─────────────────────────────────────────
+kind:      rule-table-shape
+describes: The shape of the rules table. The rows are not part of the contract.
+owns:
+  - src/contracts/rule-table/
+
+used-by:
+  - L-01
+```
+
+```
+CONSTRUCT  lane
+ID         L-01
+VERSION    1
+─────────────────────────────────────────
+purpose:   Work out each member's monthly fee, including the loyalty discount
+owns:
+  - src/billing/
+
+rules:
+  - R-04
+
+uses:
+  - C-01
+  - C-02
+
+checks:
+  - statement totals match the sum of fee, discounts and charges
+```
+
+| Construct | Field | Meaning |
+|---|---|---|
+| `plan` | `specs`, `contracts`, `lanes` | What the plan covers. Every contract and lane file must be listed. |
+| `plan` | `integration`, `serial-share`, `risks` | The pass that brings lanes together, the share of work that cannot run in parallel, and what could force a contract to change. |
+| `contract` | `kind` | `schema` · `api` · `event` · `type` · `fixture` · `rule-table-shape` |
+| `contract` | `owns`, `rules`, `used-by` | Paths only the contract pass writes; rules built into it (only `lives: contract`); the lanes that use it. |
+| `lane` | `owns`, `rules`, `uses` | Paths only this lane writes; rules it implements; contracts it builds on. |
+| `lane` | `depends-on`, `checks` | Other lanes it must wait for (avoid); checks beyond its rules' examples, which are included automatically. |
+
+The shape of a rule table is a contract; its rows are not. That is how a rule with `lives: rule-table` can change without touching any contract.
+
 ## Checks a program runs before a person looks
 
-Run them with `holdfast check <dir>`.
+Run them with `holdfast check <dir>`. Checks 1–7 apply to every spec folder; checks 8–12 apply when it holds a build plan.
 
 A review build or a release is blocked until these pass:
 
@@ -145,6 +219,14 @@ A review build or a release is blocked until these pass:
 5. An `open` field has `options`.
 6. If any rule is still `assumed` or `shown`, the latest review sets a `go-live` date, and those rules make up the generated before-go-live list. Nothing ships as an unlisted guess.
 7. A rule's status agrees with the reviews. A `shown` rule appears in at least one review. An `assumed` rule appears in no review except the latest, where it is new.
+
+When the folder holds a plan, five more checks run on it:
+
+8. **No path is owned twice.** Lanes and contracts own separate paths; a path inside another owner's folder counts as overlap. Every lane owns at least one path.
+9. **Every rule is placed exactly once.** Each rule of the planned specs is in one lane or one contract. Only rules with `lives: contract` go in a contract, and those must.
+10. **The plan's references hold.** Specs, contracts and lanes it names exist; every contract and lane file is in the plan; lanes use existing contracts; a contract's `used-by` matches the lanes that use it.
+11. **The lanes can be ordered.** No cycle in `depends-on`. `holdfast check` prints the build order: contract pass, waves of lanes, integration.
+12. **Every lane can be checked.** It implements rules with examples, or lists its own checks.
 
 ## Views that are generated, not written
 
@@ -158,4 +240,4 @@ These are produced from the files above and never edited by hand, so they cannot
 
 ## Example
 
-[`examples/`](examples/) holds the fictional fitness club from the [review-page mockup](../mockups/review-page.html): one spec, five rules, one screen, two episodes and three reviews, plus [`data/`](examples/data/) standing in for what the running system shows for one member.
+[`examples/`](examples/) holds the fictional fitness club from the [review-page mockup](../mockups/review-page.html): one spec, five rules, one screen, two episodes, three reviews and a build plan (one plan, four contracts, five lanes), plus [`data/`](examples/data/) standing in for what the running system shows for one member.

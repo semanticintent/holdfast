@@ -1,0 +1,16 @@
+CONSTRUCT  lane
+ID         L-05
+VERSION    1
+─────────────────────────────────────────
+purpose:   Show one member's fees, passes and entitlements to the front desk
+owns:
+  - src/screens/account/
+
+uses:
+  - C-01
+  - C-03
+  - C-04
+
+checks:
+  - every value on the screen comes from C-03 or C-01, never computed on the screen
+  - holdfast review generates the review build without warnings

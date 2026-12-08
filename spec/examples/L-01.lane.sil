@@ -1,0 +1,19 @@
+CONSTRUCT  lane
+ID         L-01
+VERSION    1
+─────────────────────────────────────────
+purpose:   Work out each member's monthly fee, including the loyalty discount
+owns:
+  - src/billing/
+
+rules:
+  - R-04
+
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+
+checks:
+  - statement totals match the sum of fee, discounts and charges

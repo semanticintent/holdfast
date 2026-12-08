@@ -1,0 +1,17 @@
+CONSTRUCT  lane
+ID         L-03
+VERSION    1
+─────────────────────────────────────────
+purpose:   Track and enforce guest passes
+owns:
+  - src/guests/
+
+rules:
+  - R-07
+
+uses:
+  - C-01
+  - C-04
+
+checks:
+  - the pass count resets on the first of each month

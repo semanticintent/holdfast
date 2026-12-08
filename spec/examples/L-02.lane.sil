@@ -1,0 +1,19 @@
+CONSTRUCT  lane
+ID         L-02
+VERSION    1
+─────────────────────────────────────────
+purpose:   Book and cancel classes, and charge late cancellations
+owns:
+  - src/classes/
+
+rules:
+  - R-12
+
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+
+checks:
+  - a late-cancellation charge appears on the statement through C-03

@@ -46,7 +46,7 @@ Agents do the work in 1, 3 and 5. Part 2 is the memory they share. Part 4 is whe
 
 1. **Plan.** Each planning stage writes a fixed-format, version-controlled file. A program checks each gate before a person does, so people review only the judgment calls. Open questions are an output, not a footnote.
 2. **Living contract.** Every business rule carries a status (assumed → shown → confirmed → locked), a business owner, and a rating for how likely it is to change. That rating decides where the rule lives in the design: uncertain rules in replaceable places (rule tables, configuration, one lane's own code), confirmed concepts in the shared contracts.
-3. **Build.** A Build Planner turns specs into locked contracts, separate lanes with one owner each, a dependency graph, and checks per lane, so agents build in parallel without colliding. Speed comes from splitting the work; quality comes from checks written during planning.
+3. **Build.** A [Build Planner](prompts/BUILD-PLANNER.md) turns specs into locked contracts, separate lanes with one owner each, a dependency graph, and checks per lane, so agents build in parallel without colliding. Speed comes from splitting the work; quality comes from checks written during planning.
 4. **Review build.** Real data, not live, with a banner on every page. Any calculated result can explain which rule produced it. Questions are asked about real records, answered **Yes / No / Don't understand**. No answer is not approval: unconfirmed assumptions get an explicit, dated decision before go-live.
 5. **Feedback loop.** An answer becomes an episode, only the affected parts are rebuilt, the accumulated acceptance tests protect what was already confirmed, and the next version says what changed and why.
 
@@ -56,7 +56,7 @@ Needs Node 20 or later.
 
 ```
 npm install
-npm run check    # the seven spec checks on the worked example
+npm run check    # the twelve checks on the worked example, and its build order
 npm run demo     # writes demo/review.html and demo/production.html
 npm test
 ```
@@ -111,20 +111,23 @@ What has been tested, and what is still a claim. Updated with each version.
 
 | Claim | Status | Evidence |
 |---|---|---|
-| The spec format can express each rule's status, owner, likelihood of change and place in the design | **Tested** on one fictional example | 12 `.sil` files in [`spec/examples/`](spec/examples/) |
+| The spec format can express each rule's status, owner, likelihood of change and place in the design | **Tested** on one fictional example | 12 spec `.sil` files in [`spec/examples/`](spec/examples/) |
 | The files stay compatible with EMBER and Project Phoenix | **Tested** | They parse with `@semanticintent/ember` 0.1.2, unchanged |
-| The seven checks catch the problems they describe | **Tested** | 12 tests, each making one deliberate violation, plus a clean run of the example |
+| The twelve checks catch the problems they describe | **Tested** | 23 tests, each making one deliberate violation, plus a clean run of the example |
 | The review page can be generated from the spec, and the production build contains no review-only element | **Tested** on one screen | 9 tests; [`demo/review.html`](demo/review.html) and [`demo/production.html`](demo/production.html) |
 | Business people will answer questions asked on their own data, and the rule lifecycle works with real owners | **Not tested** | Never used with real business users |
 | Treating silence as "not confirmed", with a dated go-live list, leads to better decisions than sign-off documents | **Not tested** | |
 | Placing rules by how settled they are makes later changes cheaper | **Not tested** | No real codebase built this way yet |
-| A Build Planner lets agents build in parallel lanes faster without losing quality | **Not built** | The planner prompt and the experiment are next steps |
+| A build plan's cut can be checked by a program: no path owned twice, every rule placed once, no unsettled rule in a contract, lanes in a valid order | **Tested** on one plan | Checks 8–12; a 10-file plan in [`spec/examples/`](spec/examples/); 13 tests |
+| The [Build Planner prompt](prompts/BUILD-PLANNER.md) leads an agent to a plan that passes those checks | **Not tested** | The example plan was written by hand to show the output; no agent has run the prompt yet |
+| Lanes cut this way let agents build in parallel faster without losing quality | **Not measured** | The serial-versus-parallel experiment is a next step |
 | AI cuts one iteration from a sprint to hours | **Assumed** | The enabling premise; not measured here |
 
 **Known limits of version 0.1:**
 
 - The data file is written by hand. It stands in for what a running system would show; generating it from a real system is not built.
 - One screen, one record. The generator has not been tried on a multi-screen system.
+- Check 8 compares owned paths as folders and files. It does not expand wildcards such as `src/**/*.ts`.
 - Answers are not collected. The review page shows the questions and buttons, but nothing stores or sends the answers yet.
 - The rule lifecycle is checked, not driven. Moving a rule from one status to the next is still a manual edit to its file.
 
@@ -139,5 +142,6 @@ This concept DOI always points to the latest version. Version 0.1.0 alone is [10
 1. ~~Draw a mock review page with synthetic data.~~ Done: [mockups/review-page.html](mockups/review-page.html).
 2. ~~Extend the spec format.~~ Draft 0.1: [spec/](spec/README.md), with a worked example.
 3. ~~Ship the checks as a tool and generate the review page from the spec files.~~ Done: `holdfast check` and `holdfast review`.
-4. Write the Build Planner prompt.
-5. First experiment: the same specs built one pass after another versus in parallel lanes, measured on wall-clock time, defects after integration, rework and review time.
+4. ~~Write the Build Planner prompt.~~ Done: [prompts/BUILD-PLANNER.md](prompts/BUILD-PLANNER.md), with the `plan`, `contract` and `lane` formats and checks 8–12.
+5. Run the prompt with an agent on the example and see whether its plan passes the checks.
+6. First experiment: the same specs built one pass after another versus in parallel lanes, measured on wall-clock time, defects after integration, rework and review time.

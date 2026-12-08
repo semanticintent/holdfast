@@ -33,6 +33,9 @@ export function load(dir) {
     specs: byId(of('spec')),
     screens: byId(of('screen')),
     episodes: byId(of('episode')),
+    plans: byId(of('plan')),
+    contracts: byId(of('contract')),
+    lanes: byId(of('lane')),
     reviews,
     latest: reviews.at(-1),
   }
@@ -51,3 +54,21 @@ export const reviewsShowing = (model, id) =>
 /** Rules still waiting for the business: assumed or shown. */
 export const pending = (model) =>
   Object.values(model.rules).filter((r) => ['assumed', 'shown'].includes(r.fields.status))
+
+/**
+ * Build order from lane depends-on: the contract pass, then waves of lanes that can
+ * run together, then integration. Returns { waves: [[lane ids]], cycle: [lane ids] }.
+ */
+export function buildOrder(model) {
+  const lanes = Object.keys(model.lanes)
+  const deps = Object.fromEntries(lanes.map((id) => [id, ids(model.lanes[id].fields['depends-on']).filter((d) => model.lanes[d])]))
+  const done = new Set()
+  const waves = []
+  while (done.size < lanes.length) {
+    const wave = lanes.filter((id) => !done.has(id) && deps[id].every((d) => done.has(d)))
+    if (wave.length === 0) return { waves, cycle: lanes.filter((id) => !done.has(id)) }
+    wave.forEach((id) => done.add(id))
+    waves.push(wave)
+  }
+  return { waves, cycle: [] }
+}
