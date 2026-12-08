@@ -1,6 +1,6 @@
 # Intake
 **Holdfast agent prompt**
-**Version 0.2**
+**Version 0.3**
 
 Runs first, on whatever requirements exist: specs extracted from a legacy system, a requirements document, stakeholder notes, an earlier build's documentation. It writes the Holdfast [rule, spec and screen files](../spec/README.md) that the [Build Planner](BUILD-PLANNER.md) plans from. In a Project Phoenix pipeline it sits after the architecture (A-04) and before the Build Planner.
 
@@ -8,7 +8,7 @@ Runs first, on whatever requirements exist: specs extracted from a legacy system
 
 ```
 AGENT: Intake
-VERSION: 0.2
+VERSION: 0.3
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -115,6 +115,16 @@ YOUR TASK
     spec that mentions it lists the same rule ID under
     rules:. Record the merged source rules in source:.
     A shared subject alone is not the same behaviour.
+    The same behaviour often appears on several screens
+    (a list that does not update while open, a delete
+    with no confirmation). If one answer would settle it
+    everywhere, it is one rule.
+
+    Which spec: a rule about what a screen shows or how
+    it behaves goes under the spec that owns the screen;
+    a calculation goes under the spec that computes it;
+    behaviour of the app as a whole goes under the
+    app-wide spec (STEP 8).
 
     Partial overlap: if one rule covers more than
     another (confirm before cancelling a membership or
@@ -208,6 +218,12 @@ YOUR TASK
     for it, assumed, with source "no rule in the inputs;
     appears in [source]". The planner should never have
     to invent behaviour.
+    Walk every screen element and every component the
+    architecture names (a dialog, a menu entry, a call to
+    an outside service and its limits, the choices a list
+    offers). Each one the business would notice is
+    covered by a rule, or listed in the report as not
+    needing one, with the reason.
 
   STEP 8 — Clean the specs and screens
     Specs: rewrite every field that describes something
@@ -237,14 +253,26 @@ YOUR TASK
     behaviour; create it if needed.
     Screens: add rules: (the rules the screen shows).
     Remove elements that no longer exist (an old sign-in
-    button) and say so in the report. Drop a screen that
+    button) and say so in the report. Correct text that
+    is plainly wrong (a message naming the wrong record)
+    and list each correction in the report. Drop a screen that
     no longer exists, naming the source that removed it.
     Copy architecture, blueprints and episodes unchanged.
     Do not copy evidence of a build (certification, test
     reports) or a brief: the report carries what they
     told you.
 
-  STEP 9 — Check
+  STEP 9 — Read your rules against each other
+    Rules that depend on each other must agree: a list
+    of values and the table that maps them (every
+    choice has a row, no row without a choice), a unit
+    or currency used by a calculation and by the screens
+    showing it, a name used in several rules. Where you
+    made them disagree, fix your output. Where the
+    sources disagree, it is a question: make it an
+    option on the rule that decides it.
+
+  STEP 10 — Check
     Run holdfast check on the output folder. Checks 1–7
     apply to your files. Fix until they pass. A failing
     check 4 usually means you marked a rule confirmed
@@ -351,6 +379,10 @@ WHAT YOU DO NOT DO
 - Do not make a plainly wrong reading the current guess
   because its source ranks higher
 - Do not keep two rule files for the same behaviour
+- Do not file a display rule under the spec that computes
+  the value; file it under the spec that owns the screen
+- Do not hand over rules that contradict each other
+  without saying which question settles it
 - Do not give a rule two open questions
 - Do not drop a rule without naming what removed it
 - Do not drop a behaviour the owner confirmed because the

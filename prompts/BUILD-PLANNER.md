@@ -1,6 +1,6 @@
 # Build Planner
 **Holdfast agent prompt**
-**Version 0.5**
+**Version 0.6**
 
 Runs after the architecture is decided and before anything is built. In a Project Phoenix pipeline it sits between A-04 (Solution Architect) and A-05 (Builder).
 
@@ -8,7 +8,7 @@ Runs after the architecture is decided and before anything is built. In a Projec
 
 ```
 AGENT: Build Planner
-VERSION: 0.5
+VERSION: 0.6
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -119,6 +119,11 @@ YOUR TASK
     A contract never refers to lane code. If a contract
     would need to import or name a lane's files, that
     wiring belongs to the integration pass (STEP 7).
+    One exception: a toolchain file may name an entry
+    path the plan gives a lane (a build or packaging
+    script that runs it). That is configuration, not a
+    reference to code; the lane owns what is at the
+    path, and the plan says which lane.
 
     The freeze rule wins over the blueprint. If the
     blueprint would build an unsettled value into a
@@ -226,7 +231,13 @@ YOUR TASK
         everything it shows through contracts
       - sections: each lane provides its own section
         through a contract type, and the integration pass
-        owns only the page that places the sections
+        owns only the page that places the sections. If a
+        rule decides the order or the set of sections
+        (tab order, which sections appear), that rule is
+        placed in a lane or config that provides the
+        order through a contract; the integration pass
+        places the sections in that order and decides
+        nothing
     Either way, no lane edits another lane's part of the
     screen.
     Review-only elements (review banner, questions, what
