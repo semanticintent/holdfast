@@ -1,3 +1,5 @@
+<img src="glyph/holdfast-teal.svg" width="56" alt="Holdfast glyph: a frond rising from a low grip on a rock line, with a dot at the fixed point">
+
 # Holdfast
 
 **Reaction-Driven Delivery. Spec as a living contract.**
@@ -22,6 +24,8 @@ And one enabling fact: AI agents have cut the cost of one iteration from a sprin
 ## The name
 
 A kelp's holdfast is the small anchor that grips the rock, so the rest of the plant can move freely with the current. In Holdfast, only the confirmed contracts are fixed; everything else moves with business feedback.
+
+The glyph draws the same idea: a low grip on a rock line, one frond swaying above it, and a dot at the fixed point where they meet. It follows the semanticintent.ai glyph rules: 24-unit grid, 1.75 stroke, round caps and joins, lines only plus one solid dot, `currentColor`, readable at 16 px. [`glyph/holdfast.svg`](glyph/holdfast.svg) is the mark for pages; [`glyph/holdfast-teal.svg`](glyph/holdfast-teal.svg) is the teal version used here.
 
 ## The loop
 
