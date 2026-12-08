@@ -1,0 +1,21 @@
+{
+  "name": "@semanticintent/holdfast",
+  "version": "0.0.0-stage",
+  "private": true,
+  "description": "Holdfast: Reaction-Driven Delivery. Spec as a living contract.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "holdfast": "bin/holdfast.js" },
+  "exports": "./src/index.js",
+  "files": ["bin", "src", "spec"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "check": "node bin/holdfast.js check spec/examples",
+    "demo": "node bin/holdfast.js review spec/examples --data spec/examples/data/membership.account.json --out demo/review.html && node bin/holdfast.js review spec/examples --data spec/examples/data/membership.account.json --production --out demo/production.html"
+  },
+  "dependencies": {
+    "@semanticintent/ember": "0.1.2"
+  },
+  "repository": { "type": "git", "url": "git+https://github.com/semanticintent/holdfast.git" }
+}

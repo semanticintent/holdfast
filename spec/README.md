@@ -134,6 +134,8 @@ changed:
 
 ## Checks a program runs before a person looks
 
+Run them with `holdfast check <dir>`.
+
 A review build or a release is blocked until these pass:
 
 1. Every rule has every required field, and at least one example.
@@ -141,7 +143,8 @@ A review build or a release is blocked until these pass:
 3. **No uncertain rule in a contract.** A rule with `lives: contract` must be `confirmed` or `locked` and `likely-to-change: low`. This is Lean's "last responsible moment" turned into a check: don't build into the foundations what the business hasn't settled.
 4. A `confirmed` or `locked` rule has a `Yes`, `Corrected` or option answer from its `owner`.
 5. An `open` field has `options`.
-6. At go-live, every rule still `assumed` or `shown` appears on the go-live list with the `go-live` date. Nothing ships as an unlisted guess.
+6. If any rule is still `assumed` or `shown`, the latest review sets a `go-live` date, and those rules make up the generated before-go-live list. Nothing ships as an unlisted guess.
+7. A rule's status agrees with the reviews. A `shown` rule appears in at least one review. An `assumed` rule appears in no review except the latest, where it is new.
 
 ## Views that are generated, not written
 
@@ -155,4 +158,4 @@ These are produced from the files above and never edited by hand, so they cannot
 
 ## Example
 
-[`examples/`](examples/) holds the fictional fitness club from the [review-page mockup](../mockups/review-page.html): one spec, four rules, one screen, one episode and one review.
+[`examples/`](examples/) holds the fictional fitness club from the [review-page mockup](../mockups/review-page.html): one spec, five rules, one screen, two episodes and three reviews, plus [`data/`](examples/data/) standing in for what the running system shows for one member.

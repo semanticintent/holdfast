@@ -2,7 +2,7 @@
 
 **Reaction-Driven Delivery. Spec as a living contract.**
 
-> Status: concept (December 2026). Nothing here is built or measured yet.
+> Status: early (December 2026). The spec format, its checks and the review-page generator run on one fictional example. Nothing has been used with real business users, and no speed or quality claim has been measured.
 
 ---
 
@@ -44,6 +44,21 @@ Agents do the work in 1, 3 and 5. Part 2 is the memory they share. Part 4 is whe
 4. **Review build.** Real data, not live, with a banner on every page. Any calculated result can explain which rule produced it. Questions are asked about real records, answered **Yes / No / Don't understand**. No answer is not approval: unconfirmed assumptions get an explicit, dated decision before go-live.
 5. **Feedback loop.** An answer becomes an episode, only the affected parts are rebuilt, the accumulated acceptance tests protect what was already confirmed, and the next version says what changed and why.
 
+## Try it
+
+Needs Node 20 or later.
+
+```
+npm install
+npm run check    # the seven spec checks on the worked example
+npm run demo     # writes demo/review.html and demo/production.html
+npm test
+```
+
+`holdfast check <dir>` runs the checks on any folder of `.sil` files. `holdfast review <dir> --data <file.json>` generates the review page for one screen; add `--production` to leave out everything the screen marks review-only. The generator refuses to run while any check fails.
+
+The pages in [`demo/`](demo/) are generated from [`spec/examples/`](spec/examples/). The hand-drawn original they were built from is in [`mockups/`](mockups/review-page.html).
+
 ## How it differs
 
 - **A big prompt treats the spec as a wish.** The model resolves ambiguity invisibly.
@@ -60,5 +75,6 @@ Agents do the work in 1, 3 and 5. Part 2 is the memory they share. Part 4 is whe
 
 1. ~~Draw a mock review page with synthetic data.~~ Done: [mockups/review-page.html](mockups/review-page.html).
 2. ~~Extend the spec format.~~ Draft 0.1: [spec/](spec/README.md), with a worked example.
-3. Write the Build Planner prompt.
-4. First experiment: the same specs built one pass after another versus in parallel lanes, measured on wall-clock time, defects after integration, rework and review time.
+3. ~~Ship the checks as a tool and generate the review page from the spec files.~~ Done: `holdfast check` and `holdfast review`.
+4. Write the Build Planner prompt.
+5. First experiment: the same specs built one pass after another versus in parallel lanes, measured on wall-clock time, defects after integration, rework and review time.

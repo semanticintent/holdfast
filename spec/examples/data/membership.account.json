@@ -1,0 +1,51 @@
+{
+  "screen": "membership.account",
+  "title": "Jordan Reyes",
+  "subtitle": "Member since 14 Mar 2025 · Flex Monthly plan · Harbour Lane Fitness (fictional)",
+  "note": "Fictional club, member and data.",
+  "sections": [
+    {
+      "heading": "Billing",
+      "rows": [
+        {
+          "label": "Monthly fee",
+          "value": "$54.00",
+          "rule": "R-04",
+          "inputs": "Base fee $60.00 · member 21 months · frozen 3 weeks in Jul 2026, counted inside the 12 months",
+          "case": "Jordan froze their membership for 3 weeks in July. The system still counted those weeks toward the 12 months, so Jordan gets 10% off."
+        },
+        {
+          "label": "Class late-cancellation fees this month",
+          "value": "$10.00",
+          "rule": "R-12",
+          "inputs": "6:00 pm Spin on 2 Dec, cancelled at 3:05 pm (2 h 55 m before)",
+          "case": "Jordan cancelled the 6:00 pm Spin at 3:05 pm and was charged $10."
+        },
+        {
+          "label": "Guest passes left this month",
+          "value": "2 of 2",
+          "rule": "R-07",
+          "inputs": "No guest visits this month"
+        }
+      ]
+    },
+    {
+      "heading": "Membership",
+      "rows": [
+        {
+          "label": "Freeze weeks available",
+          "value": "0 of 3 left in 2026",
+          "rule": "R-09",
+          "inputs": "3 weeks used, 6–27 Jul 2026"
+        },
+        {
+          "label": "Personal training sessions left",
+          "value": "3, expire 31 Jan 2027",
+          "rule": "R-15",
+          "inputs": "5-pack bought 2 Nov 2026 · 2 used",
+          "case": "Jordan has 3 training sessions that expire on 31 Jan 2027."
+        }
+      ]
+    }
+  ]
+}
