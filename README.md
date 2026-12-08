@@ -62,14 +62,42 @@ The pages in [`demo/`](demo/) are generated from [`spec/examples/`](spec/example
 ## How it differs
 
 - **A big prompt treats the spec as a wish.** The model resolves ambiguity invisibly.
-- **Staged spec-driven tools treat the spec as a set of instructions.** It is assumed right before building starts.
-- **Holdfast treats the spec as a living contract.** People resolve the ambiguity, every guess is labelled, and requirements settle *through* the running system rather than before it.
+- **Staged spec-driven tools treat the spec as a set of instructions.** Gaps are clarified between the developer and the AI, and changes are made by editing the spec. The business is not part of the loop.
+- **Holdfast treats the spec as a living contract.** The business owner of each rule resolves the ambiguity, every guess is labelled, and requirements settle *through* the running system rather than before it.
 
 ## Related work
 
-- **Project Phoenix:** the legacy entry point into the loop. It extracts intent from an existing system into specs, with confidence, gaps, episodes and per-spec certification.
+Most of Holdfast's parts are not new. This section says where each idea comes from and what Holdfast adds, so the contribution can be judged on its own.
+
+### Prior art
+
+**Requirements uncertainty.** Watts Humphrey's *requirements uncertainty principle*, attributed to *A Discipline for Software Engineering* (1995): for a new system, the requirements are not fully known until users have worked with it. The Agile Manifesto's principles (2001) draw the practical conclusion: ["welcome changing requirements, even late in development"](https://agilemanifesto.org/principles.html). Holdfast's first premise, that business people react better than they specify, is this idea. *Adds:* a working system with every guess labelled, shown early enough that the reaction shapes the design rather than following it.
+
+**Last responsible moment.** Mary and Tom Poppendieck, *Lean Software Development: An Agile Toolkit* (2003), under the principle "decide as late as possible": commit at the point where waiting longer would close off an important option. Critics such as Rebecca Wirfs-Brock note the moment is hard to spot. *Adds:* a way to spot it per rule. Each rule records how likely it is to change and where it lives, and a check (check 3) refuses an unsettled rule in a contract.
+
+**Specification by Example and BDD.** Gojko Adzic, [*Specification by Example*](https://www.manning.com/books/specification-by-example) (2011): key examples, worked out collaboratively, become automated tests and "living documentation". Dan North, ["Introducing BDD"](https://dannorth.net/introducing-bdd/) (2006), and the given-when-then form. Holdfast's rule `examples` come straight from here. *Adds:* each example also becomes a question shown to the business on their own data, and the answer moves the rule along a lifecycle with a named owner.
+
+**Business rules as data.** Decision tables and the OMG [Decision Model and Notation](https://www.omg.org/spec/DMN/) standard keep business rules outside the code so they can change without a rebuild. Holdfast's `lives: rule-table` uses the same idea. *Adds:* where a rule lives is decided by how settled it is, and can change as it settles.
+
+**Spec-driven development with AI.** GitHub's [Spec Kit](https://github.github.com/spec-kit/) (2025) runs spec → plan → tasks → implement, with a step for clarifying gaps and the option of running tasks in parallel. AWS's [Kiro](https://kiro.dev/docs/specs/) writes requirements (in EARS notation), design and tasks files, and updates the later files when requirements change. Holdfast shares their premise that versioned spec files drive the agents. *Adds:* rule-level status, business ownership and confirmation, a review build that collects answers on real data, silence treated as "not confirmed", and program checks that tie the design to how settled each rule is. Parallel building is *not* a difference: Spec Kit already runs tasks in parallel where it can.
+
+**Design by Contract.** Bertrand Meyer's Design by Contract uses "contract" for preconditions and postconditions in code. Holdfast's "living contract" is a different, looser use: an agreement with the business about what the system does, which settles over time.
+
+### Within this project family
+
+- **Project Phoenix:** the legacy entry point into the loop. It extracts intent from an existing system into specs, with confidence, gaps, episodes and per-spec certification. Holdfast's `.sil` constructs extend Phoenix's.
 - **Agentic Traffic Control** ([10.5281/zenodo.20533774](https://doi.org/10.5281/zenodo.20533774)): the build layer. Lanes, junctions and audit for parallel agents.
 - **Governance-Driven Design:** specs as governed artifacts.
+
+### What Holdfast claims as its own
+
+Taken alone, none of the parts above is new. The claim is the combination, made practical by AI-speed iteration:
+
+1. a **rule lifecycle** (assumed → shown → confirmed → locked) with one business **owner** whose answer is the only one that confirms;
+2. a **review build generated from the spec**, asking about real records with Yes / No / Don't understand, where silence never counts as approval;
+3. **design placement tied to how settled a rule is**, enforced by a program check rather than judgment.
+
+Whether this combination delivers faster without losing quality is not yet measured.
 
 ## Next steps
 
