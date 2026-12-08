@@ -1,0 +1,12 @@
+CONSTRUCT  contract
+ID         C-05
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      type
+describes: Class-fee type and provider interface: the late-cancellation charges for one member and billing month (class, cancelled-at, amount). L-03 implements the provider; L-01 consumes it to build the monthly charge. Fixtures hold plainly marked test amounts only.
+owns:
+  - src/contracts/class-fees/
+  - tests/fixtures/class-fees/
+used-by:
+  - L-01
+  - L-03

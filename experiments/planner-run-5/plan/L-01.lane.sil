@@ -1,0 +1,25 @@
+CONSTRUCT  lane
+ID         L-01
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Charge each member the right monthly amount: apply the loyalty discount, add this month's class fees, send the monthly charge to Payments, and show fee, fees charged and freeze weeks remaining in the membership section.
+owns:
+  - src/lanes/billing/
+  - data/rule-table/R-04.rows.json
+  - tests/lanes/billing/
+rules:
+  - R-04
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+  - C-05
+checks:
+  - Discount is read from the R-04 rows through C-02; changing the rows (threshold or percent) changes the fee with no code change
+  - Exactly 12 months and 12 months less one day, around the threshold
+  - A rows change with a future effective-from does not apply before that date
+  - Monthly charge = discounted fee plus the C-05 class fees, using C-05 test fixtures
+  - Payments adapter failure leaves no partial charge and shows an error
+  - Freeze request beyond the C-03 allowance is refused in the section
+  - Section renders fee, fees charged this month and freeze weeks remaining

@@ -1,0 +1,13 @@
+CONSTRUCT  contract
+ID         C-04
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      type
+describes: The section type for the membership.account screen: each lane exports a section component that takes a member id and billing month and renders its own part. The integration page places the sections.
+owns:
+  - src/contracts/section/
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04

@@ -1,0 +1,20 @@
+CONSTRUCT  lane
+ID         L-02
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Let the front desk use a Flex Monthly guest pass on weekends only, refuse weekday guests with a day pass offer, and show guest passes remaining.
+owns:
+  - src/lanes/guests/
+  - config/guest-passes.json
+  - tests/lanes/guests/
+rules:
+  - R-07
+uses:
+  - C-01
+  - C-04
+checks:
+  - Passes per month and allowed days are read from config/guest-passes.json; changing them changes behaviour with no code change
+  - Third guest visit in a month is refused once both passes are used
+  - Passes reset at the start of the month
+  - Non-Flex Monthly members see no guest passes
+  - Section renders passes remaining and the day-pass offer on refusal

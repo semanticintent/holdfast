@@ -1,0 +1,22 @@
+CONSTRUCT  lane
+ID         L-03
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Charge late class cancellations: read bookings and cancellations from the Classes system, apply the late-cancel fee, provide this month's class fees through C-05, and show them in the class-fees section.
+owns:
+  - src/lanes/classes/
+  - data/rule-table/R-12.rows.json
+  - tests/lanes/classes/
+rules:
+  - R-12
+uses:
+  - C-01
+  - C-02
+  - C-04
+  - C-05
+checks:
+  - Amount and window are read as two rows under R-12 through C-02; changing either changes the fee with no code change
+  - Cancellation exactly at the window boundary
+  - Provider output matches the C-05 type (contract test)
+  - Classes adapter unavailable: no fee is charged and the section says fees could not be read
+  - Section lists each late cancellation with its fee

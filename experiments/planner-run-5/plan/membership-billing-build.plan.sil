@@ -1,0 +1,48 @@
+CONSTRUCT  plan
+ID         membership-billing-build
+VERSION    1
+─────────────────────────────────────────────────────────
+specs:
+  - membership.billing
+
+owns:
+  - src/app/main.ts  app entry point: starts the app, loads lane modules
+  - src/app/routes.ts  route table: member account route to the account page
+  - src/app/account-page.tsx  places the four lane sections on the membership.account screen
+  - src/app/lane-registry.ts  lists lane modules and their sections
+  - tests/e2e/  end-to-end tests over the assembled account screen
+
+contracts:
+  - C-01  toolchain: package manifest, build and test config, app shell
+  - C-02  rule-table shape (rule key, value name, value, effective-from) and its loader
+  - C-03  member record and freeze allowance (R-09) as pure logic
+  - C-04  account-screen section type each lane exports
+  - C-05  class-fee type: late-cancellation charges passed to monthly billing
+
+lanes:
+  - L-01  monthly fee: loyalty discount, monthly charge to Payments, membership and freeze section
+  - L-02  guest passes: weekend-only pass use and remaining passes
+  - L-03  class late-cancellation fees via the Classes system
+  - L-04  personal training packs and their expiry
+
+integration:
+  - 1. Build the contract pass (C-01..C-05) with contract tests; freeze it
+  - 2. Register the four lane modules in src/app/lane-registry.ts
+  - 3. Wire L-03's class-fee provider (C-05) into L-01's monthly charge input
+  - 4. Wire each lane's rule-table rows or config into its loader (C-02) at start-up
+  - 5. Place the four sections (C-04) on src/app/account-page.tsx and route to it
+  - 6. Run every lane's checks and all acceptance tests against the assembled app
+  - 7. Run tests/e2e: one member account showing fee, fees charged, guest passes, freeze weeks and packs together
+  - 8. Generate the review build with holdfast review
+
+serial-share:  about 30% (contract pass: 3 toolchain files, rule-table shape and loader, member and freeze logic with R-09 tests, section type, class-fee type and test-data fixtures; integration pass: entry point, routes, registry, account page and the e2e suite; against four lanes each with logic, adapter or data, section and tests)
+
+risks:
+  - No architecture or codebase was supplied. Stack and all paths are placeholders, renamed before building; the cut is not.
+  - Review builds v5 to v7 exist but no code was supplied; this plan is a new build from the rules, not a change to that code.
+  - C-03 open question on R-04 ("Does a freeze count toward the 12 months?") could widen C-03: if a freeze pauses the count, L-01 needs freeze periods with dates, not only weeks remaining. C-03 is frozen exposing dated freeze periods now; any further change is the expensive path.
+  - C-03 open question on R-15 ("Does a membership freeze move the expiry date?") could add L-04 to C-03's consumers of freeze periods and widen the interface the same way.
+  - Spec gap: family memberships are not described. If they exist, the member record in C-03 and the monthly charge input in C-05 may need a household or payer concept.
+  - Spec gap: how late-cancellation fees reach the member (on the monthly charge or charged separately) is not described. The plan assumes L-01 adds them to the monthly charge via C-05; if they are charged separately, C-05 changes or goes.
+  - No rule: the monthly charge sent to Payments (boundary in the spec) has no rule describing when or how it is charged. Planned in L-01.
+  - No rule: freezing is requested at the front desk (R-09 example "4th week requested") but no rule says who records a freeze or where. Planned as an action in L-01's section using C-03.

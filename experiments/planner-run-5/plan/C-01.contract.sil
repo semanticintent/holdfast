@@ -1,0 +1,16 @@
+CONSTRUCT  contract
+ID         C-01
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      toolchain
+describes: Package manifest, TypeScript build config, test config and the bare app shell, written complete so no lane edits them. No packaging is planned (none required by an architecture).
+owns:
+  - package.json
+  - tsconfig.json
+  - vitest.config.ts
+  - src/shell/
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04

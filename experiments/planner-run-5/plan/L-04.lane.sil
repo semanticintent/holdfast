@@ -1,0 +1,19 @@
+CONSTRUCT  lane
+ID         L-04
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Track personal training packs and when each expires, and show packs, sessions left and expiry dates in the training section.
+owns:
+  - src/lanes/training/
+  - tests/lanes/training/
+rules:
+  - R-15
+uses:
+  - C-01
+  - C-03
+  - C-04
+checks:
+  - Expiry calculation sits in one function so the R-15 answer changes one place
+  - Expiry across a month end and a year end
+  - Sessions cannot be booked from an expired pack
+  - Section renders each pack with sessions left and expiry date

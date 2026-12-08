@@ -1,0 +1,15 @@
+CONSTRUCT  contract
+ID         C-03
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      logic
+describes: Member record type (member id, membership start date, dated freeze periods) and the freeze allowance as pure functions: freeze weeks used and remaining in a calendar year, and whether a requested freeze week is allowed (R-09, locked, low). Fixtures use plainly marked test members only.
+owns:
+  - src/contracts/member/
+  - tests/contracts/member/
+  - tests/fixtures/member/
+rules:
+  - R-09
+used-by:
+  - L-01
+  - L-04
