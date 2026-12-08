@@ -1,0 +1,4 @@
+[
+  { "ruleKey": "R-12", "valueName": "lateCancelFeeCents", "value": 1000, "effectiveFrom": "2026-01-01" },
+  { "ruleKey": "R-12", "valueName": "lateCancelWindowHours", "value": 4, "effectiveFrom": "2026-01-01" }
+]

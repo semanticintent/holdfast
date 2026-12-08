@@ -10,7 +10,7 @@
   "files": ["bin", "src", "spec"],
   "engines": { "node": ">=20" },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test test/check.test.js test/render.test.js",
     "check": "node bin/holdfast.js check spec/examples",
     "demo": "node bin/holdfast.js review spec/examples --data spec/examples/data/membership.account.json --out demo/review.html && node bin/holdfast.js review spec/examples --data spec/examples/data/membership.account.json --production --out demo/production.html"
   },

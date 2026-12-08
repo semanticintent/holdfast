@@ -1,0 +1,6 @@
+{
+  "rule": "R-07",
+  "plansWithGuestPasses": ["Flex Monthly"],
+  "passesPerMonth": 2,
+  "allowedDays": ["Saturday", "Sunday"]
+}
