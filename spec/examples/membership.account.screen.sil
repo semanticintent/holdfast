@@ -1,0 +1,21 @@
+CONSTRUCT  screen
+ID         membership.account
+VERSION    2
+─────────────────────────────────────────
+purpose:
+  Front desk sees one member's fees, passes and remaining entitlements
+
+rules:
+  - R-04
+  - R-07
+  - R-09
+  - R-12
+  - R-15
+
+review-only:
+  - review-banner
+  - about-panel
+  - rule-status-tags
+  - questions-panel
+  - what-changed
+  - before-go-live

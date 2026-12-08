@@ -1,0 +1,15 @@
+CONSTRUCT  rule
+ID         R-12
+VERSION    1
+─────────────────────────────────────────
+statement:         Cancelling a class less than 4 hours before it starts costs $10
+spec:              membership.billing
+status:            shown
+owner:             studio manager
+likely-to-change:  medium
+lives:             rule-table
+source:            Stakeholder note, "late cancels should cost something". Amount and window are AI guesses.
+
+examples:
+  - 6:00 pm Spin cancelled at 3:05 pm → $10 fee
+  - 6:00 pm Spin cancelled at 1:00 pm → no fee

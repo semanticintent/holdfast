@@ -1,0 +1,25 @@
+CONSTRUCT  rule
+ID         R-04
+VERSION    1
+─────────────────────────────────────────
+statement:         10% off the monthly fee after 12 consecutive months of membership
+spec:              membership.billing
+status:            shown
+owner:             membership manager
+likely-to-change:  high
+lives:             rule-table
+source:            AI guess. The request said "loyal members get a discount" with no threshold.
+
+examples:
+  - member 21 months, froze 3 weeks in July → 10% off
+  - member 11 months → full fee
+
+open:
+  - Does a freeze count toward the 12 months?
+
+options:
+  - Freeze counts (current guess)
+  - Freeze pauses the count
+
+answers:
+  - v6 · front desk lead · Yes · "seems fine to me"

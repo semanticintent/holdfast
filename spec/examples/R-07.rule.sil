@@ -1,0 +1,18 @@
+CONSTRUCT  rule
+ID         R-07
+VERSION    2
+─────────────────────────────────────────
+statement:         Flex Monthly includes 2 guest passes a month, weekends only
+spec:              membership.billing
+status:            confirmed
+owner:             membership manager
+likely-to-change:  medium
+lives:             config
+source:            Owner's answer in v6 (ep-007). Version 1 allowed weekdays.
+
+examples:
+  - Saturday guest visit → pass used, 1 left
+  - Tuesday guest visit → refused, day pass offered
+
+answers:
+  - v6 · membership manager · Corrected · "guests only on weekends"

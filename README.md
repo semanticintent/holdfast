@@ -58,7 +58,7 @@ Agents do the work in 1, 3 and 5. Part 2 is the memory they share. Part 4 is whe
 
 ## Next steps
 
-1. Draw a mock review page with synthetic data and mark it up.
-2. Extend the spec format: rule status, owner, change-likelihood, assumption register.
+1. ~~Draw a mock review page with synthetic data.~~ Done: [mockups/review-page.html](mockups/review-page.html).
+2. ~~Extend the spec format.~~ Draft 0.1: [spec/](spec/README.md), with a worked example.
 3. Write the Build Planner prompt.
 4. First experiment: the same specs built one pass after another versus in parallel lanes, measured on wall-clock time, defects after integration, rework and review time.

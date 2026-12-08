@@ -1,0 +1,21 @@
+CONSTRUCT  rule
+ID         R-15
+VERSION    1
+─────────────────────────────────────────
+statement:         Personal training session packs expire 90 days after purchase
+spec:              membership.billing
+status:            assumed
+owner:             training lead
+likely-to-change:  high
+lives:             lane
+source:            AI guess. Common practice; the request did not mention expiry.
+
+examples:
+  - 5-pack bought 2 Nov 2026 → expires 31 Jan 2027
+
+open:
+  - Does a membership freeze move the expiry date?
+
+options:
+  - Expiry stays the same
+  - Expiry moves later by the freeze length
