@@ -1,0 +1,40 @@
+CONSTRUCT  lane
+ID         L-01
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Member billing and entitlements at the front desk: the monthly fee with the loyalty discount, late class cancellation fees, weekend guest passes, training pack expiry, freeze requests through C-04, the monthly charge sent to Payments, and the membership.account screen that shows all of it.
+owns:
+  - src/membership/
+  - src/adapters/payments/
+  - src/adapters/classes/
+  - tests/membership/
+  - data/rule-table/R-04.rows.json
+  - data/rule-table/R-12.rows.json
+  - config/guest-passes.json
+  - config/plans.json
+  - config/studio.json
+  - config/effective-dates.json
+  - data/store/
+rules:
+  - R-04  rows in data/rule-table/R-04.rows.json (percent, months), read through C-03
+  - R-07  config/guest-passes.json (passes per month, allowed days, plan)
+  - R-12  rows in data/rule-table/R-12.rows.json (amount, window)
+  - R-15  lane code; review date 2026-01-01 kept in config/effective-dates.json
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+checks:
+  - Data reach - R-04 reads membership start date, membership history (lapses), freezes, plan, billing month, base fee; R-07 reads plan, visit date, passes used this calendar month; R-12 reads class start and cancel date-times from Classes; R-15 reads pack purchase date and today; R-09 via C-04 reads the member's freezes and the request
+  - Every date and time comes from C-02; a test fails if src/membership/ reads the system clock
+  - Reading never writes - loading membership.account changes no row in data/store/
+  - Work out and record are separate - assessLateCancelFee and recordLateCancelFee; checkGuestPass and useGuestPass; computeMonthlyCharge and submitMonthlyCharge; only the cancellation handler, the guest check-in action and the monthly billing run call the record operations
+  - R-15 applies to packs bought on or after its review date 2026-01-01 (config/effective-dates.json) and not before
+  - R-04 R-07 R-12 rows and config carry effective-from 2026-01-01 labelled review date, and the review clock (2026-12-07) shows each rule
+  - Base monthly fee per plan and day pass price come from config/plans.json and are shown on screen as assumed
+  - A late cancel fee recorded after its month's charge has run is kept and added to the next open month's charge, labelled with its own month; nothing is dropped
+  - Payments adapter talks to the real Payments system and a stand-in; Classes adapter likewise; if the real system is not available the stand-in is built and this check says so
+  - Payments failure leaves the month's charge recorded as not sent and retryable; Classes failure shows cancellations as not yet known rather than no fee
+  - Screen shows sections in the screen file's order (R-04, R-07, R-09, R-12, R-15) until a rule gives an order
+  - Empty or missing rule-table rows show the rule as not configured, not as zero

@@ -1,0 +1,52 @@
+CONSTRUCT  plan
+ID         membership-billing-build
+VERSION    1
+─────────────────────────────────────────────────────────
+specs:
+  - membership.billing
+
+owns:
+  - src/main.ts
+  - src/routes.ts
+  - tests/e2e/
+
+contracts:
+  - C-01  toolchain - package manifest, TypeScript and test config
+  - C-02  clock - time zone parameter, today, date format, inclusive ranges
+  - C-03  rule-table shape - rule key, value name, value, effective-from, and its reader
+  - C-04  freeze allowance logic - R-09, 3 weeks per calendar year
+
+lanes:
+  - L-01  member billing and entitlements, end to end, with the membership.account screen
+
+integration:
+  - 1. Contract pass done - C-01 to C-04 written, contract tests green, frozen
+  - 2. L-01 checks and all rule examples pass against the frozen contracts
+  - 3. src/main.ts builds C-02 with the zone from L-01 config/studio.json and, for the review build, a fixed today of 2026-12-07 (review data date)
+  - 4. src/main.ts gives C-03 the rows L-01 owns, and C-04 the R-09 effectiveFrom from L-01 config/effective-dates.json (review date 2026-01-01)
+  - 5. src/main.ts connects the Payments and Classes adapters L-01 built, choosing real or stand-in
+  - 6. src/routes.ts maps the member account route to L-01's membership.account screen
+  - 7. tests/e2e/ - load the account screen for masked review members and confirm each of R-04 R-07 R-09 R-12 R-15 is visible, loading writes nothing, and a late cancel after a closed month reaches the next charge
+  - 8. Then generate the review build with holdfast review
+
+serial-share:  about 40% - contract pass (3 toolchain files; clock, rule-table reader and freeze logic with their contract tests and the test-data fixture) plus integration (main.ts, routes.ts, e2e tests), against L-01 (4 rules, monthly charge run, 2 adapters with stand-ins, store, screen, config, rows and its tests)
+
+risks:
+  - No architecture supplied - placeholder stack (Node, TypeScript, Vitest) and placeholder paths; the paths are renamed before building, the cut is not
+  - No architecture says how state is stored - L-01 keeps all state in data/store/ (members, freezes, guest pass uses, training packs, late cancel fee ledger, monthly charge ledger)
+  - Spec gap - family memberships are not described; they could add a shared allowance and widen C-04's Freeze and FreezeRequest types
+  - Spec gap - no boundary names where member records (start date, plan, lapses, freezes) come from; review data is a production copy, so L-01 reads it from its own store loaded from that copy
+  - Open question could widen C-04 - R-04 "Does a freeze count toward the 12 months?" and R-15 "Does a membership freeze move the expiry date?"; if either answer needs frozen days inside a date range, C-04 may gain a function and every lane using it is affected
+  - Open question could widen C-04 - a freeze that crosses 31 December: which calendar year counts it, and are freezes whole weeks or days?
+  - question: studio time zone → L-01 (config/studio.json)
+  - question: R-12 cancelled exactly 4 hours before the start → fee or not → L-01
+  - question: R-04 exactly 12 months, and does a lapse in membership restart the consecutive count → L-01
+  - question: R-15 is a pack still usable on its expiry day (31 Jan 2027 in the example), and what about packs bought before R-15 applies → L-01
+  - question: R-07 is the month a calendar month, does Sunday count as weekend, do unused passes carry over, and which plans other than Flex Monthly have guest passes → L-01
+  - question: R-04 does the discount apply to every plan or only some → L-01
+  - question: when the monthly charge runs, and what happens when Payments refuses it → L-01
+  - question: when Classes is unavailable, when is a late cancel fee recorded → L-01
+  - question: order of items on membership.account - no rule gives one; the plan follows the screen file's rule order → L-01
+  - question: a late cancel fee recorded after its month was charged is carried to the next open month - confirm with the studio manager → L-01
+  - question: production start date of R-04 R-07 R-09 R-12 R-15 → each rule's owner; go-live 2026-12-18
+  - no rule: the monthly charge sent to Payments is required by the spec's boundary but described by no rule → L-01

@@ -1,0 +1,13 @@
+CONSTRUCT  contract
+ID         C-04
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      logic
+describes: Freeze allowance (R-09, locked, low). Types Freeze (memberId, first day, last day; inclusive per C-02) and FreezeRequest; pure functions freezeWeeksUsed(freezes, calendarYear), freezeWeeksRemaining(freezes, calendarYear) and canFreeze(freezes, request) with the allowance of 3 weeks per calendar year. Reads only what it is given; records nothing. The date R-09 applies from is a parameter (effectiveFrom) supplied by the lane, so the production start date the owner gives does not change this contract. Review date for R-09: 2026-01-01; contract test "R-09 applies to freezes from 2026-01-01; a freeze before that date is not counted against the allowance".
+owns:
+  - src/contracts/freeze/
+  - tests/contracts/freeze/
+rules:
+  - R-09
+used-by:
+  - L-01

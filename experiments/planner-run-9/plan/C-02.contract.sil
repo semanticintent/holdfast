@@ -1,0 +1,11 @@
+CONSTRUCT  contract
+ID         C-02
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      type
+describes: The one clock for the whole system. Clock.now() and Clock.today() in the studio's time zone, which is a parameter (an IANA zone name supplied from L-01 config/studio.json by the integration pass; the value is a question, not frozen here). "Today" is the calendar date in that zone of now(); the review build runs a fixed clock set to the review data date (2026-12-07). Dates are stored and passed as ISO 8601 (YYYY-MM-DD); date-times as ISO 8601 with the zone offset. A date range includes its last day ("6 to 27 July" includes the 27th); a calendar month runs from the 1st to its last day inclusive; a calendar year from 1 January to 31 December inclusive. A time window ("less than 4 hours before") is measured in exact minutes between two date-times. No code reads the system clock except this contract. Contract tests cover the zone parameter, the fixed review clock, and inclusive ranges at month and year ends.
+owns:
+  - src/contracts/clock/
+  - tests/contracts/clock/
+used-by:
+  - L-01

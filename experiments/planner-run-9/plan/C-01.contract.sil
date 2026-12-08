@@ -1,0 +1,12 @@
+CONSTRUCT  contract
+ID         C-01
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      toolchain
+describes: Package manifest, TypeScript config and test config, written complete by the contract pass so no one edits them later. Placeholder stack (Node + TypeScript + Vitest); no packaging step is planned because no architecture asks for one.
+owns:
+  - package.json
+  - tsconfig.json
+  - vitest.config.ts
+used-by:
+  - L-01

@@ -1,0 +1,11 @@
+CONSTRUCT  contract
+ID         C-03
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      rule-table-shape
+describes: The shape of a rule table row (rule key, value name, value, effective-from) and a reader that returns the value in force for a rule key and value name on a given date (from C-02). A rule with several values has one row per value under the same key (R-12 amount, R-12 window). Holds no rows; rows are owned by the lane that reads them. Contract tests and the shared fixture use rows plainly marked as test data (rule key TEST-01), never a business value.
+owns:
+  - src/contracts/rule-table/
+  - tests/contracts/rule-table/
+used-by:
+  - L-01

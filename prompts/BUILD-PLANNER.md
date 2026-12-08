@@ -1,6 +1,6 @@
 # Build Planner
 **Holdfast agent prompt**
-**Version 0.8**
+**Version 0.9**
 
 Runs after the architecture is decided and before anything is built. In a Project Phoenix pipeline it sits between A-04 (Solution Architect) and A-05 (Builder).
 
@@ -8,7 +8,7 @@ Runs after the architecture is decided and before anything is built. In a Projec
 
 ```
 AGENT: Build Planner
-VERSION: 0.8
+VERSION: 0.9
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -82,8 +82,11 @@ YOUR TASK
     contract rules (pure functions over the same data,
     one delete transaction) may share one contract; do
     not make one contract per rule. Judge use per
-    contract: if only one lane uses it, flag "used by one
-    lane; consider lives: lane" in the summary.
+    contract made by a lives: contract rule: if only one
+    lane uses it, flag "used by one lane; consider lives:
+    lane" in the summary. Do not flag contracts every
+    plan needs whatever the lane count (the toolchain,
+    the clock, a rule-table shape).
 
   STEP 2 — Freeze only what is settled
     A contract is frozen before the lanes start. Only
@@ -240,12 +243,22 @@ YOUR TASK
       - Time: one clock for the whole system (time zone,
         what "today" is, how a date is written) in a
         contract. No lane reads the system clock itself.
+        The same contract says whether a date range
+        includes its last day ("6 to 27 July": is the 27th
+        inside?), and every rule, example and screen
+        reads ranges that way. Where a rule's examples
+        leave it open, list it as a question.
       - When each rule takes effect: when a rule starts
         to apply in production is the business's
         decision, not yours: list it as a question for
         the rule's owner. For the review build, date each
         rule's rows or config so the review data can show
         it, and label those dates as review dates. A rule
+        with no rows or config (it lives in a lane or a
+        contract) gets its review date in the plan, and
+        a test that the rule applies from that date: in
+        the owning lane's checks, or, for a contract, a
+        contract test named in its describes. A rule
         whose start date is after the review data cannot
         be seen, and so cannot be answered.
       - Names and values two lanes must agree on (a plan
@@ -540,7 +553,9 @@ Contracts:              N
 Lanes:                  N
 Why this many lanes:    [one line]
 Screen pattern:         [for each screen several lanes
-                         share: screen lane | sections]
+                         share: screen lane | sections;
+                         "none shared" when each screen
+                         has one lane]
 Lane-to-lane depends:   N
 Serial share:           N%  (what it is made of)
 Integration owns:       N paths
