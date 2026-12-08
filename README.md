@@ -113,14 +113,14 @@ What has been tested, and what is still a claim. Updated with each version.
 |---|---|---|
 | The spec format can express each rule's status, owner, likelihood of change and place in the design | **Tested** on one fictional example | 12 spec `.sil` files in [`spec/examples/`](spec/examples/) |
 | The files stay compatible with EMBER and Project Phoenix | **Tested** | They parse with `@semanticintent/ember` 0.1.2, unchanged |
-| The twelve checks catch the problems they describe | **Tested** | 25 tests, each making one deliberate violation, plus a clean run of the example |
+| The twelve checks catch the problems they describe | **Tested** | 26 tests, each making one deliberate violation, plus a clean run of the example |
 | The review page can be generated from the spec, and the production build contains no review-only element | **Tested** on one screen | 9 tests; [`demo/review.html`](demo/review.html) and [`demo/production.html`](demo/production.html) |
 | Business people will answer questions asked on their own data, and the rule lifecycle works with real owners | **Not tested** | Never used with real business users |
 | Treating silence as "not confirmed", with a dated go-live list, leads to better decisions than sign-off documents | **Not tested** | |
 | Placing rules by how settled they are makes later changes cheaper | **Not tested** | No real codebase built this way yet |
-| A build plan's cut can be checked by a program: no path owned twice, every rule placed once, no unsettled rule in a contract, lanes in a valid order | **Tested** on one plan | Checks 8–12; a 10-file plan in [`spec/examples/`](spec/examples/); 15 tests |
-| The [Build Planner prompt](prompts/BUILD-PLANNER.md) leads an agent to a plan that passes those checks | **Tested twice** on the fictional example | Two fresh agents, each given only the prompt and the spec: [run 1](experiments/planner-run-1/) (prompt 0.1) passed on its second checker run; [run 2](experiments/planner-run-2/) (prompt 0.2) on its first. Both plans are in the repo |
-| The checks judge whether a plan's cut is good, not only whether it is valid | **No** | The hand-written plan and the two runs are three different valid cuts. Run 1 put a lane's code inside a contract and run 2 put business logic in integration; no check caught either. A person still has to review the cut |
+| A build plan's cut can be checked by a program: no path owned twice, every rule placed once, no unsettled rule in a contract, lanes in a valid order | **Tested** on one plan | Checks 8–12; a 10-file plan in [`spec/examples/`](spec/examples/); 16 tests |
+| The [Build Planner prompt](prompts/BUILD-PLANNER.md) leads an agent to a plan that passes those checks | **Tested three times** on the fictional example | Three fresh agents, each given only the prompt and the spec: [run 1](experiments/planner-run-1/) (prompt 0.1) passed on its second checker run; [run 2](experiments/planner-run-2/) (0.2) and [run 3](experiments/planner-run-3/) (0.3) on their first. Each version fixed the structural problems the run before it found. All three plans are in the repo |
+| The checks judge whether a plan's cut is good, not only whether it is valid | **No** | The hand-written plan and the two runs are three different valid cuts. Run 1 put a lane's code inside a contract and run 2 put business logic in integration; no check caught either. A person still has to review the cut. The same small example was used every time, so the prompt is tuned to it |
 | Lanes cut this way let agents build in parallel faster without losing quality | **Not measured** | The serial-versus-parallel experiment is a next step |
 | AI cuts one iteration from a sprint to hours | **Assumed** | The enabling premise; not measured here |
 
@@ -145,5 +145,5 @@ This concept DOI always points to the latest version. Version 0.1.0 alone is [10
 3. ~~Ship the checks as a tool and generate the review page from the spec files.~~ Done: `holdfast check` and `holdfast review`.
 4. ~~Write the Build Planner prompt.~~ Done: [prompts/BUILD-PLANNER.md](prompts/BUILD-PLANNER.md), with the `plan`, `contract` and `lane` formats and checks 8–12.
 5. ~~Run the prompt with an agent on the example.~~ Done twice: [run 1](experiments/planner-run-1/) and [run 2](experiments/planner-run-2/), with the fixes between them in prompt 0.2.
-6. Prompt 0.3 from run 2's findings: where business logic that combines lanes belongs, several lanes sharing one screen, and following each rule's `lives` field.
+6. ~~Prompt 0.3 from run 2's findings.~~ Done, and [run 3](experiments/planner-run-3/) confirms the fixes. Its remaining points are edge cases; the next real test is a different, larger spec, not another run on this one.
 7. First experiment: the same specs built one pass after another versus in parallel lanes, measured on wall-clock time, defects after integration, rework and review time.

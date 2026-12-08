@@ -182,3 +182,11 @@ test('check 10: "depends-on: none" fails with a hint to leave the field empty', 
   const r = withCopy((edit) => edit('L-03.lane.sil', 'checks:', 'depends-on:  none\n\nchecks:'))
   assert.ok(r.failures.some((f) => f.check === 10 && f.id === 'L-03' && /leave depends-on empty/.test(f.message)))
 })
+
+test('check 8: a note after an owned path does not hide an overlap', () => {
+  const r = withCopy((edit) => {
+    edit('L-01.lane.sil', '  - src/billing/', '  - src/billing/  fee and discount code')
+    edit('L-03.lane.sil', '  - src/guests/', '  - src/billing/guests.ts')
+  })
+  assert.ok(r.failures.some((f) => f.check === 8 && /src\/billing/.test(f.message)))
+})

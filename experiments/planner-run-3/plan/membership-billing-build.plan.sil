@@ -1,0 +1,40 @@
+CONSTRUCT  plan
+ID         membership-billing-build
+VERSION    1
+─────────────────────────────────────────────────────────
+specs:
+  - membership.billing
+
+owns:
+  - src/app.ts  app entry point, mounts routes
+  - src/routes.ts  route table for the member account journey
+  - src/pages/membership-account.tsx  page that places the lane sections under Billing and Membership headings
+  - test/integration/  end-to-end wiring tests for the account page
+
+contracts:
+  - C-01  member and freeze schema, freeze allowance (R-09), shared member fixture
+  - C-02  rule-table shape: rule key, value, effective-from, and the loader
+  - C-03  account section type each lane returns for the screen
+  - C-04  Payments adapter: post a charge for a member and month
+
+lanes:
+  - L-01  monthly fee with loyalty discount, charged to Payments; shows freeze weeks left
+  - L-02  late class cancellation fee, via the Classes system
+  - L-03  Flex Monthly guest passes, weekends only
+  - L-04  personal training packs and their expiry
+
+integration:
+  - 1. freeze C-01..C-04 and run the contract tests
+  - 2. register the four lane sections in src/pages/membership-account.tsx in screen order (Billing: L-01 fee, L-02 late fees, L-03 guest passes; Membership: L-01 freeze weeks, L-04 training)
+  - 3. add the account route in src/routes.ts and mount it in src/app.ts
+  - 4. run every lane's checks and acceptance tests against the frozen contracts
+  - 5. run test/integration/ against the masked production copy: Jordan Reyes page renders all five rows with the values in data/membership.account.json
+  - 6. generate the review build with holdfast review
+
+serial-share:  about 30%. Contract pass: member and freeze schema with the freeze allowance logic and its tests, the rule-table shape and loader, the section type, the Payments adapter and its tests (roughly a quarter of the code). Integration pass: page, routes, app entry and end-to-end tests (a few percent).
+
+risks:
+  - Family memberships are not described (spec gap); adding them could change the member schema in C-01 and the charge shape in C-04
+  - Spec does not say whether late-cancellation fees go out with the monthly charge or as separate charges; the plan assumes each lane posts its own charge through C-04. If one combined monthly charge is wanted, a lane must combine L-01 and L-02 results through a new contract type
+  - R-04 open question (does a freeze count toward 12 months) and R-15 open question (does a freeze move expiry) both read freeze periods; C-01 already exposes freeze periods so either answer stays inside its lane, but a new freeze concept (for example partial-week freezes) would change C-01
+  - Go-live 2026-12-18 with R-04 and R-12 still shown and R-15 still assumed

@@ -1,0 +1,22 @@
+CONSTRUCT  lane
+ID         L-02
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Charge a fee when a member cancels a class too close to its start, reading bookings and cancellations from the Classes system, and post the fee to Payments. Its section shows the late-cancellation fees charged this month (Billing).
+owns:
+  - src/lanes/late-cancellation/
+  - test/lanes/late-cancellation/
+  - config/rule-tables/late-cancellation.json
+rules:
+  - R-12
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+checks:
+  - fee amount and window come only from config/rule-tables/late-cancellation.json
+  - cancellation exactly at the window boundary, and class times across a daylight-saving change
+  - Classes adapter (inside the lane folder) handles a class cancelled by the studio: no fee
+  - one fee per cancellation even if the cancellation event arrives twice
+  - section total for the month equals the sum of fees posted through C-04

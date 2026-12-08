@@ -1,0 +1,22 @@
+CONSTRUCT  lane
+ID         L-01
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Work out a member's monthly fee for the billing month, apply the loyalty discount from the rule table, and post the monthly charge to Payments. Its section shows the monthly fee (Billing) and the freeze weeks left this year (Membership), the latter computed by C-01.
+owns:
+  - src/lanes/monthly-fee/
+  - test/lanes/monthly-fee/
+  - config/rule-tables/loyalty-discount.json
+rules:
+  - R-04
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+checks:
+  - discount threshold and percentage come only from config/rule-tables/loyalty-discount.json; changing the row changes the fee with no code change
+  - member at exactly 12 months, and on the day the discount row's effective-from changes
+  - freeze counting is a single switch in the lane, so the R-04 open answer flips one place
+  - the charge posted through C-04 matches the fee shown, once per member per month (no double charge on rerun)
+  - section returns valid C-03 rows for Monthly fee and Freeze weeks available

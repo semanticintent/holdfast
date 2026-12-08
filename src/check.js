@@ -87,7 +87,7 @@ function checkPlan(model, fail) {
 
   // 8. No path owned twice: contracts, lanes and the plan's integration files own disjoint paths.
   const owners = [...Object.values(plans), ...Object.values(contracts), ...Object.values(lanes)]
-    .flatMap((c) => list(c.fields.owns).map((path) => ({ id: c.id, path })))
+    .flatMap((c) => ids(c.fields.owns).map((path) => ({ id: c.id, path })))
   for (let i = 0; i < owners.length; i++) {
     for (let j = i + 1; j < owners.length; j++) {
       const a = owners[i], b = owners[j]
@@ -95,7 +95,7 @@ function checkPlan(model, fail) {
     }
   }
   for (const l of Object.values(lanes)) {
-    if (list(l.fields.owns).length === 0) fail(8, l.id, 'lane owns no paths')
+    if (ids(l.fields.owns).length === 0) fail(8, l.id, 'lane owns no paths')
   }
 
   for (const plan of Object.values(plans)) {

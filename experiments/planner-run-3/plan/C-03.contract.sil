@@ -1,0 +1,13 @@
+CONSTRUCT  contract
+ID         C-03
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      type
+describes: Account section type a lane returns for the membership.account screen (heading group Billing or Membership, rows with label, value and rule ID), and the request context every section receives (memberId, billingMonth).
+owns:
+  - src/contracts/account-section.ts
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04

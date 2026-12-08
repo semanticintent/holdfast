@@ -1,0 +1,18 @@
+CONSTRUCT  contract
+ID         C-01
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      schema
+describes: Member record (id, plan, start date) and freeze periods per member, plus the freeze allowance of up to 3 weeks per calendar year (R-09): weeks used, weeks left, and whether a requested freeze is allowed. Includes the shared fictional member fixture used by every lane's tests.
+owns:
+  - src/contracts/member.ts
+  - src/contracts/freeze.ts
+  - test/contracts/freeze.test.ts
+  - test/fixtures/members.ts
+rules:
+  - R-09
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04
