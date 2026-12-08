@@ -1,0 +1,8 @@
+{
+  "_note": "Base monthly fee per plan in whole cents. ASSUMED placeholder values: no rule gives them (plan question 'base monthly fee for each plan'). Owner: membership manager. The only place plan prices are kept.",
+  "currency": "USD",
+  "plans": {
+    "Flex Monthly": 5900,
+    "Standard Monthly": 4500
+  }
+}

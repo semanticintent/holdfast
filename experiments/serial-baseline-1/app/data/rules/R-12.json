@@ -1,0 +1,4 @@
+[
+  { "ruleKey": "R-12", "valueName": "feeCents", "value": 1000, "effectiveFrom": "2026-01-01" },
+  { "ruleKey": "R-12", "valueName": "windowMinutes", "value": 240, "effectiveFrom": "2026-01-01" }
+]

@@ -1,0 +1,4 @@
+[
+  { "ruleKey": "R-04", "valueName": "discountPercent", "value": 10, "effectiveFrom": "2026-01-01" },
+  { "ruleKey": "R-04", "valueName": "monthsThreshold", "value": 12, "effectiveFrom": "2026-01-01" }
+]

@@ -1,0 +1,7 @@
+{
+  "_note": "R-07 v2 (confirmed, ep-007): Flex Monthly includes 2 guest passes a month, weekends only. dayPassPriceCents is ASSUMED: no rule gives the day pass price (plan question; owner: membership manager).",
+  "passesPerMonth": 2,
+  "eligiblePlans": ["Flex Monthly"],
+  "allowedDays": ["Saturday", "Sunday"],
+  "dayPassPriceCents": 1500
+}

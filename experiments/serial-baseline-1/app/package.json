@@ -1,0 +1,14 @@
+{
+  "name": "membership-billing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Membership billing build (membership.billing spec). Node 22 runs the TypeScript directly; no dependencies.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"src/**/*.test.ts\" \"tests/**/*.test.ts\"",
+    "start": "node src/app/main.ts"
+  }
+}
