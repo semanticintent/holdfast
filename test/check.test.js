@@ -72,6 +72,17 @@ test('check 4: an owner answering plain No does not confirm', () => {
   assert.ok(failed(r, 4, 'R-07'))
 })
 
+test('check 4: an owner decision made upstream confirms when it names the decision', () => {
+  const r = withCopy((edit) => edit('R-07.rule.sil', '· Corrected ·', '· Upstream ·'))
+  assert.ok(!failed(r, 4, 'R-07'))
+})
+
+test('check 4: an Upstream answer that does not name the decision fails', () => {
+  const r = withCopy((edit) => edit('R-07.rule.sil', 'v6 · membership manager · Corrected · "guests only on weekends"', 'v6 · membership manager · Upstream'))
+  assert.ok(failed(r, 4, 'R-07'))
+  assert.ok(r.failures.some((f) => f.check === 4 && f.message.includes('must name the decision')))
+})
+
 test('check 5: an open question without options fails', () => {
   const r = withCopy((edit) => edit('R-15.rule.sil', 'options:\n  - Expiry stays the same\n  - Expiry moves later by the freeze length\n', ''))
   assert.ok(failed(r, 5, 'R-15'))

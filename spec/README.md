@@ -65,7 +65,7 @@ answers:
 | `examples` | yes, at least one | list | Concrete cases. They become acceptance tests and the questions shown in the review build. |
 | `open` | no | list | What is still undecided about the rule. |
 | `options` | when `open` is set | list | The choices offered to the owner instead of Yes/No. |
-| `answers` | no | list | `version · role · answer · "comment"`. Answer is `Yes`, `No`, `Corrected`, `Don't understand`, or an option. `Corrected` is a No that states the replacement rule in the comment. |
+| `answers` | no | list | `version · role · answer · "comment"`. Answer is `Yes`, `No`, `Corrected`, `Upstream`, `Don't understand`, or an option. `Corrected` is a No that states the replacement rule in the comment. `Upstream` records an owner decision made before the rule file existed (a signed-off spec, an episode); the comment must name that decision. |
 
 ### Lifecycle
 
@@ -79,6 +79,7 @@ assumed ──shown in a review build──► shown ──owner answers Yes─�
 - **shown → confirmed** needs an answer from the rule's `owner`. Answers from anyone else are recorded but do not change the status.
 - **No from the owner** creates an episode and a new `VERSION` of the rule, which starts as `assumed`.
 - **Corrected from the owner** (a No that states the replacement rule) also creates an episode and a new `VERSION`, but the new version starts as `confirmed`, with the answer as its `source`.
+- **Upstream** confirms a rule written from something the owner already decided: a spec signed off as a whole, or an episode. It is weaker than a Yes, because the owner never saw this rule on its own, and the answer says so instead of passing as a Yes. Intake uses it (see [prompts/INTAKE.md](../prompts/INTAKE.md)). A later Yes, No or Corrected in a review build replaces it.
 - **Don't understand** never changes the status. It flags the `statement` or the question for rewording, and may mean the concept itself is wrong.
 - **No answer** never changes the status either. Silence is not approval.
 
@@ -219,7 +220,7 @@ A review build or a release is blocked until these pass:
 1. Every rule has every required field, and at least one example.
 2. Every rule ID in a spec or screen resolves to a rule file, and every rule's `spec` resolves.
 3. **No uncertain rule in a contract.** A rule with `lives: contract` must be `confirmed` or `locked` and `likely-to-change: low`. This is Lean's "last responsible moment" turned into a check: don't build into the foundations what the business hasn't settled.
-4. A `confirmed` or `locked` rule has a `Yes`, `Corrected` or option answer from its `owner`.
+4. A `confirmed` or `locked` rule has a `Yes`, `Corrected`, `Upstream` or option answer from its `owner`. An `Upstream` answer must name the decision in its comment.
 5. An `open` field has `options`.
 6. Once a review build exists, if any rule is still `assumed` or `shown`, the latest review sets a `go-live` date, and those rules make up the generated before-go-live list. Nothing ships as an unlisted guess.
 7. A rule's status agrees with the reviews. A `shown` rule appears in at least one review. An `assumed` rule appears in no review except the latest, where it is new.

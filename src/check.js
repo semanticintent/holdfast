@@ -38,9 +38,11 @@ export function check(model) {
       const options = list(f.options)
       const ok = list(f.answers).map(parseAnswer).some((a) =>
         a.role === f.owner &&
-        (a.answer === 'Yes' || a.answer === 'Corrected' || options.some((o) => o.startsWith(a.answer)))
+        (a.answer === 'Yes' || a.answer === 'Corrected' || (a.answer === 'Upstream' && a.comment !== '') ||
+          options.some((o) => o.startsWith(a.answer)))
       )
-      if (!ok) fail(4, r.id, `${f.status} without a Yes, Corrected or option answer from ${f.owner}`)
+      if (!ok) fail(4, r.id, `${f.status} without a Yes, Corrected, Upstream or option answer from ${f.owner}` +
+        (list(f.answers).map(parseAnswer).some((a) => a.role === f.owner && a.answer === 'Upstream') ? ' (an Upstream answer must name the decision in its comment)' : ''))
     }
 
     // 5. Open questions come with options.
