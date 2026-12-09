@@ -1,6 +1,6 @@
 # Feedback
 **Holdfast agent prompt**
-**Version 0.8**
+**Version 0.9**
 
 Runs for one open episode, after `holdfast answer` has opened it and the rule's new version has been written. It changes only what the episode touches, keeps the tests of everything the business has already confirmed, and closes the episode, so that `holdfast next-review` lists the change in the next review build.
 
@@ -14,7 +14,7 @@ holdfast next-review → the next review shows the change
 
 ```
 AGENT: Feedback
-VERSION: 0.8
+VERSION: 0.9
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -286,6 +286,15 @@ TESTS
    on a line of its own under tests. Tests made by a
    shared helper (one per case in a list) count one by
    one, like any other test.
+   A test you did not edit may use data whose meaning
+   the new version changed (a 1:00 pm cancellation that
+   is late now). Ask whether it still checks what its
+   name says. If it does (it checks the answer's shape,
+   not whether this record is late), it is not changed:
+   name it under tests as "fixture meaning changed,
+   still valid". If it does not, rule 8 applies: change
+   its data, if it is in your scope, and count it as
+   changed.
 10. Some tests check a choice the plan left open (the
    option the build used until the owner answered).
    When the owner chooses another option, those tests
@@ -304,11 +313,15 @@ result:
   tier:      predicted [tier] · actual [tier][, why if different]
   files:     [every file changed, added or removed]
   tests:     [n] changed, [n] added, [n] removed · suite [passed]/[total] before, [passed]/[total] after
+             changed: [each test, and what changed]
+             added:   [each test, or none]
+             removed: [each test and why, or none]
+             fixture: [shared fixtures changed, how many tests read them; tests whose fixture meaning changed and are still valid; or none]
   kept:      tests of [rule IDs on the keep-green list] unchanged and passing
   effective: [how and from when the new version applies; old rows kept or replaced, and why]
   questions: [what only an owner can answer, or none]
   stale:     [plan, lane or contract text outside your scope that the new version makes wrong, for the planner to update, or none]
-  review-data: [does the data the next review build is filled with show the change? yes, naming the record you looked at; or what record would show it; or "not checked" for data you cannot see (a masked copy of production)]
+  review-data: [demo: the demo record you looked at that shows the change, or the record that would · review's own data: the same, or "not checked" if you cannot see it]
 
 If you stop instead, leave the status open and add:
 
@@ -360,18 +373,21 @@ holdfast next-review lists only closed episodes, so a
 closed episode is a promise that the next review build
 shows the change.
 
-Review data. The demo or masked data the review build is
-filled with is usually outside your scope (integration or
-the plan). Do not change it. If none of it reaches the
-new version (every cancellation dated before the new
-rows, no freeze inside an active pack), the owner will
-look at the next review and see no change. Say so under
+Review data. A review build may be filled with two kinds
+of data: demo data the integration pass seeds, and the
+review's own data (its data line: a masked copy of
+production, a test set). Report each one. Both are
+usually outside your scope (integration or the plan):
+do not change either. If none of it reaches the new
+version (every cancellation dated before the new rows,
+no freeze inside an active pack), the owner will look
+at the next review and see no change. Say so under
 review-data, with a record that would show it; whoever
 prepares the next review build owns that data. Say only
-what you looked at: name the demo record that shows the
-change. Data you cannot see (a masked copy of production
-named in the review) is "not checked"; do not guess what
-it holds.
+what you looked at: name the record that shows the
+change. Data you cannot see (a masked copy of
+production) is "not checked"; do not guess what it
+holds.
 
 Check the close. After closing, run holdfast next-review
 on the spec folder WITHOUT --write:
