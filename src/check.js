@@ -48,9 +48,13 @@ export function check(model) {
     // 5. Open questions come with options.
     if (list(f.open).length && !list(f.options).length) fail(5, r.id, 'open question without options')
 
-    // 7. Status agrees with the reviews.
-    const shownIn = reviewsShowing(model, r.id)
-    if (f.status === 'shown' && shownIn.length === 0) fail(7, r.id, 'status is shown but no review lists it')
+    // 7. Status agrees with the reviews. A rule revised after an answer (revised-in: vN)
+    // is a new version: only reviews after vN showed it.
+    const revisedIn = f['revised-in']
+    const revisedAt = revisedIn ? reviews.findIndex((rv) => rv.id === revisedIn) : -1
+    if (revisedIn && revisedAt < 0) fail(2, r.id, `revised-in review ${revisedIn} not found`)
+    const shownIn = reviewsShowing(model, r.id).filter((rv) => reviews.indexOf(rv) > revisedAt)
+    if (f.status === 'shown' && shownIn.length === 0) fail(7, r.id, revisedIn ? `status is shown but no review after ${revisedIn} lists version ${r.version}` : 'status is shown but no review lists it')
     if (f.status === 'assumed' && shownIn.some((rv) => rv !== latest)) {
       fail(7, r.id, `status is assumed but it was shown in ${shownIn.filter((rv) => rv !== latest).map((rv) => rv.id).join(', ')}`)
     }

@@ -63,6 +63,7 @@ answers:
 | `lives` | yes | `rule-table` · `config` · `lane` · `contract` | Where it is implemented. Cheapest to change on the left. |
 | `source` | yes | text | Where the rule came from: a stakeholder, the legacy system, an owner's answer, or an AI guess. |
 | `examples` | yes, at least one | list | Concrete cases. They become acceptance tests and the questions shown in the review build. |
+| `revised-in` | no | review ID | The review whose answer produced this `VERSION`. Earlier reviews showed an earlier version, so check 7 counts only reviews after this one. `holdfast answer` sets it. |
 | `open` | no | list | What is still undecided about the rule. |
 | `options` | when `open` is set | list | The choices offered to the owner instead of Yes/No. |
 | `answers` | no | list | `version · role · answer · "comment"`. Answer is `Yes`, `No`, `Corrected`, `Upstream`, `Don't understand`, or an option. `Corrected` is a No that states the replacement rule in the comment. `Upstream` records an owner decision made before the rule file existed (a signed-off spec, an episode); the comment must name that decision. |
@@ -82,6 +83,28 @@ assumed ──shown in a review build──► shown ──owner answers Yes─�
 - **Upstream** confirms a rule written from something the owner already decided: a spec signed off as a whole, or an episode. It is weaker than a Yes, because the owner never saw this rule on its own, and the answer says so instead of passing as a Yes. Intake uses it (see [prompts/INTAKE.md](../prompts/INTAKE.md)). A later Yes, No or Corrected in a review build replaces it.
 - **Don't understand** never changes the status. It flags the `statement` or the question for rewording, and may mean the concept itself is wrong.
 - **No answer** never changes the status either. Silence is not approval.
+- **An option** from the owner settles the open question. If it is the option marked `(current guess)`, it confirms the rule as written: `open` goes, and `options` stays as the record of what was offered. Any other option is a change, handled like Corrected.
+
+### Applying answers
+
+`holdfast answer <dir> --answers <file.json>` applies a review's answers as the lifecycle says. It shows what would change, and `--write` writes it, only if every check passes on the result; one bad answer stops the whole set.
+
+```json
+{
+  "review": "v7",
+  "answers": [
+    { "rule": "R-12", "role": "studio manager", "answer": "Corrected", "comment": "$15, and within 6 hours",
+      "replacement": {
+        "statement": "Cancelling a class less than 6 hours before it starts costs $15",
+        "examples": ["6:00 pm Spin cancelled at 1:00 pm → $15 fee"] } },
+    { "rule": "R-15", "role": "training lead", "answer": "Don't understand", "comment": "which freeze?" }
+  ]
+}
+```
+
+Every answer is recorded on its rule, and a rule the review showed becomes at least `shown`. When the owner's No, Corrected or other option changes a rule, the command opens an episode (`status: open`) whose `affects:` is filled in by `holdfast impact`. It writes the new `VERSION` only when the answer carries a `replacement`: turning "guests on Fridays too" into a statement and examples is a judgment call, so the program leaves it to a person or an agent and lists it as still to do. A new version of a rule in a contract must be settled, or check 3 refuses it: the plan has to move the rule out of the contract first.
+
+`holdfast impact <dir> <rule or episode>` reads the plan to say what a change touches: the tier (`data` for a rule table or config, `lane`, or `contract`), the lane or contract that holds the rule, the lanes to rebuild or retest, the screens that show it, and the settled rules whose examples must stay green. The tier is the expected path, not a guarantee: a rule-table rule whose change needs a new value name, or data a lane does not read yet, is a lane change after all.
 
 ---
 
@@ -223,7 +246,7 @@ A review build or a release is blocked until these pass:
 4. A `confirmed` or `locked` rule has a `Yes`, `Corrected`, `Upstream` or option answer from its `owner`. An `Upstream` answer must name the decision in its comment.
 5. An `open` field has `options`.
 6. Once a review build exists, if any rule is still `assumed` or `shown`, the latest review sets a `go-live` date, and those rules make up the generated before-go-live list. Nothing ships as an unlisted guess.
-7. A rule's status agrees with the reviews. A `shown` rule appears in at least one review. An `assumed` rule appears in no review except the latest, where it is new.
+7. A rule's status agrees with the reviews. A `shown` rule appears in at least one review. An `assumed` rule appears in no review except the latest, where it is new. For a rule with `revised-in`, only reviews after that one count, and `revised-in` must name an existing review.
 
 When the folder holds a plan, five more checks run on it:
 

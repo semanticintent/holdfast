@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs'
 import { load, check, render, buildOrder } from '../src/index.js'
+import { impact, impactLines, applyAnswers, applyAnswersToDir } from '../src/feedback.js'
+import { ids, list } from '../src/model.js'
 
 const USAGE = `holdfast: Reaction-Driven Delivery tools
 
@@ -12,6 +14,19 @@ const USAGE = `holdfast: Reaction-Driven Delivery tools
   holdfast review <dir> --data <file.json> [--out <file.html>] [--production]
       Generate the review build page for the screen named in <file.json>.
       --production leaves out every element the screen marks review-only.
+
+  holdfast impact <dir> <rule-id | episode-id>
+      What changing a rule touches, read from the build plan: where it
+      lives, the lane or contract that holds it, what to rebuild or
+      retest, the screens that show it, and the settled rules whose
+      examples must stay green.
+
+  holdfast answer <dir> --answers <file.json> [--write]
+      Apply a review's answers: record each one on its rule and move the
+      rule's status. An owner's No, Corrected or other option opens an
+      episode; a new rule version is written only when the answer carries
+      a replacement. Shows what would change; --write writes it, and only
+      if every check passes on the result.
 `
 
 const [cmd, dir, ...rest] = process.argv.slice(2)
@@ -57,6 +72,40 @@ if (cmd === 'check') {
   for (const w of warnings) process.stderr.write(`warning: ${w}\n`)
   const out = opt('--out')
   if (out) { writeFileSync(out, html); console.log(`Wrote ${out}`) } else process.stdout.write(html)
+} else if (cmd === 'impact') {
+  const target = rest[0]
+  if (!target) { process.stderr.write('impact needs a rule or episode id\n'); process.exit(2) }
+  const ep = model.episodes[target]
+  const ruleIds = ep
+    ? [...new Set([...ids(ep.fields.change), ...list(ep.fields.affects).flatMap((b) => b.split('\n')).map((l) => l.trim().split(/\s+/)[0])])].filter((id) => model.rules[id])
+    : [target]
+  if (ep && ruleIds.length === 0) { process.stderr.write(`${target} names no rule\n`); process.exit(1) }
+  let bad = false
+  for (const id of ruleIds) {
+    const im = impact(model, id)
+    if (im.error) { process.stderr.write(im.error + '\n'); bad = true; continue }
+    console.log(`${id} v${im.version} · ${im.status} · lives: ${im.lives} · tier: ${im.tier}`)
+    for (const l of impactLines(im)) console.log(`  ${l}`)
+  }
+  if (!Object.keys(model.plans).length) console.log('\n(no build plan in this folder: only the rule itself is known)')
+  process.exit(bad ? 1 : 0)
+} else if (cmd === 'answer') {
+  const file = opt('--answers')
+  if (!file) { process.stderr.write('answer needs --answers <file.json>\n'); process.exit(2) }
+  const input = JSON.parse(readFileSync(file, 'utf8'))
+  const write = rest.includes('--write')
+  const res = (write ? applyAnswersToDir : applyAnswers)(dir, input)
+  for (const e of res.errors) console.log(`error  ${e}`)
+  for (const l of res.log) console.log(l)
+  if (res.failures.length) {
+    console.log(`\nNot applied: ${res.failures.length} check(s) would fail on the result:`)
+    for (const f of res.failures) console.log(`  check ${f.check}  ${f.id}: ${f.message}`)
+    if (res.failures.some((f) => f.check === 3)) console.log('  (a rule in a contract can only change to a settled version; otherwise the plan must move it out of the contract first)')
+  }
+  if (res.todo.length) { console.log('\nStill to do:'); for (const t of res.todo) console.log(`  ${t}`) }
+  const names = Object.keys(res.files)
+  if (res.ok) console.log(`\n${write ? 'Wrote' : 'Would write'} ${names.length} file${names.length === 1 ? '' : 's'}: ${names.join(', ')}${write ? '' : '  (add --write to apply)'}`)
+  process.exit(res.ok ? 0 : 1)
 } else {
   process.stderr.write(`Unknown command "${cmd}".\n\n${USAGE}`)
   process.exit(2)

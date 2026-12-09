@@ -1,0 +1,247 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, cpSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { load, check } from '../src/index.js'
+import { impact, impactLines, applyAnswers, applyAnswersToDir } from '../src/feedback.js'
+
+const EXAMPLES = new URL('../spec/examples/', import.meta.url).pathname
+
+/** A fresh copy of the worked example; tests never touch spec/examples. */
+function copy(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'holdfast-fb-'))
+  cpSync(EXAMPLES, dir, { recursive: true })
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  return dir
+}
+const read = (dir, name) => readFileSync(join(dir, name), 'utf8')
+const field = (text, key) => text.match(new RegExp(`^${key}:\\s+(.*)$`, 'm'))?.[1]
+const version = (text) => Number(text.match(/^VERSION\s+(\d+)/m)[1])
+
+// ─── impact ──────────────────────────────────────────────────────────────────
+
+test('impact: a rule-table rule is a data change in the lane that holds it', () => {
+  const im = impact(load(EXAMPLES), 'R-12')
+  assert.equal(im.tier, 'data')
+  assert.deepEqual(im.placedIn, { id: 'L-02', kind: 'lane', owns: ['src/classes/'] })
+  assert.deepEqual(im.rebuild, [])
+  assert.deepEqual(im.screens, ['membership.account'])
+})
+
+test('impact: a lane rule changes that lane’s code', () => {
+  const im = impact(load(EXAMPLES), 'R-15')
+  assert.equal(im.tier, 'lane')
+  assert.deepEqual(im.rebuild, ['L-04'])
+  assert.match(impactLines(im)[1], /L-04 +→ holds it .*change its code/)
+})
+
+test('impact: a contract rule rebuilds every lane that uses the contract and protects their settled rules', () => {
+  const im = impact(load(EXAMPLES), 'R-09')
+  assert.equal(im.tier, 'contract')
+  assert.equal(im.placedIn.id, 'C-01')
+  assert.deepEqual(im.rebuild, ['L-01', 'L-02', 'L-03', 'L-04', 'L-05'])
+  assert.ok(im.protect.includes('R-07'), 'R-07 is confirmed and lives in L-03, which uses C-01')
+})
+
+test('impact: an unknown rule is an error', () => {
+  assert.match(impact(load(EXAMPLES), 'R-99').error, /not found/)
+})
+
+// ─── answer ──────────────────────────────────────────────────────────────────
+
+test('answer: Yes from the owner confirms a shown rule, and the result passes every check', (t) => {
+  const dir = copy(t)
+  const res = applyAnswersToDir(dir, { review: 'v7', answers: [{ rule: 'R-12', role: 'studio manager', answer: 'Yes' }] })
+  assert.equal(res.ok, true, JSON.stringify(res.failures))
+  const r = read(dir, 'R-12.rule.sil')
+  assert.equal(field(r, 'status'), 'confirmed')
+  assert.match(r, /^  - v7 · studio manager · Yes$/m)
+  assert.deepEqual(check(load(dir)).failures, [])
+})
+
+test('answer: an answer from anyone but the owner is recorded and moves nothing', (t) => {
+  const dir = copy(t)
+  const res = applyAnswersToDir(dir, { review: 'v7', answers: [{ rule: 'R-12', role: 'front desk lead', answer: 'Yes', comment: 'fine' }] })
+  assert.equal(res.ok, true)
+  const r = read(dir, 'R-12.rule.sil')
+  assert.equal(field(r, 'status'), 'shown')
+  assert.match(r, /v7 · front desk lead · Yes · "fine"/)
+})
+
+test('answer: any answer moves an assumed rule the review showed to shown', (t) => {
+  const dir = copy(t)
+  applyAnswersToDir(dir, { review: 'v7', answers: [{ rule: 'R-15', role: 'front desk lead', answer: 'Yes' }] })
+  assert.equal(field(read(dir, 'R-15.rule.sil'), 'status'), 'shown')
+})
+
+test("answer: Don't understand from the owner keeps the status and asks for a new question", (t) => {
+  const dir = copy(t)
+  const res = applyAnswersToDir(dir, { review: 'v7', answers: [{ rule: 'R-12', role: 'studio manager', answer: "Don't understand", comment: 'which window?' }] })
+  assert.equal(res.ok, true)
+  assert.equal(field(read(dir, 'R-12.rule.sil'), 'status'), 'shown')
+  assert.match(res.todo.join('\n'), /R-12: rewrite the question/)
+  assert.equal(existsSync(join(dir, 'ep-009.sil')), false)
+})
+
+test('answer: Corrected with a replacement writes a confirmed new version and opens an episode with its impact', (t) => {
+  const dir = copy(t)
+  const res = applyAnswersToDir(dir, {
+    review: 'v7',
+    answers: [{
+      rule: 'R-12', role: 'studio manager', answer: 'Corrected', comment: '$15 within 6 hours',
+      replacement: { statement: 'Cancelling a class less than 6 hours before it starts costs $15', examples: ['cancelled 5 hours before → $15 fee'] },
+    }],
+  })
+  assert.equal(res.ok, true, JSON.stringify(res.failures))
+  const r = read(dir, 'R-12.rule.sil')
+  assert.equal(version(r), 2)
+  assert.equal(field(r, 'status'), 'confirmed')
+  assert.equal(field(r, 'revised-in'), 'v7')
+  assert.match(field(r, 'source'), /^Owner's answer in v7 \(ep-009\)\. Version 1: Cancelling a class less than 4 hours/)
+  assert.match(r, /examples:\n  - cancelled 5 hours before → \$15 fee\n/)
+  const ep = read(dir, 'ep-009.sil')
+  assert.match(ep, /status: +open/)
+  assert.match(ep, /R-12 +→ version 2, confirmed; values only/)
+  assert.match(ep, /L-02 +→ holds it/)
+  assert.deepEqual(check(load(dir)).failures, [])
+})
+
+test('answer: No with a replacement writes an assumed new version, which check 7 accepts through revised-in', (t) => {
+  const dir = copy(t)
+  const res = applyAnswersToDir(dir, {
+    review: 'v7',
+    answers: [{
+      rule: 'R-12', role: 'studio manager', answer: 'No', comment: 'no fee at all for members',
+      replacement: { statement: 'Late cancellations cost nothing; the class place is released', examples: ['cancelled at 5:55 pm → no fee'] },
+    }],
+  })
+  assert.equal(res.ok, true, JSON.stringify(res.failures))
+  const r = read(dir, 'R-12.rule.sil')
+  assert.equal(field(r, 'status'), 'assumed')
+  assert.equal(version(r), 2)
+  assert.deepEqual(check(load(dir)).failures, [])
+})
+
+test('check 7: without revised-in, an assumed rule shown in an earlier review still fails', (t) => {
+  const dir = copy(t)
+  const p = join(dir, 'R-12.rule.sil')
+  writeFileSync(p, read(dir, 'R-12.rule.sil').replace(/^status:(\s+)shown$/m, 'status:$1assumed'))
+  const before = check(load(dir)).failures.filter((f) => f.check === 7 && f.id === 'R-12')
+  assert.equal(before.length, 1)
+  writeFileSync(p, read(dir, 'R-12.rule.sil').replace(/^(source:.*)$/m, '$1\nrevised-in:        v7'))
+  assert.deepEqual(check(load(dir)).failures, [])
+})
+
+test('check 2: revised-in must name an existing review', (t) => {
+  const dir = copy(t)
+  const p = join(dir, 'R-12.rule.sil')
+  writeFileSync(p, read(dir, 'R-12.rule.sil').replace(/^(source:.*)$/m, '$1\nrevised-in:        v99'))
+  assert.ok(check(load(dir)).failures.some((f) => f.check === 2 && /revised-in review v99/.test(f.message)))
+})
+
+test('answer: No without a replacement keeps the version, opens an episode and says what is still to write', (t) => {
+  const dir = copy(t)
+  const res = applyAnswersToDir(dir, { review: 'v7', answers: [{ rule: 'R-07', role: 'membership manager', answer: 'No', comment: 'Fridays too' }] })
+  assert.equal(res.ok, true)
+  const r = read(dir, 'R-07.rule.sil')
+  assert.equal(version(r), 2)
+  assert.equal(field(r, 'status'), 'confirmed')
+  assert.match(read(dir, 'ep-009.sil'), /R-07 rejected by the owner; new version to be written/)
+  assert.match(res.todo.join('\n'), /R-07: write version 3/)
+})
+
+test('answer: choosing the current guess confirms the rule and settles its open question', (t) => {
+  const dir = copy(t)
+  const res = applyAnswersToDir(dir, { review: 'v7', answers: [{ rule: 'R-04', role: 'membership manager', answer: 'Freeze counts' }] })
+  assert.equal(res.ok, true, JSON.stringify(res.failures))
+  const r = read(dir, 'R-04.rule.sil')
+  assert.equal(field(r, 'status'), 'confirmed')
+  assert.doesNotMatch(r, /^open:/m)
+  assert.match(r, /^options:/m, 'options stay as the record check 4 reads')
+})
+
+test('answer: choosing another option opens an episode instead of confirming', (t) => {
+  const dir = copy(t)
+  const res = applyAnswersToDir(dir, { review: 'v7', answers: [{ rule: 'R-04', role: 'membership manager', answer: 'Freeze pauses the count' }] })
+  assert.equal(res.ok, true)
+  assert.equal(field(read(dir, 'R-04.rule.sil'), 'status'), 'shown')
+  assert.match(read(dir, 'ep-009.sil'), /owner chose "Freeze pauses the count"/)
+})
+
+test('answer: one bad answer stops the whole set, and nothing is written', (t) => {
+  const dir = copy(t)
+  const before = read(dir, 'R-12.rule.sil')
+  const res = applyAnswersToDir(dir, {
+    review: 'v7',
+    answers: [
+      { rule: 'R-12', role: 'studio manager', answer: 'Yes' },
+      { rule: 'R-09', role: 'membership manager', answer: 'Yes' },
+    ],
+  })
+  assert.equal(res.ok, false)
+  assert.match(res.errors.join('\n'), /R-09 .*review v7 did not show this rule/)
+  assert.equal(read(dir, 'R-12.rule.sil'), before)
+})
+
+test('answer: Upstream, unknown answers and a Corrected without a comment are refused', () => {
+  const res = applyAnswers(EXAMPLES, {
+    review: 'v7',
+    answers: [
+      { rule: 'R-12', role: 'studio manager', answer: 'Upstream', comment: 'spec sign-off' },
+      { rule: 'R-07', role: 'membership manager', answer: 'Maybe' },
+      { rule: 'R-15', role: 'training lead', answer: 'Corrected' },
+    ],
+  })
+  assert.equal(res.ok, false)
+  assert.equal(res.errors.length, 3)
+  assert.match(res.errors[0], /not a review answer/)
+})
+
+test('answer: the owner answering one rule twice in one review is refused', () => {
+  const res = applyAnswers(EXAMPLES, {
+    review: 'v7',
+    answers: [
+      { rule: 'R-12', role: 'studio manager', answer: 'Yes' },
+      { rule: 'R-12', role: 'studio manager', answer: 'No' },
+    ],
+  })
+  assert.equal(res.ok, false)
+  assert.match(res.errors[0], /twice/)
+})
+
+test('answer: an unsettled new version of a contract rule is refused by check 3, and nothing is written', (t) => {
+  const dir = copy(t)
+  writeFileSync(join(dir, 'v8.review.sil'), `CONSTRUCT  review
+ID         v8
+VERSION    1
+─────────────────────────────────────────
+date:      2026-12-15
+data:      copy of production, 2026-12-14, masked
+go-live:   2026-12-18
+
+shown:
+  - R-04
+  - R-09
+  - R-12
+  - R-15
+`)
+  const before = read(dir, 'R-09.rule.sil')
+  const res = applyAnswersToDir(dir, {
+    review: 'v8',
+    answers: [{
+      rule: 'R-09', role: 'membership manager', answer: 'No', comment: 'four weeks',
+      replacement: { statement: 'A member can freeze for up to 4 weeks per calendar year', examples: ['4th week requested → allowed'] },
+    }],
+  })
+  assert.equal(res.ok, false)
+  assert.ok(res.failures.some((f) => f.check === 3 && f.id === 'R-09'))
+  assert.equal(read(dir, 'R-09.rule.sil'), before)
+  assert.equal(existsSync(join(dir, 'ep-009.sil')), false)
+})
+
+test('answer: an unknown review is refused', () => {
+  const res = applyAnswers(EXAMPLES, { review: 'v99', answers: [] })
+  assert.equal(res.ok, false)
+  assert.match(res.errors[0], /review v99 not found/)
+})

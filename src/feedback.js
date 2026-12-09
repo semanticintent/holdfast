@@ -1,0 +1,288 @@
+import { readdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { list, ids, load } from './model.js'
+import { check } from './check.js'
+
+export const REVIEW_ANSWERS = ['Yes', 'No', 'Corrected', "Don't understand"]
+const CURRENT_GUESS = '(current guess)'
+
+// ─── impact ──────────────────────────────────────────────────────────────────
+
+/**
+ * What changing one rule touches, read from the plan.
+ * tier: 'data' (rule-table or config: values only), 'lane' (one lane's code) or
+ * 'contract' (a frozen contract: re-freeze, every lane that uses it).
+ */
+export function impact(model, ruleId) {
+  const rule = model.rules[ruleId]
+  if (!rule) return { rule: ruleId, error: `rule ${ruleId} not found` }
+  const f = rule.fields
+  const placedIn =
+    Object.values(model.lanes).find((l) => ids(l.fields.rules).includes(ruleId)) ??
+    Object.values(model.contracts).find((c) => ids(c.fields.rules).includes(ruleId))
+  const inContract = placedIn && model.contracts[placedIn.id] === placedIn
+  const tier = f.lives === 'contract' || inContract ? 'contract' : f.lives === 'lane' ? 'lane' : 'data'
+
+  // Lanes to rebuild or retest.
+  let touched = []
+  if (placedIn && inContract) touched = ids(placedIn.fields['used-by']).filter((id) => model.lanes[id])
+  else if (placedIn) touched = [placedIn.id]
+  const dependents = (id) => Object.values(model.lanes).filter((l) => ids(l.fields['depends-on']).includes(id)).map((l) => l.id)
+  const retest = new Set()
+  const queue = [...touched]
+  while (queue.length) for (const d of dependents(queue.shift())) if (!retest.has(d) && !touched.includes(d)) { retest.add(d); queue.push(d) }
+
+  // Settled rules in everything touched: their examples must stay green.
+  const holders = [placedIn?.id, ...touched].filter(Boolean)
+  const protect = [...new Set(holders.flatMap((id) => ids((model.lanes[id] ?? model.contracts[id]).fields.rules)))]
+    .filter((id) => id !== ruleId && ['confirmed', 'locked'].includes(model.rules[id]?.fields.status))
+
+  return {
+    rule: ruleId,
+    version: rule.version,
+    status: f.status,
+    lives: f.lives,
+    placedIn: placedIn ? { id: placedIn.id, kind: inContract ? 'contract' : 'lane', owns: ids(placedIn.fields.owns) } : null,
+    tier,
+    rebuild: inContract ? touched : tier === 'lane' ? touched : [],
+    retest: [...(tier === 'data' ? touched : []), ...retest],
+    screens: Object.values(model.screens).filter((s) => ids(s.fields.rules).includes(ruleId)).map((s) => s.id),
+    protect,
+    examples: list(f.examples),
+  }
+}
+
+const TIER_TEXT = {
+  data: 'values only: change its rows or config; no lane code should change if the value names stay the same',
+  lane: 'one lane’s code changes',
+  contract: 'a frozen contract changes: re-freeze it, then rebuild every lane that uses it',
+}
+
+/** Lines for an episode's affects: block, and for the impact command. */
+export function impactLines(im, lead) {
+  if (im.error) return [im.error]
+  const w = Math.max(8, ...[im.rule, im.placedIn?.id ?? '', ...im.rebuild, ...im.retest, ...im.screens].map((s) => s.length))
+  const pad = (s) => s.padEnd(w)
+  const out = [`${pad(im.rule)} → ${lead ? `${lead}; ` : ''}${TIER_TEXT[im.tier]}`]
+  if (im.placedIn) {
+    const action = { data: 'retest', lane: 'change its code and retest', contract: 're-freeze' }[im.tier]
+    out.push(`${pad(im.placedIn.id)} → holds it (${im.placedIn.kind}, owns ${im.placedIn.owns.join(', ') || 'nothing'}): ${action}`)
+  } else out.push(`${pad(im.rule)} → not placed in the plan`)
+  for (const id of im.rebuild) if (id !== im.placedIn?.id) out.push(`${pad(id)} → rebuild (uses ${im.placedIn.id})`)
+  for (const id of im.retest) if (id !== im.placedIn?.id) out.push(`${pad(id)} → retest (depends on a changed lane)`)
+  for (const id of im.screens) out.push(`${pad(id)} → shows it: its review question changes`)
+  if (im.protect.length) out.push(`${pad('tests')} → keep green: examples of ${im.protect.join(', ')}`)
+  out.push(`${pad('tests')} → rewrite from the new examples of ${im.rule}`)
+  return out
+}
+
+// ─── editing .sil text in place ──────────────────────────────────────────────
+
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+export function setHeader(text, key, value) {
+  return text.replace(new RegExp(`^(${key}\\s+).*$`, 'm'), `$1${value}`)
+}
+
+/** Replace a one-line field, keeping its alignment; insert it after `after` if it is missing. */
+export function setField(text, key, value, after) {
+  const re = new RegExp(`^(${esc(key)}:\\s+).*$`, 'm')
+  if (re.test(text)) return text.replace(re, (_, p) => p + value)
+  const anchor = new RegExp(`^(${esc(after)}:(\\s+)).*$`, 'm')
+  const m = text.match(anchor)
+  if (!m) throw new Error(`cannot place ${key}: no ${after} field`)
+  const width = m[1].length
+  const line = `${key}:`.padEnd(width) + value
+  return text.replace(anchor, (all) => `${all}\n${line}`)
+}
+
+const blockRe = (key) => new RegExp(`^${esc(key)}:\\n(?:[ \\t]+.*\\n?)*`, 'm')
+
+/** Replace a list block (`key:` then `  - item` lines), or add it at the end. */
+export function setList(text, key, items) {
+  const block = `${key}:\n${items.map((i) => `  - ${i}`).join('\n')}\n`
+  if (blockRe(key).test(text)) return text.replace(blockRe(key), block)
+  return text.replace(/\n*$/, '\n') + `\n${block}`
+}
+
+export function removeBlock(text, key) {
+  return text.replace(new RegExp(`\\n?^${esc(key)}:\\n(?:[ \\t]+.*\\n?)*`, 'm'), '').replace(/\n*$/, '\n')
+}
+
+export function appendToList(text, key, item) {
+  const m = text.match(blockRe(key))
+  if (!m) return setList(text, key, [item])
+  const body = m[0].replace(/\n*$/, '\n')
+  return text.replace(m[0], `${body}  - ${item}\n`)
+}
+
+const answerLine = (review, a) =>
+  `${review} · ${a.role} · ${a.answer}` + (a.comment ? ` · "${a.comment.replace(/"/g, "'")}"` : '')
+
+// ─── answers ─────────────────────────────────────────────────────────────────
+
+/** Map construct id → file name for every .sil file in a folder. */
+function filesById(dir) {
+  const out = {}
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.sil'))) {
+    const m = readFileSync(join(dir, name), 'utf8').match(/^ID\s+(\S+)/m)
+    if (m) out[m[1]] = name
+  }
+  return out
+}
+
+function nextEpisodeId(model) {
+  const n = Object.keys(model.episodes).map((id) => Number(id.match(/^ep-(\d+)$/)?.[1] ?? 0))
+  return `ep-${String(Math.max(0, ...n) + 1).padStart(3, '0')}`
+}
+
+/**
+ * Apply a review's answers to the rule files.
+ * input: { review, date?, answers: [{ rule, role, answer, comment?, replacement?: { statement, examples, open?, options? } }] }
+ * Returns { ok, errors, failures, files: {name: text}, log: [lines], todo: [lines] }.
+ * Nothing is written here; applyAnswersToDir writes only when every check passes.
+ */
+export function applyAnswers(dir, input) {
+  const model = load(dir)
+  const errors = []
+  const log = []
+  const todo = []
+  const review = model.reviews.find((r) => r.id === input.review)
+  if (!review) return { ok: false, errors: [`review ${input.review} not found`], failures: [], files: {}, log, todo }
+  const date = input.date ?? String(review.fields.date ?? '')
+  const shown = ids(review.fields.shown)
+  const byId = filesById(dir)
+  const files = {}
+  const text = (id) => (files[byId[id]] ??= readFileSync(join(dir, byId[id]), 'utf8'))
+  const put = (id, t) => { files[byId[id]] = t }
+  let epCounter = nextEpisodeId(model)
+  const ownerSeen = new Set()
+  const bump = (id) => `ep-${String(Number(id.slice(3)) + 1).padStart(3, '0')}`
+
+  for (const a of input.answers ?? []) {
+    const rule = model.rules[a.rule]
+    const where = `${a.rule} (${a.role}, ${a.answer})`
+    if (!rule) { errors.push(`${where}: rule not found`); continue }
+    if (!byId[a.rule]) { errors.push(`${where}: no file for the rule`); continue }
+    if (!shown.includes(a.rule)) { errors.push(`${where}: review ${review.id} did not show this rule`); continue }
+    const f = rule.fields
+    const options = list(f.options)
+    const option = options.find((o) => o.startsWith(a.answer))
+    if (!REVIEW_ANSWERS.includes(a.answer) && !option) {
+      errors.push(`${where}: answer must be ${REVIEW_ANSWERS.join(', ')} or one of the rule's options` +
+        (a.answer === 'Upstream' ? ' (Upstream records a decision made before the rule file existed, not a review answer)' : ''))
+      continue
+    }
+    if (a.answer === 'Corrected' && !a.comment) { errors.push(`${where}: a Corrected answer states the replacement in its comment`); continue }
+    if (a.role === rule.fields.owner) {
+      if (ownerSeen.has(a.rule)) { errors.push(`${where}: the owner answered this rule twice in one review; keep one answer`); continue }
+      ownerSeen.add(a.rule)
+    }
+
+    // Every answer is recorded, and a rule a review showed is at least shown.
+    let t = appendToList(text(a.rule), 'answers', answerLine(review.id, a))
+    if (f.status === 'assumed') t = setField(t, 'status', 'shown')
+    const isOwner = a.role === f.owner
+
+    if (!isOwner) {
+      put(a.rule, t)
+      log.push(`${a.rule}: recorded ${a.answer} from ${a.role}; not the owner (${f.owner}), so the status does not move`)
+      continue
+    }
+    if (a.answer === "Don't understand") {
+      put(a.rule, t)
+      log.push(`${a.rule}: recorded Don't understand from the owner; status stays ${f.status === 'assumed' ? 'shown' : f.status}`)
+      todo.push(`${a.rule}: rewrite the question shown for it in the next review${a.comment ? ` ("${a.comment}")` : ''}`)
+      continue
+    }
+    const agrees = a.answer === 'Yes' || (option && option.includes(CURRENT_GUESS))
+    if (agrees) {
+      if (['confirmed', 'locked'].includes(f.status)) {
+        log.push(`${a.rule}: recorded ${a.answer}; already ${f.status}`)
+      } else {
+        t = setField(t, 'status', 'confirmed')
+        log.push(`${a.rule}: ${a.answer} from the owner → confirmed`)
+      }
+      if (option) {
+        // open goes; options stay as the record of what was offered (check 4 reads them).
+        if (list(f.open).length === 1) { t = removeBlock(t, 'open'); log.push(`${a.rule}: open question settled by the option; open removed, options kept as the record`) }
+        else todo.push(`${a.rule}: several open questions; remove the one this option settles by hand`)
+      }
+      put(a.rule, t)
+      continue
+    }
+
+    // No, Corrected, or an option other than the current guess: the rule must change.
+    const ep = epCounter
+    epCounter = bump(epCounter)
+    const im = impact(model, a.rule)
+    const rep = a.replacement
+    let affects
+    if (rep) {
+      if (!rep.statement || !list(rep.examples).length) { errors.push(`${where}: a replacement needs a statement and at least one example`); continue }
+      const v = rule.version + 1
+      const newStatus = a.answer === 'No' ? 'assumed' : 'confirmed'
+      t = setHeader(t, 'VERSION', String(v))
+      t = setField(t, 'statement', rep.statement)
+      t = setField(t, 'status', newStatus)
+      t = setField(t, 'source', `Owner's answer in ${review.id} (${ep}). Version ${rule.version}: ${f.statement}`)
+      t = setField(t, 'revised-in', review.id, 'source')
+      t = setList(t, 'examples', list(rep.examples))
+      t = removeBlock(removeBlock(t, 'open'), 'options')
+      if (list(rep.open).length) t = setList(setList(t, 'open', list(rep.open)), 'options', list(rep.options))
+      affects = impactLines(im, `version ${v}, ${newStatus}`)
+      log.push(`${a.rule}: ${a.answer} from the owner → version ${v}, ${newStatus}, ${ep} opened`)
+    } else {
+      affects = impactLines(im, 'new version needed (statement and examples)')
+      log.push(`${a.rule}: ${a.answer} from the owner → ${ep} opened; the rule keeps version ${rule.version} until a replacement is written`)
+      todo.push(`${a.rule}: write version ${rule.version + 1} (statement and examples) from the owner's answer, then apply it as a replacement`)
+    }
+    put(a.rule, t)
+    files[`${ep}.sil`] = episodeText({ id: ep, date, review: review.id, rule: rule.id, owner: f.owner, a, rep, affects })
+    byId[ep] = `${ep}.sil`
+  }
+
+  if (errors.length) return { ok: false, errors, failures: [], files, log, todo }
+
+  // Check the result before anything is written.
+  const tmp = mkdtempSync(join(tmpdir(), 'holdfast-answer-'))
+  try {
+    for (const name of readdirSync(dir).filter((n) => n.endsWith('.sil'))) writeFileSync(join(tmp, name), readFileSync(join(dir, name)))
+    for (const [name, t] of Object.entries(files)) writeFileSync(join(tmp, name), t)
+    const { failures } = check(load(tmp))
+    return { ok: failures.length === 0, errors, failures, files, log, todo }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
+function episodeText({ id, date, review, rule, owner, a, rep, affects }) {
+  const what = a.answer === 'No' ? 'rejected by the owner' : a.answer === 'Corrected' ? 'corrected by the owner' : `owner chose "${a.answer}"`
+  const change = rep ? `${rule} ${rep.statement}` : `${rule} ${what}; new version to be written`
+  const answered = ['No', 'Corrected'].includes(a.answer) ? `answered ${a.answer}` : `chose the option "${a.answer}"`
+  return `CONSTRUCT  episode
+ID         ${id}
+VERSION    1
+─────────────────────────────────────────
+date:     ${date}
+trigger:  owner answer in review build ${review}
+status:   open
+
+change:
+  ${change}
+
+reason:
+  ${owner[0].toUpperCase() + owner.slice(1)} ${answered}${a.comment ? `: "${a.comment.replace(/"/g, "'")}"` : ''}
+
+affects:
+${affects.map((l) => `  ${l}`).join('\n')}
+`
+}
+
+/** Apply and write, only if every check passes on the result. */
+export function applyAnswersToDir(dir, input) {
+  const res = applyAnswers(dir, input)
+  if (res.ok) for (const [name, t] of Object.entries(res.files)) writeFileSync(join(dir, name), t)
+  return res
+}
