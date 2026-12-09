@@ -1,6 +1,6 @@
 # Integration request
 **Holdfast agent prompt**
-**Version 0.2**
+**Version 0.3**
 
 Runs for one open episode that a feedback agent left blocked with `to: integration`: the change it was making needs a file the integration pass owns, most often an end-to-end test that writes a rule's old value as a literal. It changes only the integration pass's files, so that the feedback agent can then make its change inside its lane, and it records what it did in the episode's `done:` line.
 
@@ -16,7 +16,7 @@ FEEDBACK              →  makes the change in the lane, closes the episode
 
 ```
 AGENT: Integration request
-VERSION: 0.2
+VERSION: 0.3
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -49,7 +49,10 @@ BEFORE YOU START
 2. Read the episode: change, affects, and the blocked
    block (reason, request, unblock). The request says
    what is in the way; it may also suggest a fix. You
-   decide the fix, inside your scope.
+   decide the fix, inside your scope. Where a suggested
+   fix goes against this prompt (call a lane's own
+   function, write in the new value), this prompt wins:
+   say in the report that you did not take it, and why.
 3. Read the rule file the episode changes (the new
    version and its examples) and run holdfast impact on
    the episode: note the lane that holds the rule.
@@ -90,7 +93,10 @@ preference:
   1. Read the value itself, when the rule table or config
      holds exactly what the test shows (a fee amount, a
      number of passes), for the date of the record the
-     test uses if the rows are dated.
+     test uses if the rows are dated. Reading it through
+     a shared contract's loader (the rule-table loader
+     every lane uses) is reading the value; a lane's own
+     function that works something out from it is not.
   2. Otherwise check what the rule decided, not how: a
      discount line is shown, the total is the sum of the
      lines that were charged, the page shows the same
@@ -108,6 +114,22 @@ preference:
   test: they are what the demo data is, not what a rule
   decides. Name in the done line any value you read
   from data that is not a rule.
+
+Where the line falls. An end-to-end test proves that
+what a lane decides reaches the page, the charge and the
+outside world intact: the same amount on the page and on
+the charge line, a total that is the sum of its lines,
+a status and a date that are there and agree. Whether
+the lane decided rightly (the exact fee for this member,
+the exact expiry for this pack) is what the lane's own
+tests pin, with the rule's examples. A check that moves
+from "exactly $53.10" to "the fee shown is the fee
+charged, and below the base fee" has not been weakened,
+as long as the lane's own tests still pin the exact
+amount for an example like it: name that lane test in
+the done line. If no lane test pins it, keep the exact
+check by reading the value (1), or leave the literal and
+say in the done line why it stays.
 
 Keep everything else the test checks.
 
@@ -166,7 +188,9 @@ stays, you add no result block.
 
   done:      [date] integration pass: [each file changed
               and how, in a few words; other literals
-              made to read their values, by rule] · suite
+              made to read their values, by rule; checks
+              moved to "what was decided", each with the
+              lane test that still pins the exact value] · suite
               [passed]/[total] before and after · with
               the new version's values on a copy: [n]
               failing, all in [lane] | not tried, [why]
