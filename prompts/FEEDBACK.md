@@ -1,6 +1,6 @@
 # Feedback
 **Holdfast agent prompt**
-**Version 0.6**
+**Version 0.7**
 
 Runs for one open episode, after `holdfast answer` has opened it and the rule's new version has been written. It changes only what the episode touches, keeps the tests of everything the business has already confirmed, and closes the episode, so that `holdfast next-review` lists the change in the next review build.
 
@@ -14,7 +14,7 @@ holdfast next-review → the next review shows the change
 
 ```
 AGENT: Feedback
-VERSION: 0.6
+VERSION: 0.7
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -38,7 +38,11 @@ should be: the owner did, and the rule file says it.
 BEFORE YOU START
 
 1. Read the episode (CONSTRUCT episode). Its status must
-   be open. If its affects says "new version needed",
+   be open. If it has a blocked block, it is coming back
+   to you: its done line says what the other owner did
+   (see COMING BACK). If it has a blocked block with no
+   done line, the request is still waiting: stop and say
+   so. If its affects says "new version needed",
    stop: the rule has no new version yet. Say so and do
    nothing else.
 2. Read the rule file the episode changes. The statement
@@ -118,10 +122,12 @@ under blocked (what changes in the contract and its own
 tests, why, which lanes are affected and how), leave the
 episode open, and stop. Change nothing in the build.
 
-After the re-freeze: the episode comes back to you when
-the contract file has a higher VERSION, says the new
-version of the rule, and the contract's code and tests
-have been changed by the contract pass. Then treat each
+After the re-freeze: the episode comes back to you with a
+done line in its blocked block, when the contract file
+has a higher VERSION, says the new version of the rule,
+and the contract's code and tests have been changed by
+the contract pass. Check that all three are true. Then
+treat each
 lane on the rebuild list as a lane-tier change, in the
 order of the plan, and close the episode as usual, naming
 the contract version in the result.
@@ -257,14 +263,19 @@ TESTS
    6 hours. Change that data so the test checks the same
    thing it checked before, and name the test in the
    result. That is not weakening; quietly dropping the
-   case would be.
+   case would be. The same holds the other way: a test
+   that shows a change ("a new row changes the fee")
+   with made-up values that are now the shipped ones no
+   longer shows a change; give it other made-up values.
 9. A test counts as changed when its body, its name or
    data of its own changed. A test rewritten for the
    same example is changed, not removed and added. A
    test whose body and name are unchanged but which
    reads a shared fixture you changed is not counted as
    changed: name the fixture and how many tests read it
-   on a line of its own under tests.
+   on a line of its own under tests. Tests made by a
+   shared helper (one per case in a list) count one by
+   one, like any other test.
 10. Some tests check a choice the plan left open (the
    option the build used until the owner answered).
    When the owner chooses another option, those tests
@@ -296,6 +307,11 @@ blocked:
               contradicting examples, data out of reach,
               an out-of-scope test encoding the old value,
               or a build that failed before you started]
+  to:        [one word: integration (the integration
+              pass: wiring, end-to-end tests, demo data),
+              plan (a contract change: the plan re-freezes
+              it), or owners (a conflict or contradiction
+              only the business can settle)]
   request:   [for a contract change: what changes in the
               contract and its tests, why, which lanes;
               for an out-of-scope test: the test, its
@@ -303,6 +319,20 @@ blocked:
   unblock:   [what would unblock it, and who decides]
   questions: [what only an owner can answer, or none]
   stale:     [plan text the new version makes wrong, or none]
+
+COMING BACK
+
+When the other owner has acted, they add a done line to
+the blocked block (what changed, in which files, and how
+they checked it), and the episode comes back to you.
+holdfast requests lists it as handled. Check the done
+line against the build: the files it names have the
+change, and the suite passes before you start, as in
+BEFORE YOU START. If the done line is not true of the
+build, stop and say so. Otherwise make the change as
+usual. When you close, keep the blocked block above the
+result as the episode's history, and say in effective or
+files what the other owner's change made possible.
 
 Whenever you stop, undo your own changes to the build
 first: a blocked episode leaves the build exactly as it

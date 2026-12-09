@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs'
 import { load, check, render, buildOrder } from '../src/index.js'
-import { impact, impactLines, applyAnswers, applyAnswersToDir, nextReview, nextReviewToDir } from '../src/feedback.js'
+import { impact, impactLines, applyAnswers, applyAnswersToDir, nextReview, nextReviewToDir, requests, REQUEST_TO } from '../src/feedback.js'
 import { ids, list } from '../src/model.js'
 
 const USAGE = `holdfast: Reaction-Driven Delivery tools
@@ -33,6 +33,12 @@ const USAGE = `holdfast: Reaction-Driven Delivery tools
       review has listed (an open one is not in the build yet), and shown
       for rules the last review showed as new. Shows the file; --write
       writes it, and only if every check passes on the result.
+
+  holdfast requests <dir> [--to integration|plan|owners]
+      Open episodes a feedback agent left blocked: who must act (the
+      to line of the blocked block), the request, and whether it is
+      handled (a done line). A handled episode goes back to a feedback
+      agent. Exits 1 if any request is still waiting.
 `
 
 const [cmd, dir, ...rest] = process.argv.slice(2)
@@ -129,6 +135,21 @@ if (cmd === 'check') {
     console.log(`${write ? 'Wrote' : 'Would write'} ${names.join(', ')}${write ? '' : '  (add --write to apply)'}`)
   }
   process.exit(res.ok ? 0 : 1)
+} else if (cmd === 'requests') {
+  const to = opt('--to')
+  if (to && !REQUEST_TO.includes(to)) { process.stderr.write(`--to must be one of ${REQUEST_TO.join(', ')}\n`); process.exit(2) }
+  const rs = requests(model, { to })
+  if (!rs.length) { console.log(to ? `No blocked episodes waiting on ${to}.` : 'No blocked episodes.'); process.exit(0) }
+  const first = (s) => s.split('\n')[0]
+  for (const r of rs) {
+    console.log(`${r.episode}  ${r.rules.join(', ')}  to: ${r.to}${r.unknownTo ? ' (unknown: use ' + REQUEST_TO.join(', ') + ')' : ''}  ${r.state === 'handled' ? 'HANDLED: back to a feedback agent' : 'waiting'}`)
+    console.log(`  reason:  ${first(r.reason)}`)
+    if (r.request) console.log(`  request: ${first(r.request)}`)
+    if (r.done) console.log(`  done:    ${first(r.done)}`)
+  }
+  const waiting = rs.filter((r) => r.state === 'waiting').length
+  console.log(`\n${rs.length} blocked, ${waiting} waiting, ${rs.length - waiting} handled`)
+  process.exit(waiting ? 1 : 0)
 } else {
   process.stderr.write(`Unknown command "${cmd}".\n\n${USAGE}`)
   process.exit(2)

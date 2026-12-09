@@ -112,6 +112,12 @@ The review page writes this file. Under **Send your answers** the reviewer picks
 
 `holdfast impact <dir> <rule or episode>` reads the plan to say what a change touches: the tier (`data` for a rule table or config, `lane`, or `contract`), the lane or contract that holds the rule, the lanes to rebuild or retest, the screens that show it, and the settled rules whose examples must stay green. The tier is the expected path, not a guarantee: a rule-table rule whose change needs a new value name, or data a lane does not read yet, is a lane change after all.
 
+### Blocked episodes and requests
+
+A feedback agent that cannot finish inside its scope leaves the episode `open` with a `blocked:` block: `reason`, `to`, `request`, `unblock`, `questions`, `stale`. `to` says who must act, in one word: `integration` (the integration pass's files: wiring, end-to-end tests, demo data), `plan` (a contract change: the plan re-freezes it) or `owners` (a conflict only the business can settle). Whoever acts adds a `done:` line to the block saying what changed and how it was checked; the episode stays open and goes back to a feedback agent, which closes it and keeps the `blocked:` block above its `result:` as history.
+
+`holdfast requests <dir> [--to integration]` lists open blocked episodes, who they wait on, and whether the request is handled (a `done:` line). It exits 1 while any request is waiting. The [Integration request](../prompts/INTEGRATION-REQUEST.md) prompt answers `to: integration` requests.
+
 ---
 
 ## Changes to `spec`

@@ -371,3 +371,48 @@ export function applyAnswersToDir(dir, input) {
   if (res.ok) for (const [name, t] of Object.entries(res.files)) writeFileSync(join(dir, name), t)
   return res
 }
+
+// ─── requests ────────────────────────────────────────────────────────────────
+
+/** Who a blocked episode waits for: the integration pass, the plan (a contract re-freeze), or the owners. */
+export const REQUEST_TO = ['integration', 'plan', 'owners']
+
+/** A block's "key: value" lines as an object; indented lines continue the key above. */
+export function subfields(text) {
+  const out = {}
+  let key
+  for (const line of String(text ?? '').split('\n')) {
+    const m = line.match(/^([a-z][a-z-]*):\s*(.*)$/)
+    if (m) { key = m[1]; out[key] = m[2] } else if (key && line.trim()) out[key] += '\n' + line.trim()
+  }
+  return out
+}
+
+/**
+ * Open episodes that a feedback agent left blocked, with who must act and whether
+ * they have. A request with a done line is handled: the episode goes back to a
+ * feedback agent. An episode without a to line predates routing and is "unrouted".
+ */
+export function requests(model, { to } = {}) {
+  const out = []
+  for (const ep of Object.values(model.episodes).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (ep.fields.status !== 'open' || !ep.fields.blocked) continue
+    const b = subfields(ep.fields.blocked)
+    const raw = (b.to ?? '').trim()
+    const word = raw.split(/\s+/)[0]
+    const who = !raw ? 'unrouted' : REQUEST_TO.includes(word) ? word : raw
+    if (to && who !== to) continue
+    out.push({
+      episode: ep.id,
+      rules: ids(ep.fields.change),
+      to: who,
+      reason: b.reason ?? '',
+      request: b.request ?? '',
+      done: b.done,
+      state: b.done ? 'handled' : 'waiting',
+      unknownTo: who !== 'unrouted' && !REQUEST_TO.includes(who),
+      toText: raw,
+    })
+  }
+  return out
+}

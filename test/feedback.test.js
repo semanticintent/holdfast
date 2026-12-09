@@ -4,7 +4,7 @@ import { mkdtempSync, cpSync, readFileSync, writeFileSync, existsSync, rmSync } 
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { load, check } from '../src/index.js'
-import { impact, impactLines, applyAnswers, applyAnswersToDir } from '../src/feedback.js'
+import { impact, impactLines, applyAnswers, applyAnswersToDir, requests, subfields } from '../src/feedback.js'
 
 const EXAMPLES = new URL('../spec/examples/', import.meta.url).pathname
 
@@ -331,4 +331,62 @@ test('answer: another option with a replacement writes a confirmed new version a
   assert.doesNotMatch(r, /^open:/m)
   assert.match(r, /^options:\n  - Expiry stays the same\n  - Expiry moves later by the freeze length\n/m)
   assert.deepEqual(check(load(dir)).failures, [])
+})
+
+// ─── requests ────────────────────────────────────────────────────────────────
+
+const episode = (id, status, blocked) => `CONSTRUCT  episode
+ID         ${id}
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   ${status}
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts costs $15
+
+reason:
+  Studio manager answered Corrected
+
+affects:
+  R-12     → version 2
+${blocked ? `
+blocked:
+${blocked.map((l) => '  ' + l).join('\n')}
+` : ''}`
+
+test('subfields: reads key lines and joins indented continuation lines', () => {
+  const b = subfields('to:        integration\nrequest:   change the fee\n            in two tests\ndone:      2026-12-10 integration pass')
+  assert.equal(b.to, 'integration')
+  assert.equal(b.request, 'change the fee\nin two tests')
+  assert.match(b.done, /^2026-12-10/)
+})
+
+test('requests: lists open blocked episodes by who must act, and whether they have', (t) => {
+  const dir = copy(t)
+  writeFileSync(join(dir, 'ep-020.sil'), episode('ep-020', 'open', ['reason:    out-of-scope test encodes the old value', 'to:        integration', 'request:   read the fee from the rows']))
+  writeFileSync(join(dir, 'ep-021.sil'), episode('ep-021', 'open', ['reason:    contract change', 'to:        plan', 'request:   re-freeze C-04', 'done:      2026-12-10 C-04 version 2']))
+  writeFileSync(join(dir, 'ep-022.sil'), episode('ep-022', 'open', ['reason:    keep-green conflict']))
+  writeFileSync(join(dir, 'ep-023.sil'), episode('ep-023', 'closed', ['reason:    old request', 'to:        integration', 'done:      2026-12-10']))
+  writeFileSync(join(dir, 'ep-024.sil'), episode('ep-024', 'open'))
+  const m = load(dir)
+  const all = requests(m)
+  assert.deepEqual(all.map((r) => [r.episode, r.to, r.state]), [
+    ['ep-020', 'integration', 'waiting'],
+    ['ep-021', 'plan', 'handled'],
+    ['ep-022', 'unrouted', 'waiting'],
+  ], 'closed episodes and open ones without a blocked block are not requests')
+  assert.deepEqual(all[0].rules, ['R-12'])
+  assert.equal(all[0].request, 'read the fee from the rows')
+  assert.deepEqual(requests(m, { to: 'integration' }).map((r) => r.episode), ['ep-020'])
+  assert.deepEqual(check(m).failures, [], 'a blocked block with to and done lines passes every check')
+})
+
+test('requests: an unknown to is flagged, not dropped', (t) => {
+  const dir = copy(t)
+  writeFileSync(join(dir, 'ep-020.sil'), episode('ep-020', 'open', ['reason:    something', 'to:        the database team']))
+  const [r] = requests(load(dir))
+  assert.equal(r.to, 'the database team')
+  assert.equal(r.unknownTo, true)
 })
