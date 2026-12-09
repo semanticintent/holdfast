@@ -1,0 +1,61 @@
+{
+  "review": "v7",
+  "date": "2026-12-09",
+  "answers": [
+    {
+      "rule": "R-12",
+      "role": "studio manager",
+      "answer": "Corrected",
+      "comment": "$15, and within 6 hours",
+      "replacement": {
+        "statement": "Cancelling a class less than 6 hours before it starts costs $15",
+        "examples": [
+          "6:00 pm Spin cancelled at 1:00 pm → $15 fee",
+          "6:00 pm Spin cancelled at 11:30 am → no fee"
+        ]
+      }
+    },
+    {
+      "rule": "R-15",
+      "role": "training lead",
+      "answer": "Expiry moves later by the freeze length",
+      "comment": "a frozen member cannot train, so the pack should wait",
+      "replacement": {
+        "statement": "Personal training session packs expire 90 days after purchase, moved later by the length of any membership freeze within those 90 days",
+        "examples": [
+          "5-pack bought 2 Nov 2026, no freeze → expires 31 Jan 2027",
+          "5-pack bought 2 Nov 2026, membership frozen 1 to 14 Dec 2026 → expires 14 Feb 2027",
+          "5-pack bought 2 Nov 2026, membership frozen 6 to 26 Jul 2026 → expires 31 Jan 2027"
+        ]
+      }
+    },
+    {
+      "rule": "R-04",
+      "role": "membership manager",
+      "answer": "Freeze pauses the count",
+      "comment": "a frozen month is not a loyal month",
+      "replacement": {
+        "statement": "10% off the monthly fee after 12 months of membership, not counting time the membership was frozen",
+        "examples": [
+          "member since 15 Nov 2025, no freeze, fee for December 2026 worked out on 1 Dec 2026 → 10% off",
+          "member since 15 Nov 2025, frozen 6 to 26 Jul 2026 (21 days), fee for December 2026 worked out on 1 Dec 2026 → full fee",
+          "member 11 months, no freeze → full fee"
+        ]
+      }
+    },
+    {
+      "rule": "R-07",
+      "role": "membership manager",
+      "answer": "Corrected",
+      "comment": "Fridays too, it is our busiest guest night",
+      "replacement": {
+        "statement": "Flex Monthly includes 2 guest passes a month, Friday to Sunday",
+        "examples": [
+          "Friday guest visit → pass used, 1 left",
+          "Saturday guest visit → pass used, 1 left",
+          "Tuesday guest visit → refused, day pass offered"
+        ]
+      }
+    }
+  ]
+}
