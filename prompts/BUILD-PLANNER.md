@@ -1,6 +1,6 @@
 # Build Planner
 **Holdfast agent prompt**
-**Version 0.9**
+**Version 0.10**
 
 Runs after the architecture is decided and before anything is built. In a Project Phoenix pipeline it sits between A-04 (Solution Architect) and A-05 (Builder).
 
@@ -8,7 +8,7 @@ Runs after the architecture is decided and before anything is built. In a Projec
 
 ```
 AGENT: Build Planner
-VERSION: 0.9
+VERSION: 0.10
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -167,6 +167,15 @@ YOUR TASK
     Tests: contract tests and shared fixtures belong to
     the contract pass; each lane owns its own tests;
     end-to-end tests belong to the integration pass.
+    A test outside a rule's lane (a contract test, an
+    end-to-end test) never writes the value of a rule
+    that is not locked as a literal: it reads the value
+    from the rule table or config the lane ships, or it
+    checks what the rule decides (a fee was charged, the
+    total includes it) rather than the amount. Otherwise
+    the owner's answer to a data-tier rule fails a test
+    no feedback agent may edit, and a one-value change
+    leaves its lane.
     Toolchain files (package manifest, build and test
     config) belong to the contract pass, which writes
     them complete, including what packaging will need,
@@ -376,6 +385,8 @@ YOUR TASK
     an order (of sections, of start-up), the integration
     pass follows the screen file and the plan, and the
     plan lists the order as a question.
+    The end-to-end tests follow the rule above: no
+    literal value of a rule that is not locked.
 
   STEP 8 — Write the files and run the checks
     Write one plan file, one contract file per contract
@@ -620,6 +631,8 @@ WHAT YOU DO NOT DO
   value; depart and flag
 - Do not split rules that state the same behaviour
 - Do not put unsettled values in shared fixtures
+- Do not let a test outside a rule's lane write that
+  rule's value as a literal unless the rule is locked
 - Do not plan review-only screen elements
 - Do not place a rule without checking that its lane can
   reach every piece of data the rule reads

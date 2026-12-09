@@ -37,7 +37,7 @@ The agent's points on the prompt:
 ## What follows
 
 - **Build Planner:** integration and end-to-end tests read rule values from the rule table or config, never as literals, so a data-tier change stays in its lane.
-- **Feedback prompt 0.6:** "a test outside scope encodes the old value" as its own blocked reason, sent to the integration pass like a contract request, with the episode resumed once those tests are changed; rule 2 wins over rule 7 outside scope; probe, undo, then block.
+- **Feedback prompt 0.6:** "a test outside scope encodes the old value" as its own blocked reason, sent to the integration pass like a contract request, with the episode resumed once those tests are changed; rule 2 wins over the rule on old test data (rule 7 in 0.5) outside scope; probe, undo, then block. Done in Feedback 0.6 and Build Planner 0.10.
 
 ## Limits
 
