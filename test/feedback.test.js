@@ -520,6 +520,15 @@ test('owners: next review asks the episode’s question and shows its rules, set
   assert.deepEqual(check(load(dir)).failures, [])
 })
 
+test('owners: an ask written over several lines is asked whole', (t) => {
+  const dir = ownersCopy(t, { review: false })
+  const f = join(dir, 'ep-020.sil')
+  writeFileSync(f, readFileSync(f, 'utf8').replace(`ask:       ${ASK}`, 'ask:       Is a weekday guest refused,\n             or charged a day pass?'))
+  const res = nextReview(dir, { id: 'v8', date: '2026-12-10', data: 'demo data' })
+  assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  assert.match(res.review, new RegExp(`^  - ep-020 → ${ASK.replace('?', '\\?')}$`, 'm'))
+})
+
 test('owners: the page puts the question first and asks about a confirmed rule', (t) => {
   const dir = ownersCopy(t)
   const data = JSON.parse(readFileSync(join(EXAMPLES, 'data/membership.account.json'), 'utf8'))

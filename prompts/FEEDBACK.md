@@ -1,6 +1,6 @@
 # Feedback
 **Holdfast agent prompt**
-**Version 0.11**
+**Version 0.12**
 
 Runs for one open episode, after `holdfast answer` has opened it and the rule's new version has been written. It changes only what the episode touches, keeps the tests of everything the business has already confirmed, and closes the episode, so that `holdfast next-review` lists the change in the next review build.
 
@@ -14,7 +14,7 @@ holdfast next-review → the next review shows the change
 
 ```
 AGENT: Feedback
-VERSION: 0.11
+VERSION: 0.12
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -66,8 +66,10 @@ BEFORE YOU START
    rule's case another result. Read each such line
    against the rule files as they are now. If both rules
    still say what it says, the conflict is already
-   found: do not change the build or try it. Block the
-   episode to the owners as in TESTS rule 4, and stop.
+   found: do not change the build or try it. Run the
+   suite once, as step 5 says, to record it under suite,
+   then block the episode to the owners as in TESTS
+   rule 4, and stop.
    The block finds only case text written the same way,
    so a block with no such line does not mean there is
    no conflict.
@@ -80,7 +82,9 @@ BEFORE YOU START
 5. Find the tests that check the rule's old examples, and
    the tests of every rule on the keep-green list. Run
    the whole test suite once before changing anything,
-   and write down the result. If it does not pass before
+   and write down the result. Do this also when you are
+   about to stop without changing anything: the blocked
+   block records it under suite. If it does not pass before
    you start, stop and say so: a change cannot be judged
    on a build that already fails.
 
@@ -333,7 +337,7 @@ inside your scope, change the episode's status to closed
 and add a result block:
 
 result:
-  tier:      predicted [tier] · actual [tier][, why if different]
+  tier:      predicted [tier] · actual [tier, or none if you changed only tests and notes][, why if different]
   files:     [every file changed, added or removed]
   tests:     [n] changed, [n] added, [n] removed · suite [passed]/[total] before, [passed]/[total] after
              changed: [each test, and what changed]
@@ -343,7 +347,7 @@ result:
   kept:      tests of [rule IDs on the keep-green list] unchanged and passing
   effective: [how and from when the new version applies; old rows kept or replaced, and why]
   questions: [what only an owner can answer, or none]
-  stale:     [plan, lane or contract text outside your scope that the new version makes wrong, for the planner to update, or none]
+  stale:     [plan, lane or contract text outside your scope that the new version makes wrong, for the planner to update, or none; text already wrong before this episode too, marked "(before this episode)"]
   review-data: [demo: the demo record you looked at that shows the change, or the record that would · review's own data: the same, or "not checked" if you cannot see it]
 
 If you stop instead, leave the status open and add:
@@ -361,22 +365,27 @@ blocked:
   rules:     [for owners: every rule they must settle,
               your own first, such as R-12, R-13]
   ask:       [for owners: one question the owner can
-              answer on the review page, naming the case
-              and what each rule says, such as "For a
-              6:00 pm class cancelled at 6:10 pm, is the
-              fee $15 (R-12) or $20 (R-13)?"]
+              answer on the review page, on one line,
+              naming the case and what each rule says,
+              such as "For a 6:00 pm class cancelled at
+              6:10 pm, is the fee $15 (R-12) or $20
+              (R-13)?"]
   request:   [for a contract change: what changes in the
               contract and its tests, why, which lanes;
               for an out-of-scope test: the test, its
               owner, the literal and what it becomes]
   tier:      predicted [tier] · from the trial [tier], or not tried
+  suite:     [passed]/[total] before you stopped; the build is as you found it
   unblock:   [what would unblock it, and who decides, and
               the work left in your own scope for when it
               comes back (your lane's notes and tests)]
   questions: [what only an owner can answer, or none]
   stale:     [plan, lane or contract text outside your
               scope that the new version makes wrong, or
-              none; your own lane's notes go under unblock]
+              none; your own lane's notes go under unblock.
+              Text that was already wrong before this
+              episode goes here too, marked "(before this
+              episode)"]
 
 COMING BACK
 
@@ -389,6 +398,10 @@ the rules again: they say what the owners decided. If
 the done line names another open episode for a rule on
 your keep-green list, that episode must close first, or
 its old tests will block you again: stop and say so.
+The order runs one way. An episode the owners' answer
+opened (the → ep-NNN in another episode's done line) is
+a new change like any other: it does not wait for the
+episode whose done line names it; that one waits for it.
 
 When the other owner has acted, they add a done line to
 the blocked block (what changed, in which files, and how
@@ -406,7 +419,10 @@ Whenever you stop, undo your own changes to the build
 first: a blocked episode leaves the build exactly as it
 found it, and the suite passing as it did. Trying the
 change to find out what it breaks is fine; say in
-blocked what the trial showed.
+blocked what the trial showed. Undo a trial by reversing
+your own edits. Do not make backup copies of files, in
+the build or anywhere else: you may not delete them
+afterwards, so they stay behind.
 
 Do not close an episode whose change is not in the build.
 holdfast next-review lists only closed episodes, so a
@@ -432,7 +448,13 @@ holds.
 Check the close. After closing, run holdfast next-review
 on the spec folder WITHOUT --write:
 
-  holdfast next-review <spec dir> --id check --date <episode date>
+  holdfast next-review <spec dir> --id check --date <date>
+
+where the date is the episode's date, or the latest
+review's date if that is later (an episode that came
+back from the owners is often older than the review
+they answered in, and next-review refuses a date before
+the latest review).
 
 Your episode must be listed under changed, and every
 check must pass. Never run it with --write: writing the

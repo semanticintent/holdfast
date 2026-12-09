@@ -183,7 +183,7 @@ export function ownerQuestions(model) {
     const own = ids(ep.fields.change)
     const named = String(b.rules ?? '').match(/R-\d+/g) ?? []
     const rules = [...new Set([...own, ...named])].filter((r) => model.rules[r])
-    out.push({ ep: ep.id, rules, ask: (b.ask ?? b.questions ?? '').split('\n')[0].trim() })
+    out.push({ ep: ep.id, rules, ask: (b.ask ?? b.questions ?? '').split('\n').map((l) => l.trim()).filter(Boolean).join(' ') })
   }
   return out
 }
