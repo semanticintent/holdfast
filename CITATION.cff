@@ -8,18 +8,21 @@ abstract: >
   data; changes are absorbed quickly without breaking what the business has already
   confirmed. Each business rule carries a status (assumed, shown, confirmed, locked),
   one business owner whose answer alone confirms it, and a likelihood of change that
-  decides where it may live in the design. Version 0.1: a spec format extending the
-  EMBER .sil format of Project Phoenix, seven program checks, and a generator that
-  builds the review page and a production page from the spec, tested on one fictional
-  example. Not yet used with real business users; the speed and quality benefit is
-  not measured.
+  decides where it may live in the design. Version 0.2 adds the feedback loop: the
+  review page saves the owner's answers, holdfast answer applies them, writes new rule
+  versions and opens episodes, holdfast impact says what a change touches, and holdfast
+  next-review writes the next review. Agent prompts rebuild what an episode touches
+  (Feedback), and blocked episodes go to the integration pass, the plan or the owners,
+  each route run once with agents. Twelve program checks, 85 tests, and the experiments,
+  all on one fictional example. Not yet used with real business users; the speed and
+  quality benefit is not measured.
 authors:
   - family-names: "Shatny"
     given-names: "Michael"
     orcid: "https://orcid.org/0009-0006-2011-3258"
     affiliation: "Semantic Intent"
-version: 0.1.0
-date-released: 2026-12-08
+version: 0.2.0
+date-released: 2026-12-09
 license: MIT
 doi: "10.5281/zenodo.24972164"
 repository-code: "https://github.com/semanticintent/holdfast"

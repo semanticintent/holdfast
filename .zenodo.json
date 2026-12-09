@@ -1,9 +1,23 @@
 {
   "title": "Holdfast: Reaction-Driven Delivery — spec as a living contract",
-  "description": "Business people are poor at stating rules in advance and good at reacting to something they can use. Holdfast is a method, spec format and tools for AI-assisted software delivery built on that observation and on Lean's last responsible moment applied to architecture. A working system is built from what is known plus clearly labelled assumptions; the business shapes it by reacting to a review build on real, not live, data; changes are absorbed quickly without breaking what the business has already confirmed. Each business rule carries a status (assumed, shown, confirmed, locked), one business owner whose answer alone confirms it, and a likelihood of change that decides where it may live in the design: unsettled rules in replaceable places, only settled ones in the shared contracts. The review build explains every computed value, asks about real records with Yes / No / Don't understand, and treats silence as not confirmed, with a dated list of assumptions that go live unless answered. Version 0.1 contains a spec format extending the EMBER .sil format of Project Phoenix (new rule and review constructs), seven program checks (holdfast check), and a generator (holdfast review) that builds the review page and a production page with every review-only element left out, all tested on one fictional example (22 tests). The README sets out prior art (Humphrey, the Agile Manifesto, the Poppendiecks, Specification by Example, BDD, DMN, Spec Kit, Kiro) and a status-of-claims table. Not yet used with real business users; the speed and quality benefit is not measured.",
-  "creators": [{ "name": "Shatny, Michael", "affiliation": "Semantic Intent", "orcid": "0009-0006-2011-3258" }],
-  "keywords": ["requirements-engineering", "spec-driven-development", "agentic-workflows", "business-rules", "last-responsible-moment", "specification-by-example", "semantic-intent"],
+  "description": "Business people are poor at stating rules in advance and good at reacting to something they can use. Holdfast is a method, spec format and tools for AI-assisted software delivery built on that observation and on Lean's last responsible moment applied to architecture. A working system is built from what is known plus clearly labelled assumptions; the business shapes it by reacting to a review build on real, not live, data; changes are absorbed quickly without breaking what the business has already confirmed. Each business rule carries a status (assumed, shown, confirmed, locked), one business owner whose answer alone confirms it, and a likelihood of change that decides where it may live in the design. Version 0.2 adds the build plan and the feedback loop. A Build Planner prompt cuts the spec into frozen contracts and parallel lanes, checked by twelve program checks. The review page saves the owner's answers as a file; holdfast answer applies them, writes new rule versions and opens episodes, and flags a new example that gives a confirmed rule's case a different result; holdfast impact says what a change touches and which confirmed rules' tests must stay green; holdfast next-review writes the next review. A Feedback prompt has an agent rebuild only what an episode touches, and a blocked episode goes to the integration pass, the plan (a contract re-freeze) or the owners, each with its own prompt or review question; holdfast requests lists who must act. Each route has been run once with agents. 85 tests; all experiments, prompts and run records are in the repository. Everything is tested on one fictional example. Not yet used with real business users; the speed and quality benefit is not measured.",
+  "creators": [
+    {
+      "name": "Shatny, Michael",
+      "affiliation": "Semantic Intent",
+      "orcid": "0009-0006-2011-3258"
+    }
+  ],
+  "keywords": [
+    "requirements-engineering",
+    "spec-driven-development",
+    "agentic-workflows",
+    "business-rules",
+    "last-responsible-moment",
+    "specification-by-example",
+    "semantic-intent"
+  ],
   "license": "MIT",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "upload_type": "software"
 }
