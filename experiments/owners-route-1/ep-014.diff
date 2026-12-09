@@ -1,0 +1,59 @@
+diff -ru app-after-step4/data/rules/R-13.json app-after-step5/data/rules/R-13.json
+--- app-after-step4/data/rules/R-13.json	2026-12-09 06:40:01
++++ app-after-step5/data/rules/R-13.json	2026-12-09 06:41:18
+@@ -2,7 +2,7 @@
+   {
+     "ruleKey": "R-13",
+     "valueName": "feeCents",
+-    "value": 2000,
++    "value": 1500,
+     "effectiveFrom": "2026-01-01"
+   }
+ ]
+\ No newline at end of file
+diff -ru app-after-step4/src/lanes/classes/README.md app-after-step5/src/lanes/classes/README.md
+--- app-after-step4/src/lanes/classes/README.md	2026-12-09 06:40:01
++++ app-after-step5/src/lanes/classes/README.md	2026-12-09 06:41:18
+@@ -25,6 +25,6 @@
+ - Classes unavailable: no fee invented; the provider rejects (L-01 then sends no charge); the section shows recorded
+   fees with a "class data missing" notice. A cancellation whose booking is missing gets no fee and is listed as missing.
+ 
+-## R-13 no-show fee
++## R-13 fee after the start
+ 
+-A cancellation at or after the class start is a no-show (R-13, confirmed), charged at `feeCents` from `data/rules/R-13.json` (one row) instead of the R-12 late fee. The boundary (a cancellation at the start time counts) is `isNoShow` in `decisions.ts`. Charged as a `late-cancellation` item; C-05 has no separate kind.
++A cancellation at or after the class start is decided by R-13 (confirmed), charged at `feeCents` from `data/rules/R-13.json` (one row) instead of the R-12 late fee. R-13 v2 (ep-014): the fee is $15 (1500), the same as a late cancellation; the v1 row (2000, a separate $20 no-show fee) was replaced before go-live, effective-from kept at 2026-01-01. The code still calls this case a "no-show" (`isNoShow`, `noShowFeeOn`); the value name is unchanged. The boundary (a cancellation at the start time counts) is `isNoShow` in `decisions.ts`. Charged as a `late-cancellation` item; C-05 has no separate kind.
+diff -ru app-after-step4/src/lanes/classes/classes.test.ts app-after-step5/src/lanes/classes/classes.test.ts
+--- app-after-step4/src/lanes/classes/classes.test.ts	2026-12-09 06:40:01
++++ app-after-step5/src/lanes/classes/classes.test.ts	2026-12-09 06:41:18
+@@ -118,23 +118,23 @@
+   assert.doesNotMatch(html, /2026-11-30T23:00/);
+ });
+ 
+-// ─── R-13 (confirmed): a cancellation after the class has started is a no-show ───
++// ─── R-13 v2 (confirmed): a cancellation after the class has started costs $15, the same as a late cancellation ───
+ 
+-test('R-13: no-show fee comes from data/rules/R-13.json (one row under R-13) through the C-02 loader', () => {
++test('R-13 v2: after-start fee comes from data/rules/R-13.json (one row under R-13) through the C-02 loader', () => {
+   const rows = loadRuleRows(DEFAULT_R13_FILE).filter((r) => r.ruleKey === 'R-13');
+   assert.equal(rows.length, 1);
+-  assert.equal(noShowFeeOn(DEFAULT_R13_FILE, '2026-12-03'), 2000);
++  assert.equal(noShowFeeOn(DEFAULT_R13_FILE, '2026-12-03'), 1500);
+ });
+ 
+-test('R-13 example: 6:00 pm Spin cancelled at 6:10 pm → $20 no-show fee', async () => {
++test('R-13 v2: 6:00 pm Spin cancelled at 6:10 pm → $15 fee', async () => {
+   const { lane: l } = lane([spin('B1', '2026-12-03T18:10')]);
+   const items = await l.feeProvider.chargesFor(M, '2026-12');
+-  assert.deepEqual(items.map((i) => i.amountCents), [2000]);
++  assert.deepEqual(items.map((i) => i.amountCents), [1500]);
+ });
+ 
+-test('R-13 example: 6:00 pm Spin cancelled at 6:00 pm → $20 no-show fee (decisions.ts: at the start counts)', () => {
++test('R-13 v2: 6:00 pm Spin cancelled at 6:00 pm → $15 fee (decisions.ts: at the start counts)', () => {
+   const on = '2026-12-03';
+-  assert.equal(cancellationFeeCents('2026-12-03T18:00', '2026-12-03T18:00', lateTermsOn(DEFAULT_R12_FILE, on), noShowFeeOn(DEFAULT_R13_FILE, on)), 2000);
++  assert.equal(cancellationFeeCents('2026-12-03T18:00', '2026-12-03T18:00', lateTermsOn(DEFAULT_R12_FILE, on), noShowFeeOn(DEFAULT_R13_FILE, on)), 1500);
+ });
+ 
+ test('R-13: one minute before the start is not a no-show (R-12 decides it)', () => {

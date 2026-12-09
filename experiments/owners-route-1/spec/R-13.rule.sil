@@ -1,0 +1,20 @@
+CONSTRUCT  rule
+ID         R-13
+VERSION    2
+─────────────────────────────────────────
+statement:         Cancelling a class after it has started costs $15, the same as a late cancellation
+spec:              membership.billing
+status:            confirmed
+owner:             studio manager
+likely-to-change:  low
+lives:             rule-table
+source:            Owner's answer in v9 (ep-014). Version 1: Cancelling a class after it has started counts as a no-show and costs $20
+revised-in:        v9
+
+examples:
+  - 6:00 pm Spin cancelled at 6:10 pm → $15 fee
+  - 6:00 pm Spin cancelled at 6:00 pm → $15 fee
+
+answers:
+  - v7 · studio manager · Upstream · "class booking terms signed off 2026-11-20: a cancellation after the start is a no-show, $20"
+  - v9 · studio manager · Corrected · "drop the separate no-show fee: after the start is the same $15 as any late cancellation"

@@ -1,0 +1,47 @@
+CONSTRUCT  episode
+ID         ep-013
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-10
+trigger:  owner answer in review build v8
+status:   closed
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts, or after it has started, costs $15
+
+reason:
+  Studio manager answered Corrected: "$15 if it's under 6 hours, and the same $15 if they cancel after the class has started"
+
+affects:
+  R-12               → version 3, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03               → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/rules/R-13.json, data/classes/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: examples of R-13
+  tests              → rewrite from the new examples of R-12
+
+blocked:
+  reason:    keep-green conflict. R-12 v3's example "6:00 pm Spin cancelled at 6:10 pm → $15 fee" and confirmed R-13's example "6:00 pm Spin cancelled at 6:10 pm → $20 no-show fee" describe the same case with different fees. R-13 is on the keep-green list.
+  to:        owners
+  rules:     R-12, R-13
+  ask:       For a 6:00 pm Spin cancelled at 6:10 pm (after the class has started), is the fee $15 as a late cancellation (R-12 v3) or $20 as a no-show (R-13, class booking terms signed off 2026-11-20)?
+  request:   none
+  tier:      predicted data · from the trial lane (the after-start case is decided in code, src/lanes/classes/late-fees.ts cancellationFeeCents, not in R-12's rows; R-12.json already holds $15 and 360 minutes, so no row change can express v3)
+  trial:     cancellationFeeCents changed to charge the R-12 fee at or after the start; suite 86/88, failing: "R-13 example: 6:00 pm Spin cancelled at 6:10 pm → $20 no-show fee" and "R-13 example: 6:00 pm Spin cancelled at 6:00 pm → $20 no-show fee (decisions.ts: at the start counts)", both in src/lanes/classes/classes.test.ts. No change keeps both rules' 6:10 pm examples. Trial undone; suite 88/88 as found.
+  unblock:   the studio manager settles the 6:10 pm case on the next review page. If R-13 stands, R-12 needs a new version without the after-start clause (holdfast answer opens a new episode; this one is superseded). If R-12 v3 stands, R-13 must be withdrawn or revised first; then the work left in L-03: cancellationFeeCents charges the R-12 fee at or after the start, decisions.ts and README.md notes on the no-show boundary updated, the R-12 tests renamed "R-12 v3" with an added test for the 6:10 pm → $15 example, and the R-13 tests changed or removed with R-13.
+  questions: Which fee applies to a cancellation after the class has started: $15 (R-12 v3) or $20 (R-13)? If $15, does R-13's no-show fee still apply to anything (for example a booking never cancelled)?
+  stale:     episode affects line "R-12 → values only ... no lane code should change" (impact agrees, but the trial shows the change needs lane code); L-03 lane check "a cancellation at or after the class start is a no-show at the R-13 fee from data/rules/R-13.json, not a late cancellation" would be wrong if R-12 v3 stands.
+  done:      2026-12-11 owners answered in v9: R-12 Yes, R-13 Corrected → ep-014
+
+result:
+  tier:      predicted data · actual none (no row, config or code changed; tests and notes only). The build already charged $15 after the start once ep-014 set R-13.json to 1500: R-12 v3's after-start clause is met by the R-13 row, not by an R-12 row; R-12.json (1500 / 360) already held v3's values.
+  files:     app/src/lanes/classes/classes.test.ts (R-12 tests); app/src/lanes/classes/decisions.ts (comment only); app/src/lanes/classes/README.md (notes only)
+  tests:     2 changed, 1 added, 0 removed · suite 88/88 before, 89/89 after
+             changed: "R-12 v2: 6:00 pm Spin cancelled at 1:00 pm → $15 fee" → "R-12 v3: ..." (name only); "R-12 v2: 6:00 pm Spin cancelled at 11:30 am → no fee" → "R-12 v3: ..." (name only)
+             added:   "R-12 v3: 6:00 pm Spin cancelled at 6:10 pm → $15 fee" (through the lane's fee provider with the shipped R-12.json and R-13.json)
+             removed: none
+             fixture: none changed; "boundary: cancellation exactly 6 hours before start ..." (its 6:30 pm case through lateFeeCents) fixture meaning unchanged, still valid
+  kept:      tests of R-13 unchanged and passing
+  effective: no row changed, so nothing replaced or kept: R-12.json rows (effective-from 2026-01-01) are already v3's $15 and 6 hours, and the after-start $15 comes from the R-13 v2 row (effective-from 2026-01-01). Episode date 2026-12-10 is before go-live 2026-12-18 (v9), so the new version applies from go-live and on every review build date; all three R-12 v3 examples hold with the shipped rows. Made possible by ep-014 (owners' v9 answer: R-13 Corrected to $15).
+  questions: R-12 v3 says after the start costs $15, but the build reads that $15 from R-13.json, not R-12.json: if the late-cancellation fee in R-12 changes later, the after-start fee will not follow unless R-13's row changes too. Should the after-start fee always equal R-12's fee (one value), or may R-12 and R-13 differ again? (same question as ep-014)
+  stale:     L-03 lane check "a cancellation at or after the class start is a no-show at the R-13 fee from data/rules/R-13.json, not a late cancellation" (R-12 v3 now covers after the start at $15; the build still charges it from the R-13 row); L-03 lane check "cancellation exactly 4 hours before start" (the window is 6 hours since R-12 v2); episode affects line "no lane code should change" held this time, but only because R-13 v2 already gives $15.
+  review-data: demo: seedDemo (src/app/main.ts) has DEMO-BK-1 (6:00 pm DEMO Spin cancelled 3:05 pm, $15) and DEMO-BK-2 (cancelled 9:00 am, no fee); neither is after a class start, so the after-start clause is not shown. A record that would: DEMO Spin classStart 2026-12-03T18:00, cancelledAt 2026-12-03T18:10 → $15; the integration pass owns the demo data · review's own data: v9's data line is the same demo data, so the same

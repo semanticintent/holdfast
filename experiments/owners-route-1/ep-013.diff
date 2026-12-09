@@ -1,0 +1,53 @@
+diff -ru app-after-step5/src/lanes/classes/README.md app/src/lanes/classes/README.md
+--- app-after-step5/src/lanes/classes/README.md	2026-12-09 06:41:18
++++ app/src/lanes/classes/README.md	2026-12-09 06:41:52
+@@ -15,11 +15,11 @@
+ ## Data
+ 
+ `data/rules/R-12.json` — two rows under R-12: `feeCents` (1500) and `windowMinutes` (360) (R-12 v2, ep-009; replaced the v1 rows 1000 / 240 before go-live), read through the C-02
+-loader on the cancellation date.
++loader on the cancellation date. R-12 v3 (ep-013) added "or after it has started, costs $15": no row changed; the after-start case is charged from `data/rules/R-13.json` (R-13 v2, also $15), so the two rows must stay equal for R-12 v3 to hold.
+ 
+ ## Choices (all in `decisions.ts`)
+ 
+-- Exactly 6 hours before start (the window): not late, no fee ("less than 6 hours"). Cancelling after the start is late.
++- Exactly 6 hours before start (the window): not late, no fee ("less than 6 hours"). Cancelling after the start costs $15 (R-12 v3, ep-013), charged at the R-13 row's fee (see below).
+ - Times are local wall-clock `YYYY-MM-DDTHH:mm`. A fee belongs to the month of the cancellation; chargedAt is the cancellation time.
+ - Fees are charged with the monthly charge.
+ - Classes unavailable: no fee invented; the provider rejects (L-01 then sends no charge); the section shows recorded
+diff -ru app-after-step5/src/lanes/classes/classes.test.ts app/src/lanes/classes/classes.test.ts
+--- app-after-step5/src/lanes/classes/classes.test.ts	2026-12-09 06:41:18
++++ app/src/lanes/classes/classes.test.ts	2026-12-09 06:41:52
+@@ -45,11 +45,17 @@
+   assert.deepEqual(items.map((i) => i.amountCents), [2500]);
+ });
+ 
+-test('R-12 v2: 6:00 pm Spin cancelled at 1:00 pm → $15 fee', () => {
++test('R-12 v3: 6:00 pm Spin cancelled at 1:00 pm → $15 fee', () => {
+   assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T13:00', lateTermsOn(DEFAULT_R12_FILE, '2026-12-03')), 1500);
+ });
+ 
+-test('R-12 v2: 6:00 pm Spin cancelled at 11:30 am → no fee', () => {
++test('R-12 v3: 6:00 pm Spin cancelled at 6:10 pm → $15 fee', async () => {
++  const { lane: l } = lane([spin('B1', '2026-12-03T18:10')]);
++  const items = await l.feeProvider.chargesFor(M, '2026-12');
++  assert.deepEqual(items.map((i) => i.amountCents), [1500]);
++});
++
++test('R-12 v3: 6:00 pm Spin cancelled at 11:30 am → no fee', () => {
+   assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T11:30', lateTermsOn(DEFAULT_R12_FILE, '2026-12-03')), 0);
+ });
+ 
+diff -ru app-after-step5/src/lanes/classes/decisions.ts app/src/lanes/classes/decisions.ts
+--- app-after-step5/src/lanes/classes/decisions.ts	2026-12-09 06:41:18
++++ app/src/lanes/classes/decisions.ts	2026-12-09 06:41:52
+@@ -5,7 +5,8 @@
+ 
+ /**
+  * Boundary, R-12 "less than 6 hours": a cancellation EXACTLY at the window (6:00 before start) is NOT late, no fee.
+- * One minute later (5:59 before) is late. A cancellation at or after the start is a no-show (R-13), not late.
++ * One minute later (5:59 before) is late. A cancellation at or after the start is charged at the R-13 fee
++ * (R-13 v2: $15, the same as R-12 v3's "or after it has started"), not the R-12 late fee.
+  */
+ export function isLate(minutesBeforeStart: number, windowMinutes: number): boolean {
+   return minutesBeforeStart < windowMinutes;
