@@ -1,0 +1,102 @@
+--- app-base/tests/e2e/account.test.ts	2026-12-09 06:02:59
++++ app/tests/e2e/account.test.ts	2026-12-09 06:04:48
+@@ -1,8 +1,10 @@
+ import { test, after } from 'node:test';
+ import assert from 'node:assert/strict';
+-import { mkdtempSync, rmSync } from 'node:fs';
++import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+ import { tmpdir } from 'node:os';
+ import { join } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { readRuleNumber } from '../../src/contracts/rule-table/index.ts';
+ import { createApp, createRequestHandler, seedDemo, start, DEMO_MEMBER_ID, DEMO_MONTH, DEMO_TODAY } from '../../src/app/main.ts';
+ import { createStandInPayments } from '../../src/lanes/membership/index.ts';
+ import { createStandInClasses } from '../../src/lanes/classes/index.ts';
+@@ -23,6 +25,28 @@
+ const post = (path: string) => new Request(`http://desk.test${path}`, { method: 'POST' });
+ const accountPath = `/members/${DEMO_MEMBER_ID}/account?month=${DEMO_MONTH}`;
+ 
++// Rule values are read from the shipped rows and config, never written here, so an owner's answer
++// stays in the lane that holds the rule. These tests check wiring, not the rules' arithmetic.
++const shipped = (rel: string) => fileURLToPath(new URL(`../../${rel}`, import.meta.url));
++/** R-12 fee in force on the demo cancellation's date (DEMO-BK-1, cancelled 2026-12-03). */
++const lateFeeCents = () => readRuleNumber(shipped('data/rules/R-12.json'), 'R-12', 'feeCents', '2026-12-03');
++/** R-04 discount percent in force on the first day of the demo billing month. */
++const loyaltyPercent = () => readRuleNumber(shipped('data/rules/R-04.json'), 'R-04', 'discountPercent', `${DEMO_MONTH}-01`);
++/** R-07 passes per month from the shipped guest-pass config. */
++const guestPassesPerMonth = () =>
++  (JSON.parse(readFileSync(shipped('config/guest-passes.json'), 'utf8')) as { passesPerMonth: number }).passesPerMonth;
++/** "$63.10" -> 6310, and back. Display format only. */
++const toCents = (shown: string) => Math.round(Number(shown.replace('$', '')) * 100);
++const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
++/** The amount shown in a <dt>label</dt><dd>$x.yz</dd> pair, in cents. */
++function shownCents(html: string, label: string): number {
++  const start = html.indexOf(`<dt>${label}</dt><dd>`);
++  assert.ok(start >= 0, `no amount shown for ${label}`);
++  const m = /^<dt>[^<]*<\/dt><dd>(\$\d+\.\d{2})<\/dd>/.exec(html.slice(start));
++  assert.ok(m, `no amount shown for ${label}`);
++  return toCents(m[1]!);
++}
++
+ test('front desk opens one demo member account and sees fee, fees charged, guest passes, freeze weeks remaining and training packs together', async () => {
+   const { handle } = demoApp();
+   const res = await handle(get(accountPath));
+@@ -30,13 +54,24 @@
+   assert.match(res.headers.get('content-type') ?? '', /text\/html/);
+   const html = await res.text();
+ 
+-  assert.match(html, /<dt>Monthly fee<\/dt><dd>\$53\.10<\/dd>/);
+-  assert.match(html, /<dt>Discount applied<\/dt><dd>10% loyalty discount/);
++  // R-04: the loyalty discount is applied (percent read from its rows), so the fee shown is below the base fee.
++  assert.ok(html.includes(`<dt>Discount applied</dt><dd>${loyaltyPercent()}% loyalty discount`));
++  const monthlyFee = shownCents(html, 'Monthly fee');
++  assert.ok(monthlyFee < shownCents(html, 'Base monthly fee'));
+   assert.match(html, /Fees charged this month \(2026-12\)/);
+-  assert.match(html, /<td>late-cancellation<\/td><td>2026-12-03T15:05<\/td><td>\$10\.00<\/td>/);
+-  assert.match(html, /<dt>Guest passes remaining this month<\/dt><dd>1 of 2<\/dd>/);
++  // R-12: the demo late cancellation is listed at the fee in its rows; the charge shown is the sum of the lines.
++  assert.ok(html.includes(`<td>late-cancellation</td><td>2026-12-03T15:05</td><td>${money(lateFeeCents())}</td>`));
++  assert.equal(shownCents(html, 'Monthly charge (fee + fees)'), monthlyFee + lateFeeCents());
++  // R-07: the demo guest visit used one of the passes in its config.
++  const passes = /<dt>Guest passes remaining this month<\/dt><dd>(\d+) of (\d+)<\/dd>/.exec(html);
++  assert.ok(passes);
++  assert.equal(Number(passes[2]), guestPassesPerMonth());
++  assert.ok(Number(passes[1]) < Number(passes[2]));
+   assert.match(html, /<dt>Freeze weeks remaining in 2026<\/dt><dd>2 weeks of 3 weeks<\/dd>/);
+-  assert.match(html, /<td>4 of 5<\/td><td>2027-01-31<\/td><td>Active<\/td>/);
++  // R-15: the demo 5-pack (5 sessions, 1 used) is Active, with an expiry after the demo day.
++  const pack = /<td>4 of 5<\/td><td>(\d{4}-\d{2}-\d{2})<\/td><td>Active<\/td>/.exec(html);
++  assert.ok(pack);
++  assert.ok(pack[1]! > DEMO_TODAY);
+   assert.match(html, /<td>Expired<\/td>/);
+ 
+   // Sections in the screen file's rule order.
+@@ -52,17 +87,23 @@
+   const body = (await res.json()) as { status: string; totalCents: number; payments: string };
+   assert.equal(body.status, 'charged');
+   assert.equal(body.payments, 'stand-in');
+-  assert.equal(body.totalCents, 5310 + 1000);
+   assert.equal(payments.received.length, 1);
++  const lines = payments.received[0]!.lines;
+   assert.deepEqual(
+-    payments.received[0]!.lines.map((l) => [l.kind, l.amountCents, l.reference]),
++    lines.map((l) => [l.kind, l.reference]),
+     [
+-      ['monthly-fee', 5310, `MC-${DEMO_MEMBER_ID}-${DEMO_MONTH}-FEE`],
+-      ['late-cancellation', 1000, 'LC-DEMO-BK-1'],
++      ['monthly-fee', `MC-${DEMO_MEMBER_ID}-${DEMO_MONTH}-FEE`],
++      ['late-cancellation', 'LC-DEMO-BK-1'],
+     ],
+   );
++  // R-12: the late-cancellation line carries the fee in its rows.
++  assert.equal(lines[1]!.amountCents, lateFeeCents());
++  // The total is the sum of the lines charged.
++  assert.equal(body.totalCents, lines.reduce((sum, l) => sum + l.amountCents, 0));
+   const html = await (await handle(get(accountPath))).text();
+-  assert.match(html, /Charged \$63\.10 for 2026-12/);
++  // R-04: the monthly-fee line is the monthly fee the screen shows.
++  assert.equal(lines[0]!.amountCents, shownCents(html, 'Monthly fee'));
++  assert.ok(html.includes(`Charged ${money(body.totalCents)} for 2026-12`));
+ });
+ 
+ test('Classes unavailable at charge time: no charge is sent and the front desk sees why', async () => {

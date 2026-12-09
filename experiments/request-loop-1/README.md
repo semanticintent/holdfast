@@ -37,6 +37,33 @@ The agents' points on the prompts:
 - Integration request: how to treat a rule that lives in lane code (no table to read from); where to name values a computed expectation needs that are not rules (the plan's base fee); whether a demo record's date may be written in a test.
 - Feedback (steps 1 and 3): whether in-lane notes belong under `stale` in a blocked block; how to report a tier shown only by a trial; whether an old example replaced by a different new one counts as changed or as removed and added; whether a comment in a code file makes a data change a lane change.
 
+## Step 2 again, with Integration request 0.2
+
+0.2 says an end-to-end test reads a value or checks what the rule decided, and never repeats a lane's arithmetic or calls its function. Rerun from the same state after step 1, one fresh agent, same brief.
+
+| | 0.1 | 0.2 |
+|---|---|---|
+| R-12 fee | lane's `lateTermsOn` | the shared rule-table loader (`readRuleNumber`, contract C-02); the request's own suggestion of `lateTermsOn` set aside, as the prompt says |
+| Totals | base fee minus the R-04 percent, rounded, plus the fee | the sum of the lines charged |
+| R-04 monthly fee | recomputed | shown below the base fee shown, and equal to the monthly-fee charge line |
+| R-07 passes | "n − 1 of n" from config | "of n" from config, fewer remaining than n |
+| R-15 expiry | L-04's `packExpiry` | a date after the demo day, pack Active |
+| Lane functions or arithmetic in the test | two | none |
+| Files changed | 1 | 1 ([`integration-0.2.diff`](integration-0.2.diff)) |
+| New R-12 values on a copy | 6 failing, all L-03 | 6 failing, all L-03 |
+| All four answers on a copy | 10 failing, all in lanes | 10 failing, all in lanes |
+| One wiring line broken (L-03's fee provider unhooked) | 3 end-to-end tests fail | the same 3 fail |
+| Cost | 77k tokens, 92 s | 83k tokens, 138 s |
+
+The episode after it: [`spec/ep-009.after-step-2-0.2.sil`](spec/ep-009.after-step-2-0.2.sil). Step 3 was not rerun: the lane change is the same either way.
+
+**The tests got looser where they no longer recompute.** "Below the base fee" and "an expiry after today" would not catch a lane that gives a wrong amount or date. That is the lane's own tests' job, and they still pin the examples; the end-to-end tests now check that what a lane decides reaches the page and the charge intact. Whether that is the right line, or a weakening, is a judgment the prompt leaves open: the agent asked how far a "decided" check may go before it is weaker.
+
+The agent's points on 0.2:
+- The request suggested the lane's function and the prompt forbids it; the prompt does not say that a shared contract loader counts as reading the value. It took it as allowed.
+- How far a "decided" check may loosen before it counts as weakening, for a value that combines a price list and a rule.
+- `holdfast impact` given the episode file instead of the folder crashed with ENOTDIR; it now says to give the folder and the ID.
+
 ## Limits
 
 One episode, one build, one kind of request (a literal in an end-to-end test). Requests to the plan (a contract re-freeze) and to the owners are routed by the same `to:` line but have no prompt yet. The scripted answer and the starting state are the ones from loop 1 and run 4.

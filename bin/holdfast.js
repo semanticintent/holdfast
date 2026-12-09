@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
 import { load, check, render, buildOrder } from '../src/index.js'
 import { impact, impactLines, applyAnswers, applyAnswersToDir, nextReview, nextReviewToDir, requests, REQUEST_TO } from '../src/feedback.js'
 import { ids, list } from '../src/model.js'
@@ -49,6 +49,10 @@ if (!cmd || cmd === '--help' || cmd === '-h' || !dir) {
   process.exit(cmd && cmd !== '--help' && cmd !== '-h' ? 2 : 0)
 }
 
+if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+  process.stderr.write(`${dir} is not a folder: give the spec folder, then the ID (for example: holdfast impact spec ep-009)\n`)
+  process.exit(2)
+}
 const model = load(dir)
 
 if (cmd === 'check') {
