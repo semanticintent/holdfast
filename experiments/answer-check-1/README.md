@@ -26,3 +26,26 @@ In [owners route 1](../owners-route-1/) a feedback agent spent about 63k tokens 
 ## Results
 
 *Added after the run.*
+
+**All five expectations held, but the saving was small: 57k tokens against about 63k.** The agent read the `keep-green:` block, checked both rule files, and blocked ep-013 to the owners without trying the change. It did not create or change any file in the build. Most of the cost is reading the prompt, the spec and the plan, which every feedback run does. The answer-time check saves the trial and its cleanup, not the reading.
+
+| # | Expected | What happened |
+|---|---|---|
+| 1 | blocked to owners, rules R-12 and R-13, an ask | `to: owners`, `rules: R-12, R-13`, one-line `ask:` naming both fees and the 6:10 pm case ([episode](spec/ep-013.blocked.sil)). |
+| 2 | build unchanged, nothing left behind | `app/` identical to the start, no new files. Owners route 1's step 1 left a `.bak`. |
+| 3 | stops before building, says so | Tier "predicted data · not tried (the keep-green block already names the conflict, and both rule files still say it)". It ran the suite once, read-only, to record 88/88 before. |
+| 4 | under about 63k tokens | 57k, 9 tool uses. |
+| 5 | `requests` waiting on owners, `check` passes | `ep-013 R-12 to: owners waiting`; all 12 checks pass. |
+
+### What the run found
+
+1. **The block also improved the ask.** The agent added a question the earlier run didn't raise: R-13 counts a cancellation at 6:00 pm (the start minute) as a no-show, so if R-12 keeps "after it has started", does "after" include the start? Its `unblock:` also sets out what each owner answer would leave to build.
+2. **The prompt contradicts itself on the suite run.** BEFORE YOU START step 3 says stop; step 5, which comes later, says run the suite before any change. The agent ran it read-only so the block has a before count, and put the count under `unblock:` because the blocked format has no slot for it.
+3. **`ask:` must be one line.** `holdfast` reads only its first line, and the prompt doesn't say so.
+4. **Old stale text.** The agent listed L-03's "4 hours" wording under stale and marked that it predates the episode; the prompt doesn't say whether such text belongs there.
+5. **The next saving is in `holdfast answer` itself.** It already knows the clash, both rules and the case. It could block the episode to the owners and write the ask, leaving no agent run at all for this kind of conflict, with a person or an agent checking the wording of the ask.
+
+### Files
+
+- [`spec/ep-013.as-opened.sil`](spec/ep-013.as-opened.sil): the episode as `holdfast answer` opened it, with its `keep-green:` block.
+- [`spec/ep-013.blocked.sil`](spec/ep-013.blocked.sil): after the agent.
