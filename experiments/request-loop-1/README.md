@@ -1,0 +1,42 @@
+# Request loop 1
+
+**Date:** 2026-12-09 · **Prompts:** [Feedback](../../prompts/FEEDBACK.md) 0.7, [Integration request](../../prompts/INTEGRATION-REQUEST.md) 0.1 · **Build:** a fresh copy of the serial build ([serial baseline 1](../serial-baseline-1/)) · **Result:** the request travelled the whole loop with no person in it: blocked, routed, handled, resumed, closed, every change inside its owner's files
+
+## Question
+
+[Feedback run 4](../feedback-run-4/) found a data-tier answer (R-12: $15, 6 hours) that could not be finished inside its lane, because two end-to-end tests wrote the old $10 fee as a literal. There, the person running the experiment changed those tests by hand. Can the method's own agents do the whole round instead: a feedback agent blocks and names who must act, `holdfast requests` routes it, an integration agent clears the way, and a feedback agent finishes?
+
+## Setup
+
+Run 4's starting point: the serial build as built (84 tests passing, the literal $10 still in `tests/e2e/account.test.ts`), loop 1's spec folder with ep-009 to ep-012 open and no v8, all 12 checks passing. Three fresh agents, one after another, each given only its prompt, the episode ID, the workspace and the `holdfast` CLI. Between steps I checked the build, the episode and `holdfast requests`, and went on only if the state was right.
+
+## Result
+
+| Step | Agent | What it did | Checked afterwards | Cost |
+|---|---|---|---|---|
+| 1 | Feedback 0.7 | tried the row change (76 of 84), found the two end-to-end tests, undid it, blocked with `to: integration` and a request | build byte for byte unchanged; `holdfast requests`: ep-009 waiting on integration, exit 1; 12 checks pass | 69k tokens, 44 s |
+| 2 | Integration request 0.1 | made the two tests read the R-12 fee from the rule table, and the R-04, R-07 and R-15 values the same tests wrote as literals; tried the new R-12 values on a copy (6 failing, all L-03); added the `done:` line | one file changed, `tests/e2e/account.test.ts` ([`integration.diff`](integration.diff)); 84 of 84; `holdfast requests`: handled, exit 0 | 77k tokens, 92 s |
+| 3 | Feedback 0.7 | checked the done line against the build, replaced the R-12 rows, rewrote L-03's tests, closed the episode with the blocked block kept as history | 4 files, all in L-03 ([`lane.diff`](lane.diff)); 84 of 84; `next-review` lists ep-009; 12 checks pass; my probe: 1:00 pm for 6:00 pm → $15, 11:30 am → no fee, demo cancellation $15 | 67k tokens, 59 s |
+| **All** | | | nothing outside the owners' files; no person changed the build | **213k tokens, 3.3 min** |
+
+The episode at each stage: [after step 1](spec/ep-009.after-step-1.sil), [closed](spec/ep-009.sil).
+
+**A stronger check than the agent's own.** On a copy, I applied all four of loop 1's answers at once (R-12 rows, R-04 and R-15 switches, R-07 config). With the integration agent's tests, 10 tests fail, all in the lanes that hold those rules. With the original end-to-end tests, the same 10 fail and the two end-to-end tests too. With the current demo data only the R-12 fee changes what those tests see, so the other three conversions guard later answers rather than these ones.
+
+## What it shows
+
+**The loop works without a person in it, at about three times the cost of an episode that stays in its lane.** Each step was about 70k tokens, like every feedback episode so far: most of it is reading. The routing itself (`to:`, `done:`, `holdfast requests`) cost nothing.
+
+**The integration agent fixed more than it was asked, as the prompt said.** It removed the literals of every unsettled rule in the two tests, so the next answer to R-04, R-07 or R-15 should not block the same way.
+
+**Two of its choices put logic in a test the plan says holds wiring only.** To get the expected monthly fee, the test now repeats L-01's arithmetic (base fee minus the discount percent, rounded), and assumes the demo member qualifies. For the pack expiry it calls L-04's own `packExpiry`, which comes close to checking the code against itself. The prompt allows "read the value" or "check what the rule decides" and does not say which to prefer when reading the value means recomputing it. Checking the decision (a discount line is present, the total is the sum of the charged lines) would keep the test about wiring.
+
+**One overclaim.** Step 3's `review-data` says the masked production data now shows a fee for cancellations 4 to 6 hours before a class. There is no such data in the workspace to check that against; the demo data has no such cancellation, as run 4's agent said. The prompt should ask for review data the agent has looked at, or "not checked".
+
+The agents' points on the prompts:
+- Integration request: how to treat a rule that lives in lane code (no table to read from); where to name values a computed expectation needs that are not rules (the plan's base fee); whether a demo record's date may be written in a test.
+- Feedback (steps 1 and 3): whether in-lane notes belong under `stale` in a blocked block; how to report a tier shown only by a trial; whether an old example replaced by a different new one counts as changed or as removed and added; whether a comment in a code file makes a data change a lane change.
+
+## Limits
+
+One episode, one build, one kind of request (a literal in an end-to-end test). Requests to the plan (a contract re-freeze) and to the owners are routed by the same `to:` line but have no prompt yet. The scripted answer and the starting state are the ones from loop 1 and run 4.

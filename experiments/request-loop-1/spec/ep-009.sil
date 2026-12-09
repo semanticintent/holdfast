@@ -1,0 +1,44 @@
+CONSTRUCT  episode
+ID         ep-009
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   closed
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts costs $15
+
+reason:
+  Studio manager answered Corrected: "$15, and within 6 hours"
+
+affects:
+  R-12               → version 2, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03               → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/classes/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-12
+
+blocked:
+  reason:    an out-of-scope test encoding the old value
+  to:        integration
+  request:   tests/e2e/account.test.ts (owner: the integration pass, end-to-end tests) writes R-12 v1's $10 fee as literals. What these tests check still holds under v2: demo booking DEMO-BK-1 (6:00 pm DEMO Spin cancelled at 3:05 pm, seeded in src/app/main.ts) is still late with a 6-hour window. Only the amount is stale.
+               - test "front desk opens one demo member account and sees fee, fees charged, guest passes, freeze weeks remaining and training packs together": the literal /<td>late-cancellation<\/td><td>2026-12-03T15:05<\/td><td>\$10\.00<\/td>/ should become \$15\.00
+               - test "a late class cancellation appears in the monthly charge": totalCents 5310 + 1000 should become 5310 + 1500; the line ['late-cancellation', 1000, 'LC-DEMO-BK-1'] should become ['late-cancellation', 1500, 'LC-DEMO-BK-1']; /Charged \$63\.10 for 2026-12/ should become \$68\.10
+             A better fix is to read the fee from data/rules/R-12.json (lateTermsOn(DEFAULT_R12_FILE, '2026-12-03').feeCents, exported by src/lanes/classes/index.ts) and not write it as a literal. Then the next R-12 change stays in L-03.
+             What the trial showed: with data/rules/R-12.json set to feeCents 1500 and windowMinutes 360 (both rows kept at effectiveFrom 2026-01-01), the suite gave 76/84. The 6 failures in L-03 are its own R-12 tests, which this episode rewrites. The 2 failures outside L-03 are the e2e tests above, and both failed only on the $10 literals. The trial was undone, and the suite is back to 84/84.
+  unblock:   the integration pass changes those two e2e tests as above (preferably reading the fee from the rule table) and adds a done line. Then the feedback agent makes the R-12 row change and rewrites the L-03 tests.
+  questions: none
+  stale:     tests/e2e/account.test.ts ($10.00, 1000 and $63.10 literals for the late-cancellation fee); plan lane L-03 check "cancellation exactly 4 hours before start gets the result chosen for that boundary" (now 6 hours); src/lanes/classes/decisions.ts and README.md text on the 4-hour boundary and the $10/240 values, which are in scope and will change with the row change
+  done:      2026-12-09 integration pass: tests/e2e/account.test.ts, the two named tests now read the R-12 fee from data/rules/R-12.json (lateTermsOn(DEFAULT_R12_FILE, '2026-12-03').feeCents) instead of the $10.00/1000/$63.10 literals; other literals made to read their values: R-04 discount percent from data/rules/R-04.json (with the Flex Monthly base from data/membership/plan-fees.json) for $53.10/5310/"10% loyalty discount", R-07 passesPerMonth from config/guest-passes.json for "1 of 2", R-15 pack expiry from L-04's packExpiry for 2027-01-31; R-09 (locked) and other tests left as they were · suite 84/84 before and after · with the new version's values on a copy: 6 failing, all in L-03
+
+result:
+  tier:      predicted data · actual data (rows only; decisions.ts and README.md changed in comments/notes only, no code)
+  files:     app/data/rules/R-12.json (feeCents 1000 → 1500, windowMinutes 240 → 360); app/src/lanes/classes/classes.test.ts; app/src/lanes/classes/decisions.ts (boundary comment, 4 → 6 hours); app/src/lanes/classes/README.md (values and boundary note). Possible because the integration pass made tests/e2e/account.test.ts read the fee from data/rules/R-12.json (done line checked: the file reads lateTermsOn(DEFAULT_R12_FILE, '2026-12-03').feeCents)
+  tests:     7 changed, 0 added, 0 removed · suite 84/84 before, 84/84 after. Changed: "fee amount and window come from data/rules/R-12.json…" (expects 1500/360); "changing an R-12 row changes the fee with no code change" (made-up values 1500/360 were now the shipped ones: now 2000/480, cancellation at 11:00); "R-12 example: 6:00 pm Spin cancelled at 3:05 pm → $10 fee" rewritten as "R-12 v2: 6:00 pm Spin cancelled at 1:00 pm → $15 fee"; "R-12 example: … 1:00 pm → no fee" rewritten as "R-12 v2: 6:00 pm Spin cancelled at 11:30 am → no fee"; boundary test now "exactly 6 hours before start → no fee; 5:59 before → fee"; "Classes unavailable after a fee was recorded…" expects $15.00; "account section lists late-cancellation fees charged this month" expects $15.00 and its not-late case B2 moved from 1:00 pm (late under v2) to 11:30 am so it still checks that a non-late cancellation is not listed
+             fixture: data/rules/R-12.json (shipped rule table) is read by the other L-03 tests and by tests/e2e/account.test.ts (2 tests), all unchanged and passing
+  kept:      keep-green list is none; every test outside L-03 unchanged and passing
+  effective: episode 2026-12-09 is before go-live 2026-12-18, so the 2026-01-01 rows never charged anyone: replaced by the v2 values, date kept at 2026-01-01 (the plan gives R-12 no other date). Fees already recorded in data/classes/fees.json keep their stored amount (the store is empty); cancellations not yet recorded are judged under v2 when next synced, whatever their date
+  questions: none
+  stale:     plan L-03 check "cancellation exactly 4 hours before start gets the result chosen for that boundary" (now 6 hours)
+  review-data: yes. Demo booking DEMO-BK-1 (6:00 pm cancelled at 3:05 pm, 2026-12-03) now shows a $15.00 fee; in masked production data any cancellation 4 to 6 hours before start now shows a fee, and every late one shows $15.00
