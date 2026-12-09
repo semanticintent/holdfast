@@ -147,7 +147,7 @@ What has been tested, and what is still a claim. Updated with each version.
 
 Michael Shatny (2026). *Holdfast: Reaction-Driven Delivery — spec as a living contract.* Zenodo. [10.5281/zenodo.24972164](https://doi.org/10.5281/zenodo.24972164)
 
-This concept DOI always points to the latest version. Version 0.2.0 alone is [10.5281/zenodo.25011392](https://doi.org/10.5281/zenodo.25011392); version 0.1.0 is [10.5281/zenodo.24972165](https://doi.org/10.5281/zenodo.24972165). [`CITATION.cff`](CITATION.cff) has the details.
+This concept DOI always points to the latest version. Version 0.2.1 alone is [10.5281/zenodo.25016972](https://doi.org/10.5281/zenodo.25016972); version 0.2.0 is [10.5281/zenodo.25011392](https://doi.org/10.5281/zenodo.25011392); version 0.1.0 is [10.5281/zenodo.24972165](https://doi.org/10.5281/zenodo.24972165). [`CITATION.cff`](CITATION.cff) has the details.
 
 ## Next steps
 
