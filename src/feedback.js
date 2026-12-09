@@ -118,6 +118,23 @@ function keepGreenLines(kg, ruleId, version) {
   return out
 }
 
+/**
+ * Lines for a blocked: block when the answer itself shows a clash: the episode goes
+ * to the owners at once, with one question built from the clashing cases.
+ */
+function clashBlockLines(kg, ruleId, version) {
+  const me = `${ruleId}${version ? ` version ${version}` : ''}`
+  const rules = [ruleId, ...new Set(kg.clashes.map((c) => c.rule))]
+  const found = kg.clashes.map((c) => `"${c.case}": ${me} says ${c.says}; ${c.rule} says ${c.theirs}`).join('; ')
+  const ask = kg.clashes.map((c) => `for "${c.case}", is it ${c.says} (${me}) or ${c.theirs} (${c.rule})?`).join(' And ')
+  return [
+    `reason:    keep-green conflict, found by holdfast answer: ${found}`,
+    'to:        owners',
+    `rules:     ${rules.join(', ')}`,
+    `ask:       ${ask[0].toUpperCase()}${ask.slice(1)}`,
+  ]
+}
+
 // ─── editing .sil text in place ──────────────────────────────────────────────
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -307,10 +324,12 @@ export function applyAnswers(dir, input) {
     put(a.rule, t)
     const version = rep ? rule.version + 1 : null
     for (const c of kg.clashes) {
-      warnings.push(`${a.rule}${version ? ` version ${version}` : ''}: "${c.case}" → ${c.says}, but ${model.rules[c.rule].fields.status} ${c.rule} says ${c.theirs}. Ask the owners which holds before building (${ep}).`)
+      warnings.push(`${a.rule}${version ? ` version ${version}` : ''}: "${c.case}" → ${c.says}, but ${model.rules[c.rule].fields.status} ${c.rule} says ${c.theirs}.`)
     }
+    const blocked = kg.clashes.length ? clashBlockLines(kg, rule.id, version) : []
+    if (blocked.length) log.push(`${ep}: blocked to the owners (same case, different result); it goes in the next review's asks, and no feedback agent runs until they answer`)
     if (kg.rules.length) keep.push({ episode: ep, rule: a.rule, version, examples: list(rep?.examples), ...kg })
-    files[`${ep}.sil`] = episodeText({ id: ep, date, review: review.id, rule: rule.id, owner: f.owner, a, rep, affects, keep: keepGreenLines(kg, rule.id, version) })
+    files[`${ep}.sil`] = episodeText({ id: ep, date, review: review.id, rule: rule.id, owner: f.owner, a, rep, affects, keep: keepGreenLines(kg, rule.id, version), blocked })
     byId[ep] = `${ep}.sil`
   }
 
@@ -437,7 +456,7 @@ export function nextReviewToDir(dir, opts) {
   return res
 }
 
-function episodeText({ id, date, review, rule, owner, a, rep, affects, keep = [] }) {
+function episodeText({ id, date, review, rule, owner, a, rep, affects, keep = [], blocked = [] }) {
   const what = a.answer === 'No' ? 'rejected by the owner' : a.answer === 'Corrected' ? 'corrected by the owner' : `owner chose "${a.answer}"`
   const change = rep ? `${rule} ${rep.statement}` : `${rule} ${what}; new version to be written`
   const answered = ['No', 'Corrected'].includes(a.answer) ? `answered ${a.answer}` : `chose the option "${a.answer}"`
@@ -460,6 +479,9 @@ ${affects.map((l) => `  ${l}`).join('\n')}
 ${keep.length ? `
 keep-green:
 ${keep.map((l) => `  ${l}`).join('\n')}
+` : ''}${blocked.length ? `
+blocked:
+${blocked.map((l) => `  ${l}`).join('\n')}
 ` : ''}`
 }
 
