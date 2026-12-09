@@ -6,7 +6,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24972164.svg)](https://doi.org/10.5281/zenodo.24972164)
 
-**Docs and a review page to try:** [holdfast.semanticintent.dev](https://holdfast.semanticintent.dev)
+**Docs and a review page to try:** [holdfast.semanticintent.dev](https://holdfast.semanticintent.dev) · **New here?** [Concepts, and where they come from](CONCEPTS.md)
 
 > Status: early (December 2026). The spec format, its checks and the review-page generator run on one fictional example. Nothing has been used with real business users, and no speed or quality claim has been measured.
 
@@ -79,7 +79,7 @@ Most of Holdfast's parts are not new. This section says where each idea comes fr
 
 ### Prior art
 
-**Requirements uncertainty.** Watts Humphrey's *requirements uncertainty principle*, attributed to *A Discipline for Software Engineering* (1995): for a new system, the requirements are not fully known until users have worked with it. The Agile Manifesto's principles (2001) draw the practical conclusion: ["welcome changing requirements, even late in development"](https://agilemanifesto.org/principles.html). Holdfast's first premise, that business people react better than they specify, is this idea. *Adds:* a working system with every guess labelled, shown early enough that the reaction shapes the design rather than following it.
+**Requirements uncertainty.** Watts Humphrey's *requirements uncertainty principle*, attributed to *A Discipline for Software Engineering* (1995): for a new system, the requirements are not fully known until users have worked with it. The Agile Manifesto's principles (2001) draw the practical conclusion: ["welcome changing requirements, even late in development"](https://agilemanifesto.org/principles.html). Holdfast's first premise, that rules are easier to recognise than to recall, is this idea. *Adds:* a working system with every guess labelled, shown early enough that the reaction shapes the design rather than following it.
 
 **Last responsible moment.** Mary and Tom Poppendieck, *Lean Software Development: An Agile Toolkit* (2003), under the principle "decide as late as possible": commit at the point where waiting longer would close off an important option. Critics such as Rebecca Wirfs-Brock note the moment is hard to spot. *Adds:* a way to spot it per rule. Each rule records how likely it is to change and where it lives, and a check (check 3) refuses an unsettled rule in a contract.
 
@@ -172,7 +172,7 @@ This concept DOI always points to the latest version. Version 0.2.0 alone is [10
 
 ## Roadmap
 
-Where things stand (December 2026): all five stages exist and are tested, on one small fictional example. The feedback loop runs end to end for data, lane and contract changes, and each route for a blocked episode (integration, plan, owners) has been run once with agents. Version 0.2.0 (2026-12-09) releases it. No real codebase, owner or answer has been through it.
+Where things stand (December 2026): all five stages exist and are tested, on one small fictional example. The feedback loop runs end to end for data, lane and contract changes, and each route for a blocked episode (integration, plan, owners) has been run once with agents. Version 0.2.0 (2026-12-09) releases it; 0.2.1 adds a guide to the concepts for newcomers. No real codebase, owner or answer has been through it.
 
 **1. Close the loop.** Small, and the loop is not whole without it.
 - **Owners route.** Built and run once, in [owners route 1](experiments/owners-route-1/): an episode blocked `to: owners` goes into the next review's `asks:` as a question only the owner can answer, the page asks about each rule in the conflict, and the owner's answers either supersede the episode or send it back to a feedback agent.
@@ -187,4 +187,6 @@ Where things stand (December 2026): all five stages exist and are tested, on one
 - **A real person answering a review build,** instead of scripted answers.
 - **Step 17,** parallel lanes against a serial build on a spec large enough to matter, best on the real case's spec.
 
-**4. Tooling, when a real case needs it.** Review data refreshed after a rebuild (route `review-data` gaps to the integration pass), answers sent somewhere other than a downloaded file, more than one screen, wildcards in owned paths, a docs site.
+**4. Tooling, when a real case needs it.** Review data refreshed after a rebuild (route `review-data` gaps to the integration pass), answers sent somewhere other than a downloaded file, more than one screen, wildcards in owned paths.
+
+**5. See where people are needed.** Not built. A `holdfast wall` command that turns rule statuses, the before-go-live list and `holdfast requests` into a feed for a [WALL](https://github.com/semanticintent/wall-pattern) view: one brick per rule or episode, lit where a person must act. Later, the same feed beside other projects' walls on one page.

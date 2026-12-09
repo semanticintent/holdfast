@@ -1,0 +1,183 @@
+{
+  "id": "holdfast-concepts",
+  "title": "Holdfast: how the pieces fit",
+  "description": "How a requirement becomes a rule, a build, a question for the business and a change. Where each piece comes from is in CONCEPTS.md. Rendered on the docs site with Orbweaver.",
+  "groups": [
+    {
+      "id": "files",
+      "label": "The living contract (.sil files)"
+    },
+    {
+      "id": "build",
+      "label": "Building"
+    },
+    {
+      "id": "business",
+      "label": "The business"
+    },
+    {
+      "id": "loop",
+      "label": "The loop"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "requirements",
+      "label": "Requirements, as they are",
+      "description": "Whatever exists: notes, a document, specs extracted from a legacy system."
+    },
+    {
+      "id": "intake",
+      "label": "Intake agent",
+      "group": "files",
+      "description": "Turns requirements into rule files, marking which are decided and which are guesses."
+    },
+    {
+      "id": "rules",
+      "label": "Rules",
+      "group": "files",
+      "description": "Statement, examples, status, owner, how likely to change, where it lives."
+    },
+    {
+      "id": "checks",
+      "label": "12 program checks",
+      "group": "files",
+      "description": "Run before a person looks. Check 3: no unsettled rule in a contract."
+    },
+    {
+      "id": "planner",
+      "label": "Build Planner agent",
+      "group": "build",
+      "description": "Cuts the work into frozen contracts and lanes."
+    },
+    {
+      "id": "contracts",
+      "label": "Frozen contracts",
+      "group": "build",
+      "description": "Shared interfaces. Only settled rules may live here."
+    },
+    {
+      "id": "lanes",
+      "label": "Lanes, one agent each",
+      "group": "build",
+      "description": "Built side by side, each inside the paths it owns."
+    },
+    {
+      "id": "review",
+      "label": "Review build",
+      "group": "business",
+      "description": "Real data, not live. Asks about real records: Yes, No, Don't understand."
+    },
+    {
+      "id": "owner",
+      "label": "Rule owner answers",
+      "group": "business",
+      "description": "Only the owner's answer confirms. Silence is not approval."
+    },
+    {
+      "id": "answer",
+      "label": "holdfast answer",
+      "group": "loop",
+      "description": "Moves statuses, writes new versions, opens episodes, flags clashes with confirmed rules."
+    },
+    {
+      "id": "episode",
+      "label": "Episode",
+      "group": "loop",
+      "description": "One change in flight: what it affects, which confirmed rules stay green."
+    },
+    {
+      "id": "feedback",
+      "label": "Feedback agent",
+      "group": "loop",
+      "description": "Changes only what the episode touches, then closes it."
+    },
+    {
+      "id": "routes",
+      "label": "Blocked: integration, plan or owners",
+      "group": "loop",
+      "description": "A change the agent may not make goes to whoever must act."
+    }
+  ],
+  "edges": [
+    {
+      "from": "requirements",
+      "to": "intake",
+      "type": "flow"
+    },
+    {
+      "from": "intake",
+      "to": "rules",
+      "type": "flow",
+      "label": "writes"
+    },
+    {
+      "from": "rules",
+      "to": "checks",
+      "type": "flow"
+    },
+    {
+      "from": "checks",
+      "to": "planner",
+      "type": "flow",
+      "label": "pass"
+    },
+    {
+      "from": "planner",
+      "to": "contracts",
+      "type": "flow"
+    },
+    {
+      "from": "planner",
+      "to": "lanes",
+      "type": "flow"
+    },
+    {
+      "from": "contracts",
+      "to": "lanes",
+      "type": "flow",
+      "label": "used by"
+    },
+    {
+      "from": "lanes",
+      "to": "review",
+      "type": "flow",
+      "label": "build"
+    },
+    {
+      "from": "review",
+      "to": "owner",
+      "type": "flow",
+      "label": "asks"
+    },
+    {
+      "from": "owner",
+      "to": "answer",
+      "type": "flow",
+      "label": "answers file"
+    },
+    {
+      "from": "answer",
+      "to": "episode",
+      "type": "flow",
+      "label": "opens"
+    },
+    {
+      "from": "episode",
+      "to": "feedback",
+      "type": "flow"
+    },
+    {
+      "from": "feedback",
+      "to": "lanes",
+      "type": "flow",
+      "label": "rebuilds"
+    },
+    {
+      "from": "feedback",
+      "to": "routes",
+      "type": "flow",
+      "label": "if blocked"
+    }
+  ]
+}

@@ -21,7 +21,7 @@ authors:
     given-names: "Michael"
     orcid: "https://orcid.org/0009-0006-2011-3258"
     affiliation: "Semantic Intent"
-version: 0.2.0
+version: 0.2.1
 date-released: 2026-12-09
 license: MIT
 doi: "10.5281/zenodo.24972164"
