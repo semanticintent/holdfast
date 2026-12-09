@@ -1,6 +1,6 @@
 # Feedback
 **Holdfast agent prompt**
-**Version 0.10**
+**Version 0.11**
 
 Runs for one open episode, after `holdfast answer` has opened it and the rule's new version has been written. It changes only what the episode touches, keeps the tests of everything the business has already confirmed, and closes the episode, so that `holdfast next-review` lists the change in the next review build.
 
@@ -14,7 +14,7 @@ holdfast next-review → the next review shows the change
 
 ```
 AGENT: Feedback
-VERSION: 0.10
+VERSION: 0.11
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -59,6 +59,18 @@ BEFORE YOU START
    keep-green list may say none: then the holding lane
    holds no other settled rule. Every test outside your
    scope must still pass unchanged either way.
+   The episode may have a keep-green block, written when
+   the answer was applied: each settled rule's examples
+   then, and a "same case, different result" line where
+   one of your rule's new examples gives a settled
+   rule's case another result. Read each such line
+   against the rule files as they are now. If both rules
+   still say what it says, the conflict is already
+   found: do not change the build or try it. Block the
+   episode to the owners as in TESTS rule 4, and stop.
+   The block finds only case text written the same way,
+   so a block with no such line does not mean there is
+   no conflict.
    If the tier is contract, read the holding contract and
    go to CONTRACT TIER below; the rest of this list is
    for changes you will make.

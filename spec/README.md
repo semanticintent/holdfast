@@ -89,6 +89,8 @@ assumed ──shown in a review build──► shown ──owner answers Yes─�
 
 `holdfast answer <dir> --answers <file.json>` applies a review's answers as the lifecycle says. It shows what would change, and `--write` writes it, only if every check passes on the result; one bad answer stops the whole set.
 
+When an answer writes a new version and the change must keep other settled rules green, `holdfast answer` prints their examples beside the new ones and writes them into the episode's `keep-green:` block. A new example whose case is word for word one of theirs, ignoring spacing and capitals, but with a different result, gets a "same case, different result" line in that block and a warning: ask the owners which holds before building. Only exact case text is compared, so no warning does not prove there is no clash.
+
 ```json
 {
   "review": "v7",

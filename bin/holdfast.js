@@ -113,6 +113,13 @@ if (cmd === 'check') {
   const res = (write ? applyAnswersToDir : applyAnswers)(dir, input)
   for (const e of res.errors) console.log(`error  ${e}`)
   for (const l of res.log) console.log(l)
+  for (const k of res.keep ?? []) {
+    console.log(`\n${k.episode}: ${k.rule}${k.version ? ` version ${k.version}` : ''} beside the settled rules it must keep green`)
+    if (k.examples.length) { console.log(`  ${k.rule}${k.version ? ` v${k.version}` : ''} (new):`); for (const e of k.examples) console.log(`    ${e}`) }
+    else console.log(`  ${k.rule}: no new examples yet`)
+    for (const r of k.rules) { console.log(`  ${r.id} v${r.version} (${r.status}):`); for (const e of r.examples) console.log(`    ${e}`) }
+  }
+  if (res.warnings?.length) { console.log(''); for (const w of res.warnings) console.log(`warning  ${w}`) }
   if (res.failures.length) {
     console.log(`\nNot applied: ${res.failures.length} check(s) would fail on the result:`)
     for (const f of res.failures) console.log(`  check ${f.check}  ${f.id}: ${f.message}`)

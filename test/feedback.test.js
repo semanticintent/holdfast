@@ -107,6 +107,69 @@ test('answer: Corrected with a replacement writes a confirmed new version and op
   assert.deepEqual(check(load(dir)).failures, [])
 })
 
+// ─── keep-green examples at answer time ──────────────────────────────────────
+
+/** The example with a confirmed R-13 placed beside R-12 in L-02, as in settled-rule run 1. */
+function settledCopy(t) {
+  const dir = copy(t)
+  writeFileSync(join(dir, 'R-13.rule.sil'), `CONSTRUCT  rule
+ID         R-13
+VERSION    1
+─────────────────────────────────────────
+statement:         Cancelling a class after it has started counts as a no-show and costs $20
+spec:              membership.billing
+status:            confirmed
+owner:             studio manager
+likely-to-change:  low
+lives:             rule-table
+source:            Class booking terms signed off 2026-11-20
+
+examples:
+  - 6:00 pm Spin cancelled at 6:10 pm → $20 no-show fee
+  - 6:00 pm Spin cancelled at 6:00 pm → $20 no-show fee
+
+answers:
+  - v7 · studio manager · Upstream · "class booking terms signed off 2026-11-20"
+`)
+  const lane = join(dir, 'L-02.lane.sil')
+  writeFileSync(lane, readFileSync(lane, 'utf8').replace('rules:\n  - R-12\n', 'rules:\n  - R-12\n  - R-13\n'))
+  assert.deepEqual(check(load(dir)).failures, [], 'the fixture passes every check')
+  return dir
+}
+const correct12 = (examples) => ({
+  review: 'v7',
+  answers: [{ rule: 'R-12', role: 'studio manager', answer: 'Corrected', comment: '$15, and after the start too', replacement: { statement: 'Cancelling a class less than 6 hours before it starts, or after it has started, costs $15', examples } }],
+})
+
+test('answer: a new version that gives a settled rule\'s case a different result is flagged, with both rules\' examples', (t) => {
+  const dir = settledCopy(t)
+  const res = applyAnswersToDir(dir, correct12(['6:00 pm Spin cancelled at 1:00 pm → $15 fee', '6:00 pm  Spin cancelled at 6:10 PM → $15 fee']))
+  assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  assert.equal(res.warnings.length, 1, 'only the case R-13 also decides; spacing and case are ignored')
+  assert.match(res.warnings[0], /^R-12 version 2: "6:00 pm  Spin cancelled at 6:10 PM" → \$15 fee, but confirmed R-13 says \$20 no-show fee\. Ask the owners which holds before building \(ep-009\)\.$/)
+  assert.deepEqual(res.keep.map((k) => [k.episode, k.rules.map((r) => r.id), k.clashes.length]), [['ep-009', ['R-13'], 1]])
+  const ep = read(dir, 'ep-009.sil')
+  assert.match(ep, /^keep-green:\n  R-13 version 1, confirmed: Cancelling a class after it has started counts as a no-show and costs \$20\n    - 6:00 pm Spin cancelled at 6:10 pm → \$20 no-show fee\n    - 6:00 pm Spin cancelled at 6:00 pm → \$20 no-show fee\n  same case, different result: /m)
+  assert.deepEqual(check(load(dir)).failures, [], 'the episode with its keep-green block passes every check')
+})
+
+test('answer: a new version that agrees with the settled rules still shows their examples, with no warning', (t) => {
+  const dir = settledCopy(t)
+  const res = applyAnswersToDir(dir, correct12(['6:00 pm Spin cancelled at 1:00 pm → $15 fee', '6:00 pm Spin cancelled at 6:10 pm → $20 no-show fee']))
+  assert.equal(res.ok, true)
+  assert.deepEqual(res.warnings, [])
+  assert.match(read(dir, 'ep-009.sil'), /^keep-green:\n  R-13 version 1/m)
+  assert.doesNotMatch(read(dir, 'ep-009.sil'), /same case/)
+})
+
+test('answer: with no settled rule to keep green, the episode has no keep-green block', (t) => {
+  const dir = copy(t)
+  const res = applyAnswersToDir(dir, correct12(['6:00 pm Spin cancelled at 6:10 pm → $15 fee']))
+  assert.equal(res.ok, true)
+  assert.deepEqual([res.warnings, res.keep], [[], []])
+  assert.doesNotMatch(read(dir, 'ep-009.sil'), /keep-green:/)
+})
+
 test('answer: No with a replacement writes an assumed new version, which check 7 accepts through revised-in', (t) => {
   const dir = copy(t)
   const res = applyAnswersToDir(dir, {

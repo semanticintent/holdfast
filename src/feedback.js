@@ -77,6 +77,47 @@ export function impactLines(im, lead) {
   return out
 }
 
+// ─── keep-green examples at answer time ──────────────────────────────────────
+
+/** "6:00 pm Spin cancelled at 6:10 pm → $15 fee" → { case, result }, both normalised for comparing. */
+const splitExample = (e) => {
+  const i = e.indexOf('→')
+  const norm = (s) => s.trim().replace(/\s+/g, ' ').toLowerCase()
+  return i < 0 ? null : { case: norm(e.slice(0, i)), result: norm(e.slice(i + 1)), text: e.slice(0, i).trim(), says: e.slice(i + 1).trim() }
+}
+
+/**
+ * The settled rules a change must keep green, with their examples, and every new
+ * example whose case is word for word one of theirs but whose result differs.
+ * Only exact case text is compared: a clash written differently is not found.
+ */
+export function keepGreen(model, im, newExamples = []) {
+  const rules = im.protect.map((id) => {
+    const r = model.rules[id]
+    return { id, version: r.version, status: r.fields.status, statement: r.fields.statement, examples: list(r.fields.examples) }
+  })
+  const clashes = []
+  for (const mine of list(newExamples).map(splitExample).filter(Boolean)) {
+    for (const r of rules) {
+      for (const theirs of r.examples.map(splitExample).filter(Boolean)) {
+        if (theirs.case === mine.case && theirs.result !== mine.result) clashes.push({ case: mine.text, says: mine.says, rule: r.id, theirs: theirs.says })
+      }
+    }
+  }
+  return { rules, clashes }
+}
+
+/** Lines for an episode's keep-green: block. */
+function keepGreenLines(kg, ruleId, version) {
+  const out = []
+  for (const r of kg.rules) {
+    out.push(`${r.id} version ${r.version}, ${r.status}: ${r.statement}`)
+    for (const e of r.examples) out.push(`  - ${e}`)
+  }
+  for (const c of kg.clashes) out.push(`same case, different result: "${c.case}": ${ruleId}${version ? ` version ${version}` : ''} says ${c.says}; ${c.rule} says ${c.theirs}`)
+  return out
+}
+
 // ─── editing .sil text in place ──────────────────────────────────────────────
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -168,8 +209,10 @@ export function applyAnswers(dir, input) {
   const errors = []
   const log = []
   const todo = []
+  const warnings = []
+  const keep = []
   const review = model.reviews.find((r) => r.id === input.review)
-  if (!review) return { ok: false, errors: [`review ${input.review} not found`], failures: [], files: {}, log, todo }
+  if (!review) return { ok: false, errors: [`review ${input.review} not found`], failures: [], files: {}, log, todo, warnings, keep }
   const date = input.date ?? String(review.fields.date ?? '')
   const shown = ids(review.fields.shown)
   const byId = filesById(dir)
@@ -238,6 +281,7 @@ export function applyAnswers(dir, input) {
     epCounter = bump(epCounter)
     const im = impact(model, a.rule)
     const rep = a.replacement
+    const kg = keepGreen(model, im, rep?.examples)
     let affects
     if (rep) {
       if (!rep.statement || !list(rep.examples).length) { errors.push(`${where}: a replacement needs a statement and at least one example`); continue }
@@ -261,11 +305,16 @@ export function applyAnswers(dir, input) {
       todo.push(`${a.rule}: write version ${rule.version + 1} (statement and examples) from the owner's answer, then apply it as a replacement`)
     }
     put(a.rule, t)
-    files[`${ep}.sil`] = episodeText({ id: ep, date, review: review.id, rule: rule.id, owner: f.owner, a, rep, affects })
+    const version = rep ? rule.version + 1 : null
+    for (const c of kg.clashes) {
+      warnings.push(`${a.rule}${version ? ` version ${version}` : ''}: "${c.case}" → ${c.says}, but ${model.rules[c.rule].fields.status} ${c.rule} says ${c.theirs}. Ask the owners which holds before building (${ep}).`)
+    }
+    if (kg.rules.length) keep.push({ episode: ep, rule: a.rule, version, examples: list(rep?.examples), ...kg })
+    files[`${ep}.sil`] = episodeText({ id: ep, date, review: review.id, rule: rule.id, owner: f.owner, a, rep, affects, keep: keepGreenLines(kg, rule.id, version) })
     byId[ep] = `${ep}.sil`
   }
 
-  if (errors.length) return { ok: false, errors, failures: [], files, log, todo }
+  if (errors.length) return { ok: false, errors, failures: [], files, log, todo, warnings, keep }
 
   // Owner questions this review asked: the owner's answers settle or supersede the episode.
   const asked = ids(review.fields.asks)
@@ -291,7 +340,7 @@ export function applyAnswers(dir, input) {
   }
 
   const failures = checkWith(dir, files)
-  return { ok: failures.length === 0, errors, failures, files, log, todo }
+  return { ok: failures.length === 0, errors, failures, files, log, todo, warnings, keep }
 }
 
 /** Run every check on the folder as it would be with `files` written, without writing them. */
@@ -388,7 +437,7 @@ export function nextReviewToDir(dir, opts) {
   return res
 }
 
-function episodeText({ id, date, review, rule, owner, a, rep, affects }) {
+function episodeText({ id, date, review, rule, owner, a, rep, affects, keep = [] }) {
   const what = a.answer === 'No' ? 'rejected by the owner' : a.answer === 'Corrected' ? 'corrected by the owner' : `owner chose "${a.answer}"`
   const change = rep ? `${rule} ${rep.statement}` : `${rule} ${what}; new version to be written`
   const answered = ['No', 'Corrected'].includes(a.answer) ? `answered ${a.answer}` : `chose the option "${a.answer}"`
@@ -408,7 +457,10 @@ reason:
 
 affects:
 ${affects.map((l) => `  ${l}`).join('\n')}
-`
+${keep.length ? `
+keep-green:
+${keep.map((l) => `  ${l}`).join('\n')}
+` : ''}`
 }
 
 /** Apply and write, only if every check passes on the result. */
