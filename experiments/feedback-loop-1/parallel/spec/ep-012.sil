@@ -1,0 +1,32 @@
+CONSTRUCT  episode
+ID         ep-012
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   closed
+
+change:
+  R-07 Flex Monthly includes 2 guest passes a month, Friday to Sunday
+
+reason:
+  Membership manager answered Corrected: "Fridays too, it is our busiest guest night"
+
+affects:
+  R-07               → version 3, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-02               → holds it (lane, owns src/lanes/guests/, config/guest-passes.json, data/guests/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-07
+
+result:
+  tier:      predicted data · actual data (config value only; no lane code changed)
+  files:     app/config/guest-passes.json (allowedDays Saturday, Sunday → Friday, Saturday, Sunday); app/src/lanes/guests/guests.test.ts; app/src/lanes/guests/README.md
+  tests:     5 changed, 1 added, 0 removed · suite 140/140 before, 141/141 after
+             changed: "R-07 v3: Saturday guest visit -> pass used, 1 left" (renamed), "R-07 v3: Tuesday guest visit -> refused, day pass offered" (renamed), "check: shipped config holds R-07 v3 values (2 a month, Flex Monthly, Friday to Sunday)", "check: shipped config file drives the logic (Flex Monthly member, Friday and Saturday allowed, Tuesday refused)", "check: Thursday 23:59 is refused, Friday 00:00 is allowed" (was Friday 23:59 refused / Saturday 00:00 allowed: Friday 23:59 is now allowed, so the start-of-window boundary moved to Thursday/Friday)
+             added: "R-07 v3: Friday guest visit -> pass used, 1 left"
+             the test file's shared temp-config fixture (BASE.allowedDays) now mirrors v3 (Friday, Saturday, Sunday); 15 other L-02 tests read it with unchanged bodies and assertions
+  kept:      keep-green list is none; every test outside L-02 unchanged and passing
+  effective: config without dates: the value changed, the old value (Saturday, Sunday) is not kept. Applies to every visit recorded from now on, including the next review build. Visits already recorded are stored records and are not changed; the allowance count for the current month already includes them.
+  questions: none
+  stale:     L-02 lane purpose says "weekend-only check" (now Friday to Sunday); L-02 check "third weekend guest visit in a month is refused" and "midnight on Friday/Sunday" (the window now opens at Friday 00:00, so the boundary is Thursday/Friday and Sunday/Monday); plan question "price and charging of the day pass offered for a refused weekday guest" (Friday is a weekday that is now allowed)

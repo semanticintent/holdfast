@@ -1,0 +1,610 @@
+diff -ru app-base/config/guest-passes.json app/config/guest-passes.json
+--- app-base/config/guest-passes.json	2026-12-09 04:33:02
++++ app/config/guest-passes.json	2026-12-09 04:38:51
+@@ -2,7 +2,7 @@
+   "rule": "R-07",
+   "passesPerMonth": 2,
+   "eligiblePlans": ["Flex Monthly"],
+-  "allowedDays": ["Saturday", "Sunday"],
++  "allowedDays": ["Friday", "Saturday", "Sunday"],
+   "frozenMemberKeepsPasses": true,
+   "dayPassPriceCents": null
+ }
+diff -ru app-base/data/rules/R-12.json app/data/rules/R-12.json
+--- app-base/data/rules/R-12.json	2026-12-09 04:33:02
++++ app/data/rules/R-12.json	2026-12-09 04:33:53
+@@ -1,4 +1,4 @@
+ [
+-  { "ruleKey": "R-12", "valueName": "feeCents", "value": 1000, "effectiveFrom": "2026-12-18" },
+-  { "ruleKey": "R-12", "valueName": "windowMinutes", "value": 240, "effectiveFrom": "2026-12-18" }
++  { "ruleKey": "R-12", "valueName": "feeCents", "value": 1500, "effectiveFrom": "2026-12-18" },
++  { "ruleKey": "R-12", "valueName": "windowMinutes", "value": 360, "effectiveFrom": "2026-12-18" }
+ ]
+diff -ru app-base/src/lanes/classes/README.md app/src/lanes/classes/README.md
+--- app-base/src/lanes/classes/README.md	2026-12-09 04:33:02
++++ app/src/lanes/classes/README.md	2026-12-09 04:33:53
+@@ -22,7 +22,7 @@
+ 
+ ## Choices (all in `decisions.ts`)
+ 
+-- Exactly 4 hours before start is not late, so there is no fee (`FEE_AT_EXACT_BOUNDARY = false`).
++- Exactly 6 hours before start (the R-12 v2 window) is not late, so there is no fee (`FEE_AT_EXACT_BOUNDARY = false`).
+ - A cancellation at or after the start time counts as late.
+ - Cancellation with no matching booking: no fee, and the section lists it as missing data.
+ - Classes down: the provider throws, and the section shows a missing notice plus any fees already recorded.
+diff -ru app-base/src/lanes/classes/decisions.ts app/src/lanes/classes/decisions.ts
+--- app-base/src/lanes/classes/decisions.ts	2026-12-09 04:33:02
++++ app/src/lanes/classes/decisions.ts	2026-12-09 04:33:53
+@@ -2,13 +2,13 @@
+ import { fileURLToPath } from 'node:url';
+ 
+ /**
+- * R-12 says "less than 4 hours before it starts". A cancellation exactly at the window boundary
+- * (exactly 4 hours before start) is NOT late, so no fee. Set to true to charge at the boundary.
++ * R-12 v2 says "less than 6 hours before it starts". A cancellation exactly at the window boundary
++ * (exactly 6 hours before start) is NOT late, so no fee. Set to true to charge at the boundary.
+  */
+ export const FEE_AT_EXACT_BOUNDARY = false;
+ 
+ /**
+- * A cancellation made at or after the class start time counts as late (it is "less than 4 hours before").
++ * A cancellation made at or after the class start time counts as late (it is "less than 6 hours before").
+  */
+ export const FEE_WHEN_CANCELLED_AFTER_START = true;
+ 
+diff -ru app-base/src/lanes/classes/late-cancellation.test.ts app/src/lanes/classes/late-cancellation.test.ts
+--- app-base/src/lanes/classes/late-cancellation.test.ts	2026-12-09 04:33:02
++++ app/src/lanes/classes/late-cancellation.test.ts	2026-12-09 04:34:14
+@@ -12,28 +12,28 @@
+   return t;
+ };
+ 
+-test('R-12 example: 6:00 pm Spin cancelled at 3:05 pm -> $10 fee', () => {
+-  assert.equal(lateCancellationFeeCents(at('18:00'), at('15:05'), terms()), 1000);
++test('R-12 v2: 6:00 pm Spin cancelled at 1:00 pm -> $15 fee', () => {
++  assert.equal(lateCancellationFeeCents(at('18:00'), at('13:00'), terms()), 1500);
+ });
+ 
+-test('R-12 example: 6:00 pm Spin cancelled at 1:00 pm -> no fee', () => {
+-  assert.equal(lateCancellationFeeCents(at('18:00'), at('13:00'), terms()), 0);
++test('R-12 v2: 6:00 pm Spin cancelled at 11:30 am -> no fee', () => {
++  assert.equal(lateCancellationFeeCents(at('18:00'), at('11:30'), terms()), 0);
+ });
+ 
+-test('boundary: cancelled exactly 4 hours before start gets the one chosen result (FEE_AT_EXACT_BOUNDARY = no fee)', () => {
++test('boundary: cancelled exactly 6 hours before start gets the one chosen result (FEE_AT_EXACT_BOUNDARY = no fee)', () => {
+   assert.equal(FEE_AT_EXACT_BOUNDARY, false);
+-  assert.equal(isLateCancellation(at('18:00'), at('14:00'), 240), FEE_AT_EXACT_BOUNDARY);
+-  assert.equal(lateCancellationFeeCents(at('18:00'), at('14:00'), terms()), 0);
++  assert.equal(isLateCancellation(at('18:00'), at('12:00'), 360), FEE_AT_EXACT_BOUNDARY);
++  assert.equal(lateCancellationFeeCents(at('18:00'), at('12:00'), terms()), 0);
+ });
+ 
+ test('boundary: one second inside the window is late; one second outside is not', () => {
+-  assert.equal(isLateCancellation(at('18:00'), `${DAY}T14:00:01-05:00`, 240), true);
+-  assert.equal(isLateCancellation(at('18:00'), `${DAY}T13:59:59-05:00`, 240), false);
++  assert.equal(isLateCancellation(at('18:00'), `${DAY}T12:00:01-05:00`, 360), true);
++  assert.equal(isLateCancellation(at('18:00'), `${DAY}T11:59:59-05:00`, 360), false);
+ });
+ 
+ test('boundary uses real elapsed time across offsets', () => {
+-  // 18:00 -05:00 is 23:00Z; 19:00Z is exactly 4 hours before
+-  assert.equal(isLateCancellation(at('18:00'), `${DAY}T19:00:00Z`, 240), FEE_AT_EXACT_BOUNDARY);
++  // 18:00 -05:00 is 23:00Z; 17:00Z is exactly 6 hours before
++  assert.equal(isLateCancellation(at('18:00'), `${DAY}T17:00:00Z`, 360), FEE_AT_EXACT_BOUNDARY);
+ });
+ 
+ test('cancelling at or after the start counts as late', () => {
+diff -ru app-base/src/lanes/classes/late-cancellation.ts app/src/lanes/classes/late-cancellation.ts
+--- app-base/src/lanes/classes/late-cancellation.ts	2026-12-09 04:33:02
++++ app/src/lanes/classes/late-cancellation.ts	2026-12-09 04:33:53
+@@ -1,4 +1,4 @@
+-// R-12: cancelling a class less than the window (4 hours) before it starts costs the fee ($10).
++// R-12 v2: cancelling a class less than the window (6 hours) before it starts costs the fee ($15). Values come from the rows file.
+ import { FEE_AT_EXACT_BOUNDARY, FEE_WHEN_CANCELLED_AFTER_START } from './decisions.ts';
+ import { isZonedDateTime } from './classes-source.ts';
+ 
+diff -ru app-base/src/lanes/classes/provider.test.ts app/src/lanes/classes/provider.test.ts
+--- app-base/src/lanes/classes/provider.test.ts	2026-12-09 04:33:02
++++ app/src/lanes/classes/provider.test.ts	2026-12-09 04:34:14
+@@ -17,22 +17,22 @@
+       booking('TEST-B-JAN', at('09:00', '2027-01-04')),
+     ],
+     [
+-      cancellation('TEST-C-LATE', 'TEST-B-LATE', at('15:05')),
+-      cancellation('TEST-C-EARLY', 'TEST-B-EARLY', at('13:00', '2026-12-22')),
++      cancellation('TEST-C-LATE', 'TEST-B-LATE', at('13:00')),
++      cancellation('TEST-C-EARLY', 'TEST-B-EARLY', at('11:30', '2026-12-22')),
+       cancellation('TEST-C-M2', 'TEST-B-M2', at('17:00'), M2),
+       cancellation('TEST-C-JAN', 'TEST-B-JAN', at('08:00', '2027-01-04')),
+     ],
+   );
+ }
+ 
+-test('provider returns C-05 items that pass the C-05 contract checks (R-12 examples: late $10, early none)', async () => {
++test('provider returns C-05 items that pass the C-05 contract checks (R-12 v2 examples: late $15, early none)', async () => {
+   const ws = spinWorkspace();
+   const items = await ws.make().provider.chargesFor(M1, MONTH);
+   assertProviderItems(items, M1, MONTH);
+   assert.equal(items.length, 1);
+   assert.deepEqual(items[0], {
+-    memberId: M1, billingMonth: MONTH, kind: 'late-cancellation-fee', amountCents: 1000,
+-    reference: 'TEST-C-LATE', chargedAt: at('15:05'),
++    memberId: M1, billingMonth: MONTH, kind: 'late-cancellation-fee', amountCents: 1500,
++    reference: 'TEST-C-LATE', chargedAt: at('13:00'),
+   });
+ });
+ 
+@@ -77,10 +77,10 @@
+   await ws.make().provider.chargesFor(M1, MONTH);
+   writeFileSync(ws.rulesPath, JSON.stringify([
+     { ruleKey: 'R-12', valueName: 'feeCents', value: 2500, effectiveFrom: '2026-12-18' },
+-    { ruleKey: 'R-12', valueName: 'windowMinutes', value: 240, effectiveFrom: '2026-12-18' },
++    { ruleKey: 'R-12', valueName: 'windowMinutes', value: 360, effectiveFrom: '2026-12-18' },
+   ]));
+   const items = await ws.make().provider.chargesFor(M1, MONTH);
+-  assert.deepEqual(items.map((i) => i.amountCents), [1000]);
++  assert.deepEqual(items.map((i) => i.amountCents), [1500]);
+ });
+ 
+ test('cancellations before R-12 goes live (2026-12-18) are not charged', async () => {
+diff -ru app-base/src/lanes/classes/rules.test.ts app/src/lanes/classes/rules.test.ts
+--- app-base/src/lanes/classes/rules.test.ts	2026-12-09 04:33:02
++++ app/src/lanes/classes/rules.test.ts	2026-12-09 04:34:14
+@@ -15,8 +15,8 @@
+   assert.deepEqual(r12.map((r) => r.valueName).sort(), ['feeCents', 'windowMinutes']);
+ });
+ 
+-test('fee amount and window are read from the rows file: $10 and 4 hours', () => {
+-  assert.deepEqual(r12TermsOn(DEFAULT_R12_ROWS_PATH, '2026-12-21'), { feeCents: 1000, windowMinutes: 240 });
++test('R-12 v2: fee amount and window are read from the rows file: $15 and 6 hours', () => {
++  assert.deepEqual(r12TermsOn(DEFAULT_R12_ROWS_PATH, '2026-12-21'), { feeCents: 1500, windowMinutes: 360 });
+ });
+ 
+ test('before the rows take effect (go-live 2026-12-18) no R-12 terms are in force', () => {
+@@ -26,13 +26,13 @@
+ test('changing the rows file changes amount and window with no code change', async () => {
+   const ws = workspace(
+     [booking('TEST-B-1', at('18:00')), booking('TEST-B-2', at('20:00'))],
+-    [cancellation('TEST-C-1', 'TEST-B-1', at('15:05')), cancellation('TEST-C-2', 'TEST-B-2', at('15:00'))],
++    [cancellation('TEST-C-1', 'TEST-B-1', at('15:05')), cancellation('TEST-C-2', 'TEST-B-2', at('13:00'))],
+   );
+   writeFileSync(ws.rulesPath, JSON.stringify([
+-    { ruleKey: 'R-12', valueName: 'feeCents', value: 1500, effectiveFrom: '2026-12-18' },
+-    { ruleKey: 'R-12', valueName: 'windowMinutes', value: 360, effectiveFrom: '2026-12-18' },
++    { ruleKey: 'R-12', valueName: 'feeCents', value: 2000, effectiveFrom: '2026-12-18' },
++    { ruleKey: 'R-12', valueName: 'windowMinutes', value: 480, effectiveFrom: '2026-12-18' },
+   ]));
+   const items = await ws.make().provider.chargesFor(M1, '2026-12');
+   assertProviderItems(items, M1, '2026-12');
+-  assert.deepEqual(items.map((i) => [i.reference, i.amountCents]), [['TEST-C-2', 1500], ['TEST-C-1', 1500]]);
++  assert.deepEqual(items.map((i) => [i.reference, i.amountCents]), [['TEST-C-2', 2000], ['TEST-C-1', 2000]]);
+ });
+diff -ru app-base/src/lanes/classes/section.test.ts app/src/lanes/classes/section.test.ts
+--- app-base/src/lanes/classes/section.test.ts	2026-12-09 04:33:02
++++ app/src/lanes/classes/section.test.ts	2026-12-09 04:34:14
+@@ -15,14 +15,14 @@
+   assert.match(block.bodyHtml, /TEST Spin/);
+   assert.match(block.bodyHtml, /2026-12-21 18:00/);
+   assert.match(block.bodyHtml, /2026-12-21 15:05/);
+-  assert.match(block.bodyHtml, /\$10\.00/);
++  assert.match(block.bodyHtml, /\$15\.00/);
+   assert.doesNotMatch(block.bodyHtml, /TEST Yoga/);
+   assert.doesNotMatch(block.bodyHtml, /notice-missing/);
+   assert.match(renderSection(block), /data-section="late-fees"/);
+ });
+ 
+ test('no fees this month: section says so', async () => {
+-  const ws = workspace([booking('TEST-B-1', at('18:00'))], [cancellation('TEST-C-1', 'TEST-B-1', at('13:00'))]);
++  const ws = workspace([booking('TEST-B-1', at('18:00'))], [cancellation('TEST-C-1', 'TEST-B-1', at('11:30'))]);
+   const block = await ws.make().section(M1, '2026-12');
+   assert.match(block.bodyHtml, /No late-cancellation fees this month/);
+ });
+@@ -32,7 +32,7 @@
+   const block = await ws.make(unavailableClassesSource('real')).section(M1, '2026-12');
+   assert.match(block.bodyHtml, /notice-missing/);
+   assert.match(block.bodyHtml, /could not be read from Classes/);
+-  assert.doesNotMatch(block.bodyHtml, /\$10\.00/);
++  assert.doesNotMatch(block.bodyHtml, /\$15\.00/);
+   assert.doesNotMatch(block.bodyHtml, /<table/);
+ });
+ 
+@@ -42,7 +42,7 @@
+   const block = await ws.make(unavailableClassesSource('stand-in')).section(M1, '2026-12');
+   assert.match(block.bodyHtml, /notice-missing/);
+   assert.match(block.bodyHtml, /already recorded/);
+-  assert.equal(block.bodyHtml.match(/\$10\.00/g)?.length, 2); // the row and the total
++  assert.equal(block.bodyHtml.match(/\$15\.00/g)?.length, 2); // the row and the total
+ });
+ 
+ test('a cancellation with no booking is shown as missing data, with no fee', async () => {
+@@ -50,7 +50,7 @@
+   const block = await ws.make().section(M1, '2026-12');
+   assert.match(block.bodyHtml, /notice-missing/);
+   assert.match(block.bodyHtml, /TEST-C-ORPHAN/);
+-  assert.doesNotMatch(block.bodyHtml, /\$10\.00/);
++  assert.doesNotMatch(block.bodyHtml, /\$15\.00/);
+ });
+ 
+ test('text from Classes is escaped', async () => {
+diff -ru app-base/src/lanes/guests/README.md app/src/lanes/guests/README.md
+--- app-base/src/lanes/guests/README.md	2026-12-09 04:33:02
++++ app/src/lanes/guests/README.md	2026-12-09 04:38:51
+@@ -1,7 +1,7 @@
+ # L-02 guest passes (R-07)
+ 
+ Records guest visits at the front desk, applies the guest-pass allowance (Flex Monthly, 2 a month,
+-Saturday and Sunday only), offers a day pass when a visit is refused, and renders the guest-passes
++Friday to Sunday only; R-07 v3), offers a day pass when a visit is refused, and renders the guest-passes
+ section of the membership.account screen. Import everything from `src/lanes/guests/index.ts`.
+ 
+ ## What the integration pass must wire
+diff -ru app-base/src/lanes/guests/guests.test.ts app/src/lanes/guests/guests.test.ts
+--- app-base/src/lanes/guests/guests.test.ts	2026-12-09 04:33:02
++++ app/src/lanes/guests/guests.test.ts	2026-12-09 04:38:51
+@@ -37,7 +37,7 @@
+ const BASE: Cfg = {
+   passesPerMonth: 2,
+   eligiblePlans: [TEST_PLAN_A],
+-  allowedDays: ['Saturday', 'Sunday'],
++  allowedDays: ['Friday', 'Saturday', 'Sunday'],
+   frozenMemberKeepsPasses: true,
+   dayPassPriceCents: null,
+ };
+@@ -58,14 +58,21 @@
+ 
+ // ---- R-07 examples ----
+ 
+-test('R-07 example: Saturday guest visit -> pass used, 1 left', async () => {
++test('R-07 v3: Friday guest visit -> pass used, 1 left', async () => {
+   const { passes } = setup();
++  const r = await passes.recordGuestVisit(FLEX, '2026-12-04T19:00', 'Test Guest');
++  assert.equal(r.ok, true);
++  assert.equal(r.remaining, 1);
++});
++
++test('R-07 v3: Saturday guest visit -> pass used, 1 left', async () => {
++  const { passes } = setup();
+   const r = await passes.recordGuestVisit(FLEX, '2026-12-05T10:00', 'Test Guest');
+   assert.equal(r.ok, true);
+   assert.equal(r.remaining, 1);
+ });
+ 
+-test('R-07 example: Tuesday guest visit -> refused, day pass offered', async () => {
++test('R-07 v3: Tuesday guest visit -> refused, day pass offered', async () => {
+   const { passes } = setup();
+   const r = await passes.recordGuestVisit(FLEX, '2026-12-08T10:00');
+   assert.equal(r.ok, false);
+@@ -79,16 +86,17 @@
+ 
+ // ---- Check 1: values read from config/guest-passes.json ----
+ 
+-test('check: shipped config holds R-07 values (2 a month, Flex Monthly, Saturday and Sunday)', () => {
++test('check: shipped config holds R-07 v3 values (2 a month, Flex Monthly, Friday to Sunday)', () => {
+   const cfg = loadGuestPassConfig(DEFAULT_CONFIG_PATH);
+   assert.equal(cfg.passesPerMonth, 2);
+   assert.deepEqual(cfg.eligiblePlans, ['Flex Monthly']);
+-  assert.deepEqual(cfg.allowedDays, ['Saturday', 'Sunday']);
++  assert.deepEqual(cfg.allowedDays, ['Friday', 'Saturday', 'Sunday']);
+ });
+ 
+-test('check: shipped config file drives the logic (Flex Monthly member, Saturday allowed, Tuesday refused)', async () => {
++test('check: shipped config file drives the logic (Flex Monthly member, Friday and Saturday allowed, Tuesday refused)', async () => {
+   const members = fixtureMemberReader([{ memberId: 'TEST-M-FM', plan: 'Flex Monthly', continuousStart: '2025-01-01' }], []);
+   const passes = createGuestPasses({ members, store: memoryVisitStore() }); // default config path
++  assert.equal((await passes.recordGuestVisit('TEST-M-FM', '2026-12-04')).ok, true);
+   assert.equal((await passes.recordGuestVisit('TEST-M-FM', '2026-12-05')).ok, true);
+   assert.equal((await passes.recordGuestVisit('TEST-M-FM', '2026-12-08')).ok, false);
+ });
+@@ -186,12 +194,12 @@
+   assert.equal(jan.ok && jan.remaining, 1);
+ });
+ 
+-test('check: Friday 23:59 is refused, Saturday 00:00 is allowed', async () => {
++test('check: Thursday 23:59 is refused, Friday 00:00 is allowed', async () => {
+   const { passes } = setup();
+-  const fri = await passes.recordGuestVisit(FLEX, '2026-12-04T23:59:59');
+-  assert.equal(fri.ok ? 'ok' : fri.reason, 'day-not-allowed');
+-  const sat = await passes.recordGuestVisit(FLEX, '2026-12-05T00:00');
+-  assert.equal(sat.ok, true);
++  const thu = await passes.recordGuestVisit(FLEX, '2026-12-03T23:59:59');
++  assert.equal(thu.ok ? 'ok' : thu.reason, 'day-not-allowed');
++  const fri = await passes.recordGuestVisit(FLEX, '2026-12-04T00:00');
++  assert.equal(fri.ok, true);
+ });
+ 
+ test('check: Sunday 23:59 is allowed, Monday 00:00 is refused', async () => {
+diff -ru app-base/src/lanes/membership/README.md app/src/lanes/membership/README.md
+--- app-base/src/lanes/membership/README.md	2026-12-09 04:33:02
++++ app/src/lanes/membership/README.md	2026-12-09 04:37:37
+@@ -29,7 +29,9 @@
+ ## Choices (all in `choices.ts`)
+ 
+ - Exactly 12 months on the 1st of the billing month: discount applies.
+-- A freeze counts toward the 12 months (R-04 current guess; flip `FREEZE_COUNTS_TOWARD_LOYALTY` to pause instead).
++- A freeze pauses the count: frozen time does not count toward the 12 months (R-04 v2, the owner's answer in v7;
++  `FREEZE_COUNTS_TOWARD_LOYALTY = false`). This is worked out each time a fee is read, so it also applies to
++  months before the change; a charge already sent keeps the amount it was charged.
+ - "Consecutive" = counted from `continuousStart`; a lapse or cancellation is recorded by putting the member with a new `continuousStart`.
+ - Discount rounded to the nearest cent.
+ - The charge runs on or after the 1st; Payments or fee-provider failure records a failure (no charge, no items),
+diff -ru app-base/src/lanes/membership/choices.ts app/src/lanes/membership/choices.ts
+--- app-base/src/lanes/membership/choices.ts	2026-12-09 04:33:02
++++ app/src/lanes/membership/choices.ts	2026-12-09 04:37:37
+@@ -8,11 +8,11 @@
+ export const DISCOUNT_AT_EXACT_THRESHOLD = true;
+ 
+ /**
+- * R-04 open question "Does a freeze count toward the 12 months?". Current guess (answered Yes in v6 by the
+- * front desk lead; the rule owner is the membership manager): freeze weeks count. Set to false to make a
+- * freeze pause the count (frozen days before the counting date push the start forward).
++ * R-04 version 2 (owner's answer in review v7, ep-011: "Freeze pauses the count"): time the membership was
++ * frozen does not count toward the 12 months. Frozen days before the counting date push the start forward.
++ * (Version 1's guess, "freeze counts", was true here.)
+  */
+-export const FREEZE_COUNTS_TOWARD_LOYALTY = true;
++export const FREEZE_COUNTS_TOWARD_LOYALTY = false;
+ 
+ /**
+  * Plan question "what 'consecutive' means after a cancellation or lapse": months are counted from the
+diff -ru app-base/src/lanes/membership/fee.ts app/src/lanes/membership/fee.ts
+--- app-base/src/lanes/membership/fee.ts	2026-12-09 04:33:02
++++ app/src/lanes/membership/fee.ts	2026-12-09 04:37:37
+@@ -1,4 +1,4 @@
+-// R-04: 10% off the monthly fee after 12 consecutive months of membership.
++// R-04 v2: 10% off the monthly fee after 12 months of membership, not counting time the membership was frozen.
+ // The percent and the month threshold are rows in data/rules/R-04.json, read through the C-02 loader.
+ import { fileURLToPath } from 'node:url';
+ import { loadValueInForce } from '../../contracts/rule-table/index.ts';
+diff -ru app-base/src/lanes/membership/membership.test.ts app/src/lanes/membership/membership.test.ts
+--- app-base/src/lanes/membership/membership.test.ts	2026-12-09 04:33:02
++++ app/src/lanes/membership/membership.test.ts	2026-12-09 04:37:30
+@@ -52,19 +52,29 @@
+   assert.deepEqual(readRuleRows(DEFAULT_PLAN_FEES_PATH), []);
+ });
+ 
+-// ---- R-04 examples ----
+-test('R-04 example: member 21 months, froze 3 weeks in July → 10% off', async () => {
+-  const m = member('TEST-M-R04-21', '2025-03-01');
+-  const freezes = [{ memberId: m.memberId, start: '2026-07-01', end: '2026-07-21' }];
+-  const env = await makeTestEnv({ members: [m], freezes });
+-  const fee = monthlyFee(m, freezes, '2026-12', env.deps.paths);
+-  assert.equal(fee.loyaltyMonths, 21);
++// ---- R-04 examples (version 2: time frozen does not count toward the 12 months) ----
++test('R-04 v2: member since 15 Nov 2025, no freeze, fee for December 2026 worked out on 1 Dec 2026 → 10% off', async () => {
++  const m = member('TEST-M-R04-NOFRZ', '2025-11-15');
++  const env = await makeTestEnv({ members: [m] });
++  const fee = monthlyFee(m, [], '2026-12', env.deps.paths);
++  assert.equal(fee.loyaltyMonths, 12);
+   assert.equal(fee.discountApplied, true);
+   assert.equal(fee.discountPercent, 10);
+   assert.equal(fee.feeCents, TEST_FEE_A_CENTS - TEST_FEE_A_CENTS / 10);
+ });
+ 
+-test('R-04 example: member 11 months → full fee', async () => {
++test('R-04 v2: member since 15 Nov 2025, frozen 6 to 26 Jul 2026 (21 days), fee for December 2026 worked out on 1 Dec 2026 → full fee', async () => {
++  const m = member('TEST-M-R04-FRZ', '2025-11-15');
++  const freezes = [{ memberId: m.memberId, start: '2026-07-06', end: '2026-07-26' }];
++  const env = await makeTestEnv({ members: [m], freezes });
++  const fee = monthlyFee(m, freezes, '2026-12', env.deps.paths);
++  assert.equal(fee.loyaltyMonths, 11);
++  assert.equal(fee.discountApplied, false);
++  assert.equal(fee.discountCents, 0);
++  assert.equal(fee.feeCents, TEST_FEE_A_CENTS);
++});
++
++test('R-04 v2: member 11 months, no freeze → full fee', async () => {
+   const m = member('TEST-M-R04-11', '2026-01-01');
+   const env = await makeTestEnv({ members: [m] });
+   const fee = monthlyFee(m, [], '2026-12', env.deps.paths);
+@@ -73,21 +83,12 @@
+   assert.equal(fee.feeCents, TEST_FEE_A_CENTS);
+ });
+ 
+-test('R-04 open question choice: a freeze counts toward the 12 months (kept in choices.ts)', async () => {
+-  assert.equal(membershipChoices.FREEZE_COUNTS_TOWARD_LOYALTY, true);
+-  // 12 months exactly, 3 of them weeks frozen: still discounted because freezes count.
+-  const m = member('TEST-M-R04-FRZ', '2025-12-01');
+-  const freezes = [{ memberId: m.memberId, start: '2026-07-01', end: '2026-07-21' }];
+-  const env = await makeTestEnv({ members: [m], freezes });
+-  assert.equal(monthlyFee(m, freezes, '2026-12', env.deps.paths).discountApplied, true);
+-});
+-
+-test('R-04 alternative ready: if a freeze pauses the count, frozen days push the start forward', () => {
++test('R-04 v2: a freeze pauses the count (choices.ts): frozen days push the start forward', () => {
++  assert.equal(membershipChoices.FREEZE_COUNTS_TOWARD_LOYALTY, false);
+   const m = member('TEST-M-PAUSE', '2025-12-01');
+   const freezes = [{ memberId: m.memberId, start: '2026-07-01', end: '2026-07-21' }];
+-  assert.equal(loyaltyMonths(m, freezes, '2026-12-01', true), 12);
+-  assert.equal(loyaltyMonths(m, freezes, '2026-12-01', false), 11);
+-  assert.equal(loyaltyMonths(m, [], '2026-12-01', false), 12);
++  assert.equal(loyaltyMonths(m, freezes, '2026-12-01'), 11);
++  assert.equal(loyaltyMonths(m, [], '2026-12-01'), 12);
+ });
+ 
+ // ---- Check: percent and threshold read from data/rules/R-04.json through the C-02 loader ----
+@@ -282,7 +283,8 @@
+   assert.equal(block.id, 'membership');
+   const html = block.bodyHtml;
+   assert.match(html, /<dt>Monthly fee<\/dt><dd>\$50\.00<\/dd>/);
+-  assert.match(html, /<dt>Discount<\/dt><dd>10% loyalty discount applied \(-\$5\.00\); 21 consecutive months<\/dd>/);
++  // TEST-M-001 started 2025-03-01 and froze 7 + 21 days before 2026-12-01; under R-04 v2 frozen time does not count: 20 months.
++  assert.match(html, /<dt>Discount<\/dt><dd>10% loyalty discount applied \(-\$5\.00\); 20 consecutive months<\/dd>/);
+   assert.match(html, /<dt>Monthly fee after discount<\/dt><dd>\$45\.00<\/dd>/);
+   assert.match(html, /Fees charged in 2026-12/);
+   assert.match(html, /Late cancellation fee.*TEST-REF-1.*\$1\.23/);
+diff -ru app-base/src/lanes/training/README.md app/src/lanes/training/README.md
+--- app-base/src/lanes/training/README.md	2026-12-09 04:33:02
++++ app/src/lanes/training/README.md	2026-12-09 04:35:54
+@@ -22,8 +22,10 @@
+ 
+ ## Choices (all in `config.ts`, one value each)
+ 
+-- `PACK_EXPIRY_DAYS = 90` (R-15, assumed, training lead).
++- `PACK_EXPIRY_DAYS = 90` (R-15 v2, confirmed, training lead).
+ - `SESSION_ON_EXPIRY_DATE = 'accepted'`: the expiry date is the last usable day.
+-- `FREEZE_MOVES_EXPIRY = false`: R-15 open question, option "expiry stays the same". Setting it `true`
+-  makes freeze days inside a pack's life move its expiry later (already implemented and tested); freezes
+-  are read through C-03 `getFreezes`, so nothing else needs wiring.
++- `FREEZE_MOVES_EXPIRY = true`: R-15 v2, answered in v7 (ep-010), "expiry moves later by the freeze
++  length". Freeze days inside a pack's life (purchase to expiry, counted again as the expiry moves) push
++  its expiry one day later each; a freeze before purchase has no effect. Freezes are read through C-03
++  `getFreezes`, so nothing else needs wiring. Expiry is worked out on every read, so packs bought before
++  the change follow it too.
+diff -ru app-base/src/lanes/training/config.ts app/src/lanes/training/config.ts
+--- app-base/src/lanes/training/config.ts	2026-12-09 04:33:02
++++ app/src/lanes/training/config.ts	2026-12-09 04:35:54
+@@ -1,8 +1,8 @@
+ // L-04 training packs: every business choice this lane makes lives in this file, and only here.
+ 
+ /**
+- * R-15 (status: assumed, owner: training lead, likely to change: high).
+- * Personal training session packs expire this many days after purchase.
++ * R-15 v2 (status: confirmed in v7, owner: training lead, likely to change: high).
++ * Personal training session packs expire this many days after purchase (moved later by freezes, below).
+  * A change from the training lead touches only this value.
+  */
+ export const PACK_EXPIRY_DAYS = 90;
+@@ -15,11 +15,11 @@
+ export const SESSION_ON_EXPIRY_DATE: 'accepted' | 'refused' = 'accepted';
+ 
+ /**
+- * R-15 open question "Does a membership freeze move the expiry date?" (no rule answers it).
+- * Chosen: option 1, "Expiry stays the same" (false). Set true for option 2,
+- * "Expiry moves later by the freeze length": freeze days that fall inside the pack's life push expiry later.
++ * R-15 v2 "Does a membership freeze move the expiry date?", answered by the training lead in v7 (ep-010):
++ * "Expiry moves later by the freeze length" (true): freeze days that fall inside the pack's life push
++ * expiry later. Worked out each time it is read, so it applies to every pack, old ones included.
+  */
+-export const FREEZE_MOVES_EXPIRY = false;
++export const FREEZE_MOVES_EXPIRY = true;
+ 
+ /** The three choices together; functions take this by default and tests may pass a variant. */
+ export type TrainingPolicy = {
+diff -ru app-base/src/lanes/training/section.ts app/src/lanes/training/section.ts
+--- app-base/src/lanes/training/section.ts	2026-12-09 04:33:02
++++ app/src/lanes/training/section.ts	2026-12-09 04:35:54
+@@ -47,7 +47,7 @@
+         join(
+           table(['Purchased', 'Pack size', 'Sessions left', 'Expires', 'Status'], rows, 'No training packs.'),
+           paragraph(
+-            `Packs expire ${policy.expiryDays} days after purchase; a session on the expiry date is ${policy.sessionOnExpiryDate}.`,
++            `Packs expire ${policy.expiryDays} days after purchase${policy.freezeMovesExpiry ? ', moved later by the length of any membership freeze in that time' : ''}; a session on the expiry date is ${policy.sessionOnExpiryDate}.`,
+           ),
+         ),
+       );
+diff -ru app-base/src/lanes/training/training.test.ts app/src/lanes/training/training.test.ts
+--- app-base/src/lanes/training/training.test.ts	2026-12-09 04:33:02
++++ app/src/lanes/training/training.test.ts	2026-12-09 04:35:45
+@@ -38,16 +38,38 @@
+ let n = 0;
+ const tempFile = () => pathJoin(dir, `packs-${++n}.json`);
+ 
+-describe('R-15 example', () => {
+-  it('5-pack bought 2 Nov 2026 expires 31 Jan 2027', async () => {
+-    assert.equal(computeExpiry('2026-11-02'), '2027-01-31');
+-    const store = createTrainingStore({ filePath: tempFile(), members: reader });
+-    const p = await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 5, purchased: '2026-11-02' });
+-    const section = createTrainingSection({ store, members: reader, today: () => '2026-12-08' });
+-    const block = await section('TEST-T-001', '2026-12');
++describe('R-15 v2 examples', () => {
++  const PACK_MEMBERS: Member[] = [
++    { memberId: 'TEST-T-010', plan: TEST_PLAN_A, continuousStart: '2025-01-01' },
++    { memberId: 'TEST-T-011', plan: TEST_PLAN_A, continuousStart: '2025-01-01' },
++    { memberId: 'TEST-T-012', plan: TEST_PLAN_A, continuousStart: '2025-01-01' },
++  ];
++  const PACK_FREEZES: Freeze[] = [
++    { memberId: 'TEST-T-011', start: '2026-12-01', end: '2026-12-14' },
++    { memberId: 'TEST-T-012', start: '2026-07-06', end: '2026-07-26' },
++  ];
++  const r = fixtureMemberReader(PACK_MEMBERS, PACK_FREEZES);
++  async function expiryShown(memberId: string): Promise<string> {
++    const store = createTrainingStore({ filePath: tempFile(), members: r });
++    const p = await store.recordPurchase({ memberId, sessions: 5, purchased: '2026-11-02' });
+     assert.equal(p.sessions, 5);
+-    assert.match(block.bodyHtml, /<td>2026-11-02<\/td><td>5<\/td><td>5<\/td><td>2027-01-31<\/td><td>Active<\/td>/);
++    const block = await createTrainingSection({ store, members: r, today: () => '2026-12-08' })(memberId, '2026-12');
++    const m = /<td>2026-11-02<\/td><td>5<\/td><td>5<\/td><td>(\d{4}-\d{2}-\d{2})<\/td><td>Active<\/td>/.exec(block.bodyHtml);
++    assert.ok(m, block.bodyHtml);
++    return m[1]!;
++  }
++  it('R-15 v2: 5-pack bought 2 Nov 2026, no freeze → expires 31 Jan 2027', async () => {
++    assert.equal(computeExpiry('2026-11-02'), '2027-01-31');
++    assert.equal(await expiryShown('TEST-T-010'), '2027-01-31');
+   });
++  it('R-15 v2: 5-pack bought 2 Nov 2026, membership frozen 1 to 14 Dec 2026 → expires 14 Feb 2027', async () => {
++    assert.equal(computeExpiry('2026-11-02', PACK_FREEZES.slice(0, 1)), '2027-02-14');
++    assert.equal(await expiryShown('TEST-T-011'), '2027-02-14');
++  });
++  it('R-15 v2: 5-pack bought 2 Nov 2026, membership frozen 6 to 26 Jul 2026 → expires 31 Jan 2027', async () => {
++    assert.equal(computeExpiry('2026-11-02', PACK_FREEZES.slice(1)), '2027-01-31');
++    assert.equal(await expiryShown('TEST-T-012'), '2027-01-31');
++  });
+ });
+ 
+ describe('check: expiry length is a single named value in the lane', () => {
+@@ -89,10 +111,10 @@
+   });
+   it('the store applies the same boundary when recording a session', async () => {
+     const store = createTrainingStore({ filePath: tempFile(), members: reader });
+-    const p = await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 5, purchased: '2026-11-02' });
++    const p = await store.recordPurchase({ memberId: 'TEST-T-002', sessions: 5, purchased: '2026-11-02' });
+     assert.deepEqual(await store.useSession(p.packId, '2027-01-31'), { ok: true });
+     assert.deepEqual(await store.useSession(p.packId, '2027-02-01'), { ok: false, reason: 'expired' });
+-    const [stored] = await store.listPacks('TEST-T-001');
++    const [stored] = await store.listPacks('TEST-T-002');
+     assert.deepEqual(stored?.used, ['2027-01-31']);
+   });
+ });
+@@ -117,12 +139,12 @@
+ describe('check: account section lists each pack with sessions left and expiry date', () => {
+   it('one row per pack with pack size, sessions left and expiry', async () => {
+     const store = createTrainingStore({ filePath: tempFile(), members: reader });
+-    const a = await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 5, purchased: '2026-11-02' });
+-    await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 10, purchased: '2026-12-01' });
+-    await store.recordPurchase({ memberId: 'TEST-T-002', sessions: 3, purchased: '2026-12-01' });
++    const a = await store.recordPurchase({ memberId: 'TEST-T-002', sessions: 5, purchased: '2026-11-02' });
++    await store.recordPurchase({ memberId: 'TEST-T-002', sessions: 10, purchased: '2026-12-01' });
++    await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 3, purchased: '2026-12-01' });
+     await store.useSession(a.packId, '2026-11-10');
+     await store.useSession(a.packId, '2026-11-17');
+-    const block = await createTrainingSection({ store, members: reader, today: () => '2026-12-08' })('TEST-T-001', '2026-12');
++    const block = await createTrainingSection({ store, members: reader, today: () => '2026-12-08' })('TEST-T-002', '2026-12');
+     assert.equal(block.id, TRAINING_SECTION_ID);
+     assert.match(block.bodyHtml, /<th scope="col">Sessions left<\/th><th scope="col">Expires<\/th>/);
+     assert.match(block.bodyHtml, /<td>2026-11-02<\/td><td>5<\/td><td>3<\/td><td>2027-01-31<\/td><td>Active<\/td>/);
+@@ -144,23 +166,23 @@
+   });
+ });
+ 
+-describe('plan question: does a freeze move the expiry date (R-15 open)', () => {
+-  it('chosen: expiry stays the same; freezes are not even read', async () => {
+-    assert.equal(FREEZE_MOVES_EXPIRY, false);
+-    assert.equal(computeExpiry('2026-11-02', FREEZES), '2027-01-31');
++describe('R-15 v2: a freeze moves the expiry date (option chosen in v7: "Expiry moves later by the freeze length")', () => {
++  it('the choice is the one named value FREEZE_MOVES_EXPIRY = true, and the store reads freezes through C-03', async () => {
++    assert.equal(FREEZE_MOVES_EXPIRY, true);
++    assert.equal(TRAINING_POLICY.freezeMovesExpiry, FREEZE_MOVES_EXPIRY);
+     const store = createTrainingStore({ filePath: tempFile(), members: reader });
+-    assert.deepEqual(await store.freezesForExpiry('TEST-T-001'), []);
++    assert.deepEqual(await store.freezesForExpiry('TEST-T-001'), FREEZES);
+   });
+-  it('alternative (policy flipped): expiry moves later by the freeze days inside the pack life', async () => {
+-    const moves: TrainingPolicy = { ...TRAINING_POLICY, freezeMovesExpiry: true };
+-    assert.equal(computeExpiry('2026-11-02', FREEZES, moves), '2027-02-07');
+-    assert.equal(computeExpiry('2026-12-08', FREEZES, moves), '2027-03-08'); // freeze before purchase: no effect
++  it('expiry moves later by the freeze days inside the pack life; a freeze before purchase has no effect', async () => {
++    assert.equal(computeExpiry('2026-11-02', FREEZES), '2027-02-07');
++    assert.equal(computeExpiry('2026-12-08', FREEZES), '2027-03-08'); // freeze before purchase: no effect
+     // a freeze just after the base expiry falls inside the life once an earlier freeze extends it
+     const chain: Freeze[] = [...FREEZES, { memberId: 'TEST-T-001', start: '2027-02-03', end: '2027-02-04' }];
+-    assert.equal(computeExpiry('2026-11-02', chain, moves), '2027-02-09');
+-    const store = createTrainingStore({ filePath: tempFile(), members: reader, policy: moves });
++    assert.equal(computeExpiry('2026-11-02', chain), '2027-02-09');
++    const store = createTrainingStore({ filePath: tempFile(), members: reader });
+     const p = await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 5, purchased: '2026-11-02' });
+     assert.deepEqual(await store.useSession(p.packId, '2027-02-07'), { ok: true });
++    assert.deepEqual(await store.useSession(p.packId, '2027-02-08'), { ok: false, reason: 'expired' });
+   });
+ });
+ 

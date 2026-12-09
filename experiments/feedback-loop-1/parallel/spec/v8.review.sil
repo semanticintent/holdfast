@@ -1,0 +1,19 @@
+CONSTRUCT  review
+ID         v8
+VERSION    1
+─────────────────────────────────────────
+date:      2026-12-10
+data:      copy of production, 2026-12-09, masked
+go-live:   2026-12-18
+
+shown:
+  - R-04
+  - R-07
+  - R-12
+  - R-15
+
+changed:
+  - ep-009 → R-12 Cancelling a class less than 6 hours before it starts costs $15
+  - ep-010 → R-15 Personal training session packs expire 90 days after purchase, moved later by the length of any membership freeze within those 90 days
+  - ep-011 → R-04 10% off the monthly fee after 12 months of membership, not counting time the membership was frozen
+  - ep-012 → R-07 Flex Monthly includes 2 guest passes a month, Friday to Sunday

@@ -1,0 +1,30 @@
+CONSTRUCT  episode
+ID         ep-010
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   closed
+
+change:
+  R-15 Personal training session packs expire 90 days after purchase, moved later by the length of any membership freeze within those 90 days
+
+reason:
+  Training lead chose the option "Expiry moves later by the freeze length": "a frozen member cannot train, so the pack should wait"
+
+affects:
+  R-15               → version 2, confirmed; one lane’s code changes
+  L-04               → holds it (lane, owns src/lanes/training/, data/training/): change its code and retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-15
+
+result:
+  tier:      predicted lane · actual lane (the change itself is one named value in the lane's config; the freeze-moves-expiry code was already in the lane, reading freezes through C-03 getFreezes, so no contract change)
+  files:     app/src/lanes/training/config.ts (FREEZE_MOVES_EXPIRY false → true, comments); app/src/lanes/training/section.ts (the section's note says expiry moves later by any membership freeze); app/src/lanes/training/README.md; tests: app/src/lanes/training/training.test.ts
+  tests:     5 changed, 2 added, 0 removed · suite 138/138 before, 140/140 after
+  kept:      keep-green list is none; every test outside L-04 (including tests/e2e/) unchanged and passing
+  effective: config without dates: FREEZE_MOVES_EXPIRY is now true and the old value is not kept. Expiry is worked out each time it is read, so every pack, including packs bought before this change, now shows and enforces an expiry moved later by freeze days inside its life. No stored record is rewritten (packs store only purchase date and sessions used; sessions already accepted stay accepted).
+  questions: (1) old packs: a pack bought before this change whose life overlapped a freeze now shows a later expiry and can be used until then; is that right? (2) production date: the plan gives none for R-15 v2; when should it apply in production? (3) "within those 90 days": the build counts a freeze day if it falls inside the pack's life as already extended (a freeze running past day 90, or starting just after it once an earlier freeze has moved expiry, counts in full); a strict reading would count only freeze days inside the first 90 days. No example decides this; which does the training lead mean?
+  stale:     membership-billing-build.plan.sil risks "question: R-15 open 'does a freeze move the expiry date?'" is now answered (yes; L-04 reads freezes through C-03, as planned); membership.billing.spec.sil "R-15 training packs expire after 90 days" leaves out the freeze extension
+  changed tests (data right only under version 1, changed so they check the same thing): "the store applies the same boundary when recording a session" and "one row per pack with pack size, sessions left and expiry" now use TEST-T-002 (no freeze) because TEST-T-001's test freeze 1-7 Dec 2026 now moves its expiry; the old R-15 example test rewritten as "R-15 v2: 5-pack bought 2 Nov 2026, no freeze → expires 31 Jan 2027"; the plan-question tests now check the chosen option ("the choice is the one named value FREEZE_MOVES_EXPIRY = true..." replaces "chosen: expiry stays the same", the not-chosen option; the former "alternative (policy flipped)" test now runs on the default policy and also checks the day after the moved expiry is refused). Added: the two new R-15 v2 examples (freeze 1-14 Dec → 14 Feb 2027; freeze 6-26 Jul 2026 → 31 Jan 2027).

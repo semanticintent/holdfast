@@ -1,0 +1,29 @@
+CONSTRUCT  episode
+ID         ep-009
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   closed
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts costs $15
+
+reason:
+  Studio manager answered Corrected: "$15, and within 6 hours"
+
+affects:
+  R-12               → version 2, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03               → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/classes/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-12
+
+result:
+  tier:      predicted data · actual data (rows only; no lane logic changed; the boundary comment in decisions.ts and the README were brought in step)
+  files:     app/data/rules/R-12.json, app/src/lanes/classes/classes.test.ts, app/src/lanes/classes/decisions.ts (comment only), app/src/lanes/classes/README.md
+  tests:     4 changed, 1 added, 0 removed · suite 84/84 before, 85/85 after
+  kept:      keep-green list is none; every test outside L-03 unchanged and passing (incl. tests/e2e)
+  effective: version 1 rows (feeCents 1000, windowMinutes 240, from 2026-01-01) had taken effect by the episode date, so they are kept; version 2 rows (feeCents 1500, windowMinutes 360) added from 2026-12-09, the episode date, because the plan gives no date for the next review build. A cancellation before 2026-12-09 is still charged $10 under 4 hours; fees already recorded are not touched.
+  questions: production date for R-12 v2 (the plan gives none; review v7 names go-live 2026-12-18): from when should $15 / 6 hours apply? If the system first goes live on 2026-12-18, version 1 was never charged in production and the owner may want v2 from go-live with no v1 period. · The demo data in src/app/main.ts (integration, not this lane) has one cancellation dated 2026-12-03, which still shows $10 under version 1; the next review build shows $15 only for cancellations on or after 2026-12-09.
+  stale:     L-03 checks "two rows under R-12" (now two rows per version) and "cancellation exactly 4 hours before start" (now 6 hours); plan risk "at 4 hours ... which side applies" (now 6 hours)

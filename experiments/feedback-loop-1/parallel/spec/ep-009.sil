@@ -1,0 +1,30 @@
+CONSTRUCT  episode
+ID         ep-009
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   closed
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts costs $15
+
+reason:
+  Studio manager answered Corrected: "$15, and within 6 hours"
+
+affects:
+  R-12               → version 2, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03               → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/classes/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-12
+
+result:
+  tier:      predicted data · actual data
+  files:     app/data/rules/R-12.json (feeCents 1000 → 1500, windowMinutes 240 → 360); comments and notes only: app/src/lanes/classes/decisions.ts, app/src/lanes/classes/late-cancellation.ts, app/src/lanes/classes/README.md; tests: app/src/lanes/classes/rules.test.ts, app/src/lanes/classes/late-cancellation.test.ts, app/src/lanes/classes/provider.test.ts, app/src/lanes/classes/section.test.ts
+  tests:     18 changed, 0 added, 0 removed · suite 138/138 before, 138/138 after
+  kept:      keep-green list is none; every test outside L-03 (including tests/e2e/) unchanged and passing
+  effective: the two R-12 rows were dated 2026-12-18 (go-live), after this episode's date 2026-12-09, so version 1 never took effect; they were replaced in place by the version 2 values and keep their 2026-12-18 date (the plan gives the rule no other date). No fee was ever charged under version 1, so no old record depends on it. Cancellations dated before 2026-12-18 still get no fee, as before.
+  questions: (1) production date: version 2 takes effect on go-live 2026-12-18 because version 1 never applied; the plan gives no date of its own, so please confirm 2026-12-18. (2) the next review build's date is not in the plan; a review build dated before 2026-12-18 shows R-12 only for cancellations on or after go-live (as v7 did), so its R-12 data must be dated on or after 2026-12-18. (3) exactly 6 hours before start is still treated as not late (the choice made for the old 4-hour boundary, FEE_AT_EXACT_BOUNDARY = false); is that right?
+  stale:     L-03.lane.sil checks "cancellation exactly 4 hours before start" should say 6 hours; membership-billing-build.plan.sil risks "exactly ... at 4 hours ... which side applies" should say 6 hours
+  changed tests (data right only under version 1, changed so they check the same thing): rules.test.ts "changing the rows file changes amount and window with no code change" (test rows were the new real values, now 2000/480 with a 7-hour cancellation); provider.test.ts spinWorkspace (TEST-C-EARLY at 1:00 pm became late, now 11:30 am; TEST-C-LATE moved to the v2 example time 1:00 pm), used by all 6 provider tests that use it; provider.test.ts "a recorded fee keeps its amount when the rule row changes later" (window row 360, expects 1500); section.test.ts "no fees this month: section says so" (1:00 pm became late, now 11:30 am); section.test.ts $10.00 → $15.00 in 4 tests; late-cancellation.test.ts boundary tests moved from 4 to 6 hours (3 tests) and the two examples rewritten as R-12 v2 tests
