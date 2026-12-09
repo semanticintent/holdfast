@@ -146,13 +146,14 @@ if (cmd === 'check') {
   if (!rs.length) { console.log(to ? `No blocked episodes waiting on ${to}.` : 'No blocked episodes.'); process.exit(0) }
   const first = (s) => s.split('\n')[0]
   for (const r of rs) {
-    console.log(`${r.episode}  ${r.rules.join(', ')}  to: ${r.to}${r.unknownTo ? ' (unknown: use ' + REQUEST_TO.join(', ') + ')' : ''}  ${r.state === 'handled' ? 'HANDLED: back to a feedback agent' : 'waiting'}`)
+    console.log(`${r.episode}  ${r.rules.join(', ')}  to: ${r.to}${r.unknownTo ? ' (unknown: use ' + REQUEST_TO.join(', ') + ')' : ''}  ${r.state === 'handled' ? 'HANDLED: back to a feedback agent' : r.state === 'after' ? `AFTER ${r.after.join(', ')}: back to a feedback agent once ${r.after.length > 1 ? 'they close' : 'it closes'}` : 'waiting'}`)
     console.log(`  reason:  ${first(r.reason)}`)
     if (r.request) console.log(`  request: ${first(r.request)}`)
     if (r.done) console.log(`  done:    ${first(r.done)}`)
   }
   const waiting = rs.filter((r) => r.state === 'waiting').length
-  console.log(`\n${rs.length} blocked, ${waiting} waiting, ${rs.length - waiting} handled`)
+  const after = rs.filter((r) => r.state === 'after').length
+  console.log(`\n${rs.length} blocked, ${waiting} waiting, ${after ? `${after} after another episode, ` : ''}${rs.length - waiting - after} handled`)
   process.exit(waiting ? 1 : 0)
 } else {
   process.stderr.write(`Unknown command "${cmd}".\n\n${USAGE}`)

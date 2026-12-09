@@ -466,7 +466,12 @@ test('owners: answers that leave the episode’s rule as it is send it back to a
   const ep = read(dir, 'ep-020.sil')
   assert.equal(field(ep, 'status'), 'open')
   assert.match(ep, /^  done:\s+2026-12-10 owners answered in v8: R-07 Yes, R-04 Corrected → ep-021$/m)
-  assert.deepEqual(requests(load(dir)).map((r) => [r.episode, r.state]), [['ep-020', 'handled']])
+  assert.deepEqual(requests(load(dir)).map((r) => [r.episode, r.state, r.after]), [['ep-020', 'after', ['ep-021']]],
+    'ep-021, opened by the owner\'s correction, must close before ep-020 can move')
+  const ep21 = join(dir, 'ep-021.sil')
+  writeFileSync(ep21, readFileSync(ep21, 'utf8').replace(/^status:(\s+)open$/m, 'status:$1closed'))
+  assert.deepEqual(requests(load(dir)).map((r) => [r.episode, r.state, r.after]), [['ep-020', 'handled', []]],
+    'once ep-021 closes, ep-020 goes back to a feedback agent')
 })
 
 test('owners: an answer from someone else, or none, leaves the question waiting', (t) => {

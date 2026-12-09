@@ -437,7 +437,9 @@ export function subfields(text) {
 /**
  * Open episodes that a feedback agent left blocked, with who must act and whether
  * they have. A request with a done line is handled: the episode goes back to a
- * feedback agent. An episode without a to line predates routing and is "unrouted".
+ * feedback agent. If the done line names an episode that is still open (one the
+ * owners' answer opened), the state is "after" until that episode closes. An
+ * episode without a to line predates routing and is "unrouted".
  */
 export function requests(model, { to } = {}) {
   const out = []
@@ -448,6 +450,11 @@ export function requests(model, { to } = {}) {
     const word = raw.split(/\s+/)[0]
     const who = !raw ? 'unrouted' : REQUEST_TO.includes(word) ? word : raw
     if (to && who !== to) continue
+    // A done line can name episodes the answer opened ("R-13 Corrected → ep-014").
+    // While one of them is open, this episode must wait for it to close.
+    const after = b.done
+      ? [...new Set(b.done.match(/\bep-\d+\b/g) ?? [])].filter((id) => id !== ep.id && model.episodes[id]?.fields.status === 'open')
+      : []
     out.push({
       episode: ep.id,
       rules: ids(ep.fields.change),
@@ -455,7 +462,8 @@ export function requests(model, { to } = {}) {
       reason: b.reason ?? '',
       request: b.request ?? '',
       done: b.done,
-      state: b.done ? 'handled' : 'waiting',
+      state: !b.done ? 'waiting' : after.length ? 'after' : 'handled',
+      after,
       unknownTo: who !== 'unrouted' && !REQUEST_TO.includes(who),
       toText: raw,
     })
