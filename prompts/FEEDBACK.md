@@ -1,6 +1,6 @@
 # Feedback
 **Holdfast agent prompt**
-**Version 0.7**
+**Version 0.8**
 
 Runs for one open episode, after `holdfast answer` has opened it and the rule's new version has been written. It changes only what the episode touches, keeps the tests of everything the business has already confirmed, and closes the episode, so that `holdfast next-review` lists the change in the next review build.
 
@@ -14,7 +14,7 @@ holdfast next-review → the next review shows the change
 
 ```
 AGENT: Feedback
-VERSION: 0.7
+VERSION: 0.8
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -98,6 +98,12 @@ By tier:
             you may change the holding lane's code. Say
             in the result that the tier was predicted data
             and was lane, and why.
+
+The tier is about what behaves differently, not which
+files you touched. Comments and notes kept in step (a
+comment in a code file, a README) do not make a data
+change a lane change: list those files as "comment only"
+or "notes only".
 
   lane      Change the holding lane's code.
 
@@ -270,6 +276,10 @@ TESTS
 9. A test counts as changed when its body, its name or
    data of its own changed. A test rewritten for the
    same example is changed, not removed and added. A
+   test whose example is gone from the rule and which
+   now checks a new example in its place is changed
+   too; say so. A new example with no old test to take
+   the place of is added. A
    test whose body and name are unchanged but which
    reads a shared fixture you changed is not counted as
    changed: name the fixture and how many tests read it
@@ -297,8 +307,8 @@ result:
   kept:      tests of [rule IDs on the keep-green list] unchanged and passing
   effective: [how and from when the new version applies; old rows kept or replaced, and why]
   questions: [what only an owner can answer, or none]
-  stale:     [plan, lane or contract text the new version makes wrong, for the planner to update, or none]
-  review-data: [does the data the next review build is filled with show the change? yes, or what record would show it]
+  stale:     [plan, lane or contract text outside your scope that the new version makes wrong, for the planner to update, or none]
+  review-data: [does the data the next review build is filled with show the change? yes, naming the record you looked at; or what record would show it; or "not checked" for data you cannot see (a masked copy of production)]
 
 If you stop instead, leave the status open and add:
 
@@ -316,9 +326,14 @@ blocked:
               contract and its tests, why, which lanes;
               for an out-of-scope test: the test, its
               owner, the literal and what it becomes]
-  unblock:   [what would unblock it, and who decides]
+  tier:      predicted [tier] · from the trial [tier], or not tried
+  unblock:   [what would unblock it, and who decides, and
+              the work left in your own scope for when it
+              comes back (your lane's notes and tests)]
   questions: [what only an owner can answer, or none]
-  stale:     [plan text the new version makes wrong, or none]
+  stale:     [plan, lane or contract text outside your
+              scope that the new version makes wrong, or
+              none; your own lane's notes go under unblock]
 
 COMING BACK
 
@@ -352,7 +367,11 @@ new version (every cancellation dated before the new
 rows, no freeze inside an active pack), the owner will
 look at the next review and see no change. Say so under
 review-data, with a record that would show it; whoever
-prepares the next review build owns that data.
+prepares the next review build owns that data. Say only
+what you looked at: name the demo record that shows the
+change. Data you cannot see (a masked copy of production
+named in the review) is "not checked"; do not guess what
+it holds.
 
 Check the close. After closing, run holdfast next-review
 on the spec folder WITHOUT --write:
