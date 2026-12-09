@@ -118,6 +118,10 @@ A feedback agent that cannot finish inside its scope leaves the episode `open` w
 
 `holdfast requests <dir> [--to integration]` lists open blocked episodes, who they wait on, and whether the request is handled (a `done:` line). It exits 1 while any request is waiting. The [Integration request](../prompts/INTEGRATION-REQUEST.md) prompt answers `to: integration` requests.
 
+**To the plan: a contract change.** The [Contract change](../prompts/CONTRACT-CHANGE.md) prompt does the plan's part: it changes the contract's code and own tests, keeps its interface if it can, raises the contract file's `VERSION` and adds a `changes:` line, updates any end-to-end test that writes the rule's old value, and adds `done:`. Tests may then fail only in the lanes that use the contract; the `done:` line lists them, and a feedback agent rebuilds those lanes and closes the episode.
+
+**To the owners: a conflict.** The blocked block also names the `rules:` the owners must settle and one `ask:` for the review page. `holdfast next-review` lists such an episode under the review's `asks:` and shows its rules again, confirmed ones included; the review page puts the question first and asks about each rule. When `holdfast answer` applies that review's answers, an owner's answer to any of those rules adds a `done:` line to the episode. If the owner gave the episode's own rule a new version, the episode becomes `status: superseded` with `superseded-by:` the new episode, and drops out of requests and reviews; otherwise it goes back to a feedback agent.
+
 ---
 
 ## Changes to `spec`

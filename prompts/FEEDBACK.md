@@ -1,6 +1,6 @@
 # Feedback
 **Holdfast agent prompt**
-**Version 0.9**
+**Version 0.10**
 
 Runs for one open episode, after `holdfast answer` has opened it and the rule's new version has been written. It changes only what the episode touches, keeps the tests of everything the business has already confirmed, and closes the episode, so that `holdfast next-review` lists the change in the next review build.
 
@@ -14,7 +14,7 @@ holdfast next-review → the next review shows the change
 
 ```
 AGENT: Feedback
-VERSION: 0.9
+VERSION: 0.10
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -50,7 +50,10 @@ BEFORE YOU START
    the old version, and revised-in names the review whose
    answer produced it.
 3. Run holdfast impact on the spec folder and the episode.
-   Note the tier, the lane or contract that holds the
+   Where it disagrees with the episode's affects lines
+   (written when the episode opened, before later plan
+   changes), impact wins: say so under stale. Note the
+   tier, the lane or contract that holds the
    rule, the lanes to rebuild or retest, and the settled
    rules whose tests must stay green (keep green). The
    keep-green list may say none: then the holding lane
@@ -125,18 +128,26 @@ list depends on them. Where impact or the episode says
 First time: the contract file still has the version the
 lanes were built on. Write a contract change request
 under blocked (what changes in the contract and its own
-tests, why, which lanes are affected and how), leave the
-episode open, and stop. Change nothing in the build.
+tests, why, which lanes are affected and how), with
+to: plan, leave the episode open, and stop. Change
+nothing in the build. The Contract change prompt answers
+it.
 
 After the re-freeze: the episode comes back to you with a
-done line in its blocked block, when the contract file
-has a higher VERSION, says the new version of the rule,
-and the contract's code and tests have been changed by
-the contract pass. Check that all three are true. Then
-treat each
+done line from the plan, when the contract file has a
+higher VERSION, says the new version of the rule, and
+the contract's code and tests have been changed by the
+contract pass. Check that all three are true. The suite
+will not pass when you start: tests may fail in the
+lanes on the rebuild list, because they were built
+against the old version. The done line lists them. Check
+that every failing test is one it lists, in a lane on
+the rebuild list; anything else, stop and say so. Write
+the failing count down as your "before". Then treat each
 lane on the rebuild list as a lane-tier change, in the
-order of the plan, and close the episode as usual, naming
-the contract version in the result.
+order of the plan, and close the episode as usual when
+the whole suite passes, naming the contract version in
+the result.
 
 ─────────────────────────────────────────────────────────
 
@@ -335,6 +346,13 @@ blocked:
               plan (a contract change: the plan re-freezes
               it), or owners (a conflict or contradiction
               only the business can settle)]
+  rules:     [for owners: every rule they must settle,
+              your own first, such as R-12, R-13]
+  ask:       [for owners: one question the owner can
+              answer on the review page, naming the case
+              and what each rule says, such as "For a
+              6:00 pm class cancelled at 6:10 pm, is the
+              fee $15 (R-12) or $20 (R-13)?"]
   request:   [for a contract change: what changes in the
               contract and its tests, why, which lanes;
               for an out-of-scope test: the test, its
@@ -349,6 +367,16 @@ blocked:
               none; your own lane's notes go under unblock]
 
 COMING BACK
+
+From the owners: their done line says how they answered
+in a review (for example "R-12 Yes, R-13 Corrected →
+ep-014"). If they gave your own rule a new answer,
+holdfast answer has already marked your episode
+superseded, and it is not yours: stop. Otherwise read
+the rules again: they say what the owners decided. If
+the done line names another open episode for a rule on
+your keep-green list, that episode must close first, or
+its old tests will block you again: stop and say so.
 
 When the other owner has acted, they add a done line to
 the blocked block (what changed, in which files, and how

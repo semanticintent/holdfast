@@ -48,6 +48,13 @@ export function render(model, data, { production = false } = {}) {
   let n = 0
   const rows = []
   const questionRows = []
+  // Questions an episode put to the owners: "ep-013 → which fee applies after the start?"
+  const askLines = list(latest.fields.asks).map((l) => String(l))
+  const askedRules = new Set(askLines.flatMap((l) => {
+    const ep = model.episodes[l.trim().split(/\s+/)[0]]
+    const b = ep ? String(ep.fields.blocked ?? '') : ''
+    return [...ids(ep?.fields.change), ...(b.match(/^rules:.*$/m)?.[0].match(/R-\d+/g) ?? [])]
+  }))
   for (const section of data.sections ?? []) {
     let html = `<div class="card"><h2>${esc(section.heading)}</h2>`
     for (const row of section.rows ?? []) {
@@ -60,7 +67,8 @@ export function render(model, data, { production = false } = {}) {
         `<div class="explain" id="${id}">Rule <code>${esc(rule.id)}</code> "${esc(rule.fields.statement)}"${statusTag(rule)}<br>` +
         `Inputs: ${esc(row.inputs)}</div>`
       // Ask only what this review shows: a rule waiting for its rebuild was already answered.
-      if (['assumed', 'shown'].includes(rule.fields.status) && ids(latest.fields.shown).includes(rule.id)) questionRows.push({ row, rule })
+      // A settled rule is asked again only when an episode put a question to its owner (asks).
+      if ((['assumed', 'shown'].includes(rule.fields.status) || askedRules.has(rule.id)) && ids(latest.fields.shown).includes(rule.id) && !questionRows.some((q) => q.rule === rule)) questionRows.push({ row, rule })
     }
     rows.push(html + '</div>')
   }
@@ -82,11 +90,19 @@ export function render(model, data, { production = false } = {}) {
         <span class="status locked">locked</span> part of the contract</div>`
     : ''
 
+  // A rule asked by an episode but not on this screen's rows is still asked, from its example.
+  for (const id of askedRules) {
+    const rule = model.rules[id]
+    if (rule && ids(latest.fields.shown).includes(id) && !questionRows.some((q) => q.rule === rule)) questionRows.push({ row: {}, rule })
+  }
+  const askIntro = askLines.length
+    ? `<div class="owner-ask"><p><strong>Only you can answer this.</strong></p>${askLines.map((l) => `<p>${esc(l.replace(/^\S+\s*→\s*/, ''))}</p>`).join('')}<p class="small">Answer each rule below: Yes if it stands as written, No if it should change, and say how.</p></div>`
+    : ''
   const questions = el('questions-panel', 'div', 'card',
-    `<h2>Questions on this screen</h2>` +
+    `<h2>Questions on this screen</h2>` + askIntro +
     (questionRows.length === 0 ? '<p>No open questions.</p>' : questionRows.map(({ row, rule }, i) => {
       const shownIn = reviewsShowing(model, rule.id)
-      const meta = `Rule ${rule.id} · ${rule.fields.status === 'shown' ? `shown ${shownIn.length}×, no answer` : `new in ${latest.id}`}`
+      const meta = `Rule ${rule.id} · ${askedRules.has(rule.id) && ['confirmed', 'locked'].includes(rule.fields.status) ? `${rule.fields.status}, asked again: two rules disagree` : rule.fields.status === 'shown' ? `shown ${shownIn.length}×, no answer` : `new in ${latest.id}`}`
       const open = list(rule.fields.open)
       const options = list(rule.fields.options)
       const text = esc(row.case ?? list(rule.fields.examples)[0])

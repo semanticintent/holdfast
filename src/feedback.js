@@ -93,7 +93,7 @@ export function setField(text, key, value, after) {
   const m = text.match(anchor)
   if (!m) throw new Error(`cannot place ${key}: no ${after} field`)
   const width = m[1].length
-  const line = `${key}:`.padEnd(width) + value
+  const line = (`${key}:`.length >= width ? `${key}: ` : `${key}:`.padEnd(width)) + value
   return text.replace(anchor, (all) => `${all}\n${line}`)
 }
 
@@ -108,6 +108,26 @@ export function setList(text, key, items) {
 
 export function removeBlock(text, key) {
   return text.replace(new RegExp(`\\n?^${esc(key)}:\\n(?:[ \\t]+.*\\n?)*`, 'm'), '').replace(/\n*$/, '\n')
+}
+
+/** Add an indented "sub: value" line at the end of a block such as blocked:. */
+export function appendToBlock(text, key, line) {
+  return text.replace(blockRe(key), (m) => m.replace(/\n?$/, `\n  ${line}\n`))
+}
+
+/** Open episodes blocked to the owners and not yet answered: { ep, rules, ask }. */
+export function ownerQuestions(model) {
+  const out = []
+  for (const ep of Object.values(model.episodes).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (ep.fields.status !== 'open' || !ep.fields.blocked) continue
+    const b = subfields(ep.fields.blocked)
+    if ((b.to ?? '').trim().split(/\s+/)[0] !== 'owners' || b.done) continue
+    const own = ids(ep.fields.change)
+    const named = String(b.rules ?? '').match(/R-\d+/g) ?? []
+    const rules = [...new Set([...own, ...named])].filter((r) => model.rules[r])
+    out.push({ ep: ep.id, rules, ask: (b.ask ?? b.questions ?? '').split('\n')[0].trim() })
+  }
+  return out
 }
 
 export function appendToList(text, key, item) {
@@ -247,6 +267,29 @@ export function applyAnswers(dir, input) {
 
   if (errors.length) return { ok: false, errors, failures: [], files, log, todo }
 
+  // Owner questions this review asked: the owner's answers settle or supersede the episode.
+  const asked = ids(review.fields.asks)
+  for (const q of ownerQuestions(model).filter((q) => asked.includes(q.ep))) {
+    const mine = (input.answers ?? []).filter((a) => q.rules.includes(a.rule) && a.role === model.rules[a.rule].fields.owner)
+    if (!mine.length) { log.push(`${q.ep}: asked in ${review.id}, no owner answer yet; still waiting on the owners`); continue }
+    const opened = Object.keys(files).filter((n) => /^ep-\d+\.sil$/.test(n) && !model.episodes[n.slice(0, -4)])
+      .map((n) => ({ id: n.slice(0, -4), rule: ids([files[n].match(/^change:\n\s+(.*)$/m)?.[1] ?? ''])[0] }))
+    const summary = mine.map((a) => `${a.rule} ${a.answer}${opened.find((o) => o.rule === a.rule) ? ` → ${opened.find((o) => o.rule === a.rule).id}` : ''}`).join(', ')
+    const own = ids(model.episodes[q.ep].fields.change)
+    const replacedBy = opened.find((o) => own.includes(o.rule))
+    const epFile = byId[q.ep]
+    let t = files[epFile] ?? readFileSync(join(dir, epFile), 'utf8')
+    t = appendToBlock(t, 'blocked', `done:      ${date} owners answered in ${review.id}: ${summary}`)
+    if (replacedBy) {
+      t = setField(t, 'status', 'superseded')
+      t = setField(t, 'superseded-by', replacedBy.id, 'status')
+      log.push(`${q.ep}: superseded by ${replacedBy.id} (the owner gave ${own.join(', ')} a new answer)`)
+    } else {
+      log.push(`${q.ep}: owners answered (${summary}); back to a feedback agent`)
+    }
+    files[epFile] = t
+  }
+
   const failures = checkWith(dir, files)
   return { ok: failures.length === 0, errors, failures, files, log, todo }
 }
@@ -290,7 +333,7 @@ export function nextReview(dir, opts) {
   const listed = new Set(model.reviews.flatMap((r) => ids(r.fields.changed)))
   const unlisted = Object.values(model.episodes).filter((e) => !listed.has(e.id)).sort((a, b) => a.id.localeCompare(b.id))
   const ready = unlisted.filter((e) => e.fields.status === 'closed')
-  for (const e of unlisted.filter((e) => e.fields.status !== 'closed')) {
+  for (const e of unlisted.filter((e) => !['closed', 'superseded'].includes(e.fields.status))) {
     warnings.push(`${e.id} is ${e.fields.status ?? 'not closed'}: its change is not in this build, so ${id} leaves it out. Rebuild, close it, and it goes in the next review.`)
   }
   const firstLine = (v) => String(list(v)[0] ?? '').split('\n')[0].trim()
@@ -298,10 +341,13 @@ export function nextReview(dir, opts) {
   const changedRules = ready.flatMap((e) => ids(e.fields.change)).filter((r) => model.rules[r])
 
   // A rule with an open episode waits: its new version is not built, and its owner has already answered.
-  const waiting = new Set(unlisted.filter((e) => e.fields.status !== 'closed').flatMap((e) => ids(e.fields.change)))
+  const waiting = new Set(unlisted.filter((e) => e.fields.status === 'open').flatMap((e) => ids(e.fields.change)))
   const pendingIds = Object.values(model.rules).filter((r) => ['assumed', 'shown'].includes(r.fields.status)).map((r) => r.id)
   for (const r of pendingIds.filter((r) => waiting.has(r))) log.push(`${r}: waits for its open episode; not shown in ${id}`)
-  const shown = [...new Set([...pendingIds.filter((r) => !waiting.has(r)), ...changedRules])].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+  // Episodes blocked to the owners: their rules are asked again, with the episode's question.
+  const asks = ownerQuestions(model)
+  for (const q of asks) log.push(`${q.ep}: asks the owners about ${q.rules.join(', ')}`)
+  const shown = [...new Set([...pendingIds.filter((r) => !waiting.has(r)), ...changedRules, ...asks.flatMap((q) => q.rules)])].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
 
   const goLive = opts.goLive ?? latest?.fields['go-live']
   if (pendingIds.length && !goLive) errors.push(`${pendingIds.length} rules are still assumed or shown; give a go-live date`)
@@ -328,7 +374,7 @@ data:      ${data ?? ''}
 ${goLive ? `go-live:   ${goLive}\n` : ''}
 shown:
 ${shown.map((r) => `  - ${r}`).join('\n')}
-${changed.length ? `\nchanged:\n${changed.map((c) => `  - ${c}`).join('\n')}\n` : ''}`
+${changed.length ? `\nchanged:\n${changed.map((c) => `  - ${c}`).join('\n')}\n` : ''}${asks.length ? `\nasks:\n${asks.map((q) => `  - ${q.ep} → ${q.ask || 'which of ' + q.rules.join(', ') + ' stands?'}`).join('\n')}\n` : ''}`
   files[`${id}.review.sil`] = review
   log.push(`${id}: shows ${shown.join(', ') || 'no rules'}${changed.length ? `; lists ${ready.map((e) => e.id).join(', ')}` : '; no rebuilt episodes to list'}`)
 

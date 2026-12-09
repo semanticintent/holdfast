@@ -390,3 +390,89 @@ test('requests: an unknown to is flagged, not dropped', (t) => {
   assert.equal(r.to, 'the database team')
   assert.equal(r.unknownTo, true)
 })
+
+// ─── owners route ────────────────────────────────────────────────────────────
+
+const ASK = 'Is a weekday guest refused, or charged a day pass?'
+/** A copy of the example with ep-020 (R-07) blocked to the owners over R-07 and R-04, and the next review written. */
+function ownersCopy(t, { review = true } = {}) {
+  const dir = copy(t)
+  writeFileSync(join(dir, 'ep-020.sil'), `CONSTRUCT  episode
+ID         ep-020
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   open
+
+change:
+  R-07 Flex Monthly members get 2 guest passes a month, Friday to Sunday
+
+reason:
+  Membership manager answered Corrected
+
+affects:
+  R-07     → version 2
+
+blocked:
+  reason:    keep-green conflict
+  to:        owners
+  rules:     R-07, R-04
+  ask:       ${ASK}
+`)
+  if (review) {
+    const res = nextReviewToDir(dir, { id: 'v8', date: '2026-12-10', data: 'demo data' })
+    assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  }
+  return dir
+}
+const MM = 'membership manager'
+const corrected07 = { rule: 'R-07', role: MM, answer: 'Corrected', comment: 'weekends only after all', replacement: { statement: 'Flex Monthly members get 2 guest passes a month, weekends only', examples: ['Saturday guest visit → pass used'] } }
+
+test('owners: next review asks the episode’s question and shows its rules, settled ones too', (t) => {
+  const dir = ownersCopy(t)
+  const v8 = read(dir, 'v8.review.sil')
+  assert.match(v8, /^shown:\n(?:  - .*\n)*  - R-07\n/m, 'R-07 is confirmed, and shown again only because the owners were asked')
+  assert.match(v8, new RegExp(`^asks:\\n  - ep-020 → ${ASK.replace('?', '\\?')}$`, 'm'))
+  assert.deepEqual(check(load(dir)).failures, [])
+})
+
+test('owners: the page puts the question first and asks about a confirmed rule', (t) => {
+  const dir = ownersCopy(t)
+  const data = JSON.parse(readFileSync(join(EXAMPLES, 'data/membership.account.json'), 'utf8'))
+  const { html } = render(load(dir), data)
+  assert.match(html, /Only you can answer this/)
+  assert.ok(html.includes(ASK))
+  assert.match(html, /Rule R-07 · confirmed, asked again: two rules disagree/)
+})
+
+test('owners: a new answer to the episode’s own rule supersedes the episode', (t) => {
+  const dir = ownersCopy(t)
+  const res = applyAnswersToDir(dir, { review: 'v8', answers: [corrected07, { rule: 'R-04', role: MM, answer: 'Yes' }] })
+  assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  const ep = read(dir, 'ep-020.sil')
+  assert.equal(field(ep, 'status'), 'superseded')
+  assert.equal(field(ep, 'superseded-by'), 'ep-021')
+  assert.match(ep, /^  done:\s+2026-12-10 owners answered in v8: R-07 Corrected → ep-021, R-04 Yes$/m)
+  assert.deepEqual(requests(load(dir)), [], 'a superseded episode is no longer a request')
+  const next = nextReview(dir, { id: 'v9', date: '2026-12-11', data: 'demo data' })
+  assert.ok(!next.warnings.some((w) => w.startsWith('ep-020')), 'a superseded episode is not warned about')
+})
+
+test('owners: answers that leave the episode’s rule as it is send it back to a feedback agent', (t) => {
+  const dir = ownersCopy(t)
+  const res = applyAnswersToDir(dir, { review: 'v8', answers: [{ rule: 'R-07', role: MM, answer: 'Yes' }, { rule: 'R-04', role: MM, answer: 'Corrected', comment: 'freezes count', replacement: { statement: 'Members get 10% off after 12 months, freezes included', examples: ['member 12 months → 10% off'] } }] })
+  assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  const ep = read(dir, 'ep-020.sil')
+  assert.equal(field(ep, 'status'), 'open')
+  assert.match(ep, /^  done:\s+2026-12-10 owners answered in v8: R-07 Yes, R-04 Corrected → ep-021$/m)
+  assert.deepEqual(requests(load(dir)).map((r) => [r.episode, r.state]), [['ep-020', 'handled']])
+})
+
+test('owners: an answer from someone else, or none, leaves the question waiting', (t) => {
+  const dir = ownersCopy(t)
+  const res = applyAnswersToDir(dir, { review: 'v8', answers: [{ rule: 'R-07', role: 'front desk lead', answer: 'No', comment: 'not my call' }] })
+  assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  assert.doesNotMatch(read(dir, 'ep-020.sil'), /done:/)
+  assert.ok(res.log.some((l) => /ep-020: asked in v8, no owner answer yet/.test(l)))
+})

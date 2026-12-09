@@ -66,6 +66,7 @@ export function check(model) {
   for (const rv of reviews) {
     for (const id of ids(rv.fields.shown)) if (!rules[id]) fail(2, rv.id, `rule ${id} not found`)
     for (const id of ids(rv.fields.changed)) if (!episodes[id]) fail(2, rv.id, `episode ${id} not found`)
+    for (const id of ids(rv.fields.asks)) if (!episodes[id]) fail(2, rv.id, `asks: episode ${id} not found`)
   }
 
   // 6. Once a review build exists, pending rules need a go-live date on the latest review.
