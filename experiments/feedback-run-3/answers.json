@@ -1,0 +1,4 @@
+{ "review": "v8", "date": "2026-12-09", "answers": [
+  { "rule": "R-09", "role": "membership manager", "answer": "Corrected", "comment": "4 weeks a year, members keep asking",
+    "replacement": { "statement": "A member can freeze their membership for up to 4 weeks per calendar year",
+      "examples": ["4 weeks frozen in July → no freeze left until 1 January", "5th week requested → refused"] } } ] }

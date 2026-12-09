@@ -45,4 +45,4 @@ Running the episode through `holdfast answer` first found one bug, fixed before 
 
 ## Limits
 
-Two episodes, one build, both changes inside one lane. A contract-tier change, which should stop and request the change, and a conflict with a confirmed rule's tests are not tested yet.
+Two episodes, one build, both changes inside one lane. [Run 3](../feedback-run-3/) tried a contract-tier change; a conflict with a confirmed rule's tests is not tested yet.

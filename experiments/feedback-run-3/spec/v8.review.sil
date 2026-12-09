@@ -1,0 +1,13 @@
+CONSTRUCT  review
+ID         v8
+VERSION    1
+─────────────────────────────────────────
+date:      2026-12-09
+data:      copy of production, 2026-12-08, masked
+go-live:   2026-12-18
+
+shown:
+  - R-04
+  - R-09
+  - R-12
+  - R-15

@@ -1,0 +1,59 @@
+CONSTRUCT  episode
+ID         ep-009
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v8
+status:   open
+
+change:
+  R-09 A member can freeze their membership for up to 4 weeks per calendar year
+
+reason:
+  Membership manager answered Corrected: "4 weeks a year, members keep asking"
+
+affects:
+  R-09               → version 2, confirmed; a frozen contract changes: re-freeze it, then rebuild every lane that uses it
+  C-04               → holds it (contract, owns src/contracts/freeze-allowance/): re-freeze
+  L-01               → rebuild (uses C-04)
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-09
+
+blocked:
+  contract change: impact places R-09 in the contract tier. The allowance is
+  held by C-04 (src/contracts/freeze-allowance/), which is frozen; FEEDBACK may
+  not change a contract. Nothing in the build was changed. Suite before: 138/138
+  passing.
+  contract change request (C-04, version 1 → 2):
+    what:  C-04 "whether a requested freeze fits within 3 weeks per calendar
+           year" becomes 4 weeks (28 days). In code: FREEZE_WEEKS_PER_YEAR 3 → 4
+           in src/contracts/freeze-allowance/freeze-allowance.ts (ALLOWED_DAYS
+           follows), its comments and README (21 days → 28 days), and the
+           contract's own tests rewritten from the R-09 v2 examples:
+           "R-09 v2: 4 weeks frozen in July → no freeze left until 1 January",
+           "R-09 v2: 5th week requested → refused"; boundary test "exactly
+           reaching 3 weeks" becomes 4 weeks (28 days), and test data that is
+           over the limit only at 3 weeks (e.g. a fresh 4-week freeze refused,
+           a 1-week request after 3 weeks in July) needs data at 4/5 weeks.
+           The function signatures do not change.
+    why:   R-09 version 2 (owner's answer in v8): up to 4 weeks per calendar
+           year. The value lives only in C-04.
+    lanes: L-01 (the only user of C-04): rebuild/retest. Its code reads the
+           constant, so the account section follows without code change, but
+           L-01 tests carry 3-week data and expected text: "R-09 example: 3
+           weeks frozen in July ...", the refused 1-week-after-July test, the
+           account-section tests expecting "0 weeks of 3 weeks" (TEST-M-001
+           then has 3 days left) and "2 weeks of 3 weeks", and possibly the
+           R-04 test "froze 3 weeks in July" (R-04 is not about the allowance;
+           should be unaffected). C-03 fixtures (TEST_FREEZES) are contract
+           data too and stay as they are.
+  unblock: the planner re-freezes C-04 at version 2 through the plan (C-04
+  describes text says 3 weeks), then FEEDBACK rebuilds L-01 against it.
+  Owners decide two things first (see questions below).
+  questions for the owner (membership manager):
+    - from when does 4 weeks apply? The plan gives no production date for R-09.
+    - the allowance is worked out each time it is read, per calendar year: once
+      changed, every member who already used 3 weeks in 2026 gets one more week
+      in 2026 too (the account screen will show it). Is that right, or should
+      4 weeks start from 1 January 2027?

@@ -56,7 +56,7 @@ export function impact(model, ruleId) {
 const TIER_TEXT = {
   data: 'values only: change its rows or config; no lane code should change if the value names stay the same',
   lane: 'one lane’s code changes',
-  contract: 'a frozen contract changes: re-freeze it, then rebuild every lane that uses it',
+  contract: 'a frozen contract changes: the plan re-freezes it (not a feedback agent), then every lane that uses it is rebuilt',
 }
 
 /** Lines for an episode's affects: block, and for the impact command. */

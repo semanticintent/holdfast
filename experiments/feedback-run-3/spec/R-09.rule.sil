@@ -1,0 +1,20 @@
+CONSTRUCT  rule
+ID         R-09
+VERSION    2
+─────────────────────────────────────────
+statement:         A member can freeze their membership for up to 4 weeks per calendar year
+spec:              membership.billing
+status:            confirmed
+owner:             membership manager
+likely-to-change:  low
+lives:             contract
+source:            Owner's answer in v8 (ep-009). Version 1: A member can freeze their membership for up to 3 weeks per calendar year
+revised-in:        v8
+
+examples:
+  - 4 weeks frozen in July → no freeze left until 1 January
+  - 5th week requested → refused
+
+answers:
+  - v3 · membership manager · Yes
+  - v8 · membership manager · Corrected · "4 weeks a year, members keep asking"
