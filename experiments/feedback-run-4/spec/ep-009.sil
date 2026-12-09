@@ -4,7 +4,7 @@ VERSION    1
 ─────────────────────────────────────────
 date:     2026-12-09
 trigger:  owner answer in review build v7
-status:   open
+status:   closed
 
 change:
   R-12 Cancelling a class less than 6 hours before it starts costs $15
@@ -29,3 +29,15 @@ blocked:
   unblock:   the integration pass (plan owner) updates or de-literalises the two e2e tests; then this episode comes back to the feedback agent, which replaces the two R-12 rows (same date 2026-01-01), rewrites L-03's tests from the v2 examples (1:00 pm → $15 fee; 11:30 am → no fee), moves the boundary test to exactly 6 hours, and updates L-03's README and decisions.ts comments.
   questions: none for the owner. (No production date is needed: the build has not gone live, so the v1 rows never charged anyone and are replaced.)
   stale:     plan risks "exactly ... at 4 hours ... which side applies" and L-03 check "cancellation exactly 4 hours before start" now mean 6 hours; tests/e2e literals as above. Inside L-03 (fixed when unblocked): README "feeCents (1000) and windowMinutes (240)" and "Exactly 4 hours", decisions.ts boundary comment "less than 4 hours".
+
+result:
+  tier:      predicted data · actual data (rows only; no lane code changed)
+  files:     data/rules/R-12.json (feeCents 1000 → 1500, windowMinutes 240 → 360); src/lanes/classes/classes.test.ts; src/lanes/classes/README.md (values and boundary note); src/lanes/classes/decisions.ts (boundary comment only, isLate unchanged)
+  tests:     7 changed, 0 added, 0 removed · suite 84/84 before, 84/84 after
+             changed: "fee amount and window come from data/rules/R-12.json" (expects 1500/360); "changing an R-12 row changes the fee with no code change" (test values now 2500/480 with an 11:30 cancellation, since 1500/360 are now the shipped values); "R-12 v2: 6:00 pm Spin cancelled at 1:00 pm → $15 fee" and "R-12 v2: 6:00 pm Spin cancelled at 11:30 am → no fee" (rewritten from the v1 examples); boundary test now exactly 6 hours → no fee, 5:59 → fee; "Classes unavailable after a fee was recorded" expects $15.00; "account section lists late-cancellation fees charged this month" expects $15.00 and its no-fee case moves from 1:00 pm to 11:30 am (1:00 pm is late under v2; rule 8)
+             shared fixture data/rules/R-12.json: read unchanged by the other L-03 tests (6 C-05 conformance tests and 4 more) and by tests/e2e/account.test.ts, whose 2 fee assertions now read the value from it (integration pass's change) and pass
+  kept:      keep-green list is none; every test outside L-03 unchanged and passing
+  effective: the two R-12 rows are replaced, keeping their date 2026-01-01. The episode date 2026-12-09 is before go-live 2026-12-18 (v7), so the v1 rows never charged anyone. No fees are recorded in the shipped store (data/classes/fees.json is empty); a fee already recorded keeps its amount, since fees are stored once per booking
+  questions: none
+  stale:     plan risks "exactly at ... 4 hours ... which side applies" now means 6 hours; L-03 check "cancellation exactly 4 hours before start gets the result chosen for that boundary" now means 6 hours
+  review-data: partly. DEMO-BK-1 (6:00 pm Spin cancelled 3:05 pm) now shows a $15.00 fee, so the new amount is visible. The new window is not: DEMO-BK-2 (6:00 pm Yoga cancelled 9:00 am) is no fee under both versions, and no demo cancellation falls 4 to 6 hours before start. A cancellation such as a 6:00 pm class cancelled at 1:00 pm would show it; the review data (src/app/main.ts) belongs to the integration pass

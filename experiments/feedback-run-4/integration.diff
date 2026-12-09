@@ -1,0 +1,58 @@
+--- account.test.before.ts	2026-12-09 05:46:17
++++ app/tests/e2e/account.test.ts	2026-12-09 05:46:17
+@@ -1,6 +1,6 @@
+ import { test, after } from 'node:test';
+ import assert from 'node:assert/strict';
+-import { mkdtempSync, rmSync } from 'node:fs';
++import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+ import { tmpdir } from 'node:os';
+ import { join } from 'node:path';
+ import { createApp, createRequestHandler, seedDemo, start, DEMO_MEMBER_ID, DEMO_MONTH, DEMO_TODAY } from '../../src/app/main.ts';
+@@ -23,6 +23,17 @@
+ const post = (path: string) => new Request(`http://desk.test${path}`, { method: 'POST' });
+ const accountPath = `/members/${DEMO_MEMBER_ID}/account?month=${DEMO_MONTH}`;
+ 
++// R-12's fee is not locked: read it from the rows L-03 ships, never as a literal,
++// so an owner's answer to R-12 stays inside L-03. The demo cancellation is dated 2026-12-03.
++const DEMO_CANCELLED_ON = '2026-12-03';
++type Row = { ruleKey: string; valueName: string; value: number; effectiveFrom: string };
++const r12Rows = JSON.parse(readFileSync(new URL('../../data/rules/R-12.json', import.meta.url), 'utf8')) as Row[];
++const LATE_FEE_CENTS = r12Rows
++  .filter((r) => r.valueName === 'feeCents' && r.effectiveFrom <= DEMO_CANCELLED_ON)
++  .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
++  .at(-1)!.value;
++const dollars = (cents: number) => `\\$${(cents / 100).toFixed(2).replace('.', '\\.')}`;
++
+ test('front desk opens one demo member account and sees fee, fees charged, guest passes, freeze weeks remaining and training packs together', async () => {
+   const { handle } = demoApp();
+   const res = await handle(get(accountPath));
+@@ -33,7 +44,7 @@
+   assert.match(html, /<dt>Monthly fee<\/dt><dd>\$53\.10<\/dd>/);
+   assert.match(html, /<dt>Discount applied<\/dt><dd>10% loyalty discount/);
+   assert.match(html, /Fees charged this month \(2026-12\)/);
+-  assert.match(html, /<td>late-cancellation<\/td><td>2026-12-03T15:05<\/td><td>\$10\.00<\/td>/);
++  assert.match(html, new RegExp(`<td>late-cancellation</td><td>2026-12-03T15:05</td><td>${dollars(LATE_FEE_CENTS)}</td>`));
+   assert.match(html, /<dt>Guest passes remaining this month<\/dt><dd>1 of 2<\/dd>/);
+   assert.match(html, /<dt>Freeze weeks remaining in 2026<\/dt><dd>2 weeks of 3 weeks<\/dd>/);
+   assert.match(html, /<td>4 of 5<\/td><td>2027-01-31<\/td><td>Active<\/td>/);
+@@ -52,17 +63,17 @@
+   const body = (await res.json()) as { status: string; totalCents: number; payments: string };
+   assert.equal(body.status, 'charged');
+   assert.equal(body.payments, 'stand-in');
+-  assert.equal(body.totalCents, 5310 + 1000);
++  assert.equal(body.totalCents, 5310 + LATE_FEE_CENTS);
+   assert.equal(payments.received.length, 1);
+   assert.deepEqual(
+     payments.received[0]!.lines.map((l) => [l.kind, l.amountCents, l.reference]),
+     [
+       ['monthly-fee', 5310, `MC-${DEMO_MEMBER_ID}-${DEMO_MONTH}-FEE`],
+-      ['late-cancellation', 1000, 'LC-DEMO-BK-1'],
++      ['late-cancellation', LATE_FEE_CENTS, 'LC-DEMO-BK-1'],
+     ],
+   );
+   const html = await (await handle(get(accountPath))).text();
+-  assert.match(html, /Charged \$63\.10 for 2026-12/);
++  assert.match(html, new RegExp(`Charged ${dollars(5310 + LATE_FEE_CENTS)} for 2026-12`));
+ });
+ 
+ test('Classes unavailable at charge time: no charge is sent and the front desk sees why', async () => {
