@@ -1,6 +1,6 @@
 # Feedback
 **Holdfast agent prompt**
-**Version 0.4**
+**Version 0.5**
 
 Runs for one open episode, after `holdfast answer` has opened it and the rule's new version has been written. It changes only what the episode touches, keeps the tests of everything the business has already confirmed, and closes the episode, so that `holdfast next-review` lists the change in the next review build.
 
@@ -14,7 +14,7 @@ holdfast next-review → the next review shows the change
 
 ```
 AGENT: Feedback
-VERSION: 0.4
+VERSION: 0.5
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -134,18 +134,27 @@ Do not rewrite the past: a fee already charged, or a
 pass already used, under the old version stays as it was.
 
 If rule rows carry an effective-from date, first ask of
-each old row: has it taken effect?
+each old row: has it taken effect? Find the go-live date
+in the latest review (its go-live field).
 
-  Not yet (its date is after the episode's date, such as
-  a go-live date): it was never applied. Replace it with
-  the new version's row. Keep its date unless the plan
-  gives the rule a different one.
+  Not yet: the episode's date is before go-live (nothing
+  has run in production, whatever the row's own date
+  says), or the row's date is after the episode's date.
+  It never charged anyone. Replace it with the new
+  version's row. Keep its date unless the plan gives the
+  rule a different one.
 
-  Yes (its date is on or before the episode's date): it
-  applied, and records may depend on it. Keep it, and add
-  the new version's rows from the date the plan gives for
-  the rule's next review build, or otherwise from the
+  Yes: the build is live (the episode's date is on or
+  after go-live) and the row's date is on or before the
+  episode's date. It applied, and records may depend on
+  it. Keep it, and add the new version's rows from the
+  date the plan gives for the rule, or otherwise from the
   episode's date.
+
+A row dated before go-live in a build that has not gone
+live is test and review data, not history. Two builds of
+one plan must not give different answers because one of
+them happened to date its rows earlier.
 
 Then check the dates together. A new row must not be
 dated before an old row that stays, or the old version
@@ -162,6 +171,30 @@ Never invent one.
 
 Config without dates: change the value, and say in the
 result that the old value is not kept.
+
+Example dates. An example's date is part of the case it
+describes (a fee worked out on 1 Dec, a pack bought on
+2 Nov), not the date the new version starts. Before
+go-live, every example must hold as written with the
+rows the build ships: if a row's date would make an
+example fall under the old version, the row is wrong,
+not the example. After go-live, if an example is dated
+before the new version applies, do not move the new
+version earlier to fit it: test the example with the new
+version in force on that date (test rows, or the lane's
+as-of input), and ask the owner under questions which
+date is meant.
+
+Named choices. An open question the plan kept as a named
+choice (a switch with both options already built) often
+lives in the lane's code, not its rule table, even when
+the rule's other values are rows. Changing it is lane
+tier however impact predicted it: report the actual tier
+as "lane (named choice)", change only the switch and
+what it documents, and remove nothing of the other
+option's code unless a test of it is gone and the code
+is now unreachable; say which. A switch has no date: it
+applies at once, like config without dates.
 
 A rule worked out each time it is read (an expiry date,
 a balance) reaches old records too: a pack bought last
@@ -206,8 +239,12 @@ TESTS
    result. That is not weakening; quietly dropping the
    case would be.
 8. A test counts as changed when its body, its name or
-   the data it uses changed. A test rewritten for the
-   same example is changed, not removed and added.
+   data of its own changed. A test rewritten for the
+   same example is changed, not removed and added. A
+   test whose body and name are unchanged but which
+   reads a shared fixture you changed is not counted as
+   changed: name the fixture and how many tests read it
+   on a line of its own under tests.
 9. Some tests check a choice the plan left open (the
    option the build used until the owner answered).
    When the owner chooses another option, those tests
@@ -230,6 +267,7 @@ result:
   effective: [how and from when the new version applies; old rows kept or replaced, and why]
   questions: [what only an owner can answer, or none]
   stale:     [plan, lane or contract text the new version makes wrong, for the planner to update, or none]
+  review-data: [does the data the next review build is filled with show the change? yes, or what record would show it]
 
 If you stop instead, leave the status open and add:
 
@@ -248,6 +286,24 @@ holdfast next-review lists only closed episodes, so a
 closed episode is a promise that the next review build
 shows the change.
 
+Review data. The demo or masked data the review build is
+filled with is usually outside your scope (integration or
+the plan). Do not change it. If none of it reaches the
+new version (every cancellation dated before the new
+rows, no freeze inside an active pack), the owner will
+look at the next review and see no change. Say so under
+review-data, with a record that would show it; whoever
+prepares the next review build owns that data.
+
+Check the close. After closing, run holdfast next-review
+on the spec folder WITHOUT --write:
+
+  holdfast next-review <spec dir> --id check --date <episode date>
+
+Your episode must be listed under changed, and every
+check must pass. Never run it with --write: writing the
+next review is not the feedback agent's work.
+
 ─────────────────────────────────────────────────────────
 
 REPORT
@@ -259,6 +315,7 @@ End with a short summary for the person who runs you:
   - the test counts before and after
   - any question for an owner
   - any stale plan text
+  - whether the review data shows the change
 
 ─────────────────────────────────────────────────────────
 
@@ -275,6 +332,9 @@ DO NOT
 - Do not invent a production date or a business value
   the rule does not give
 - Do not close an episode before the whole suite passes
+- Do not change the review build's demo or seed data
+  outside your scope; say what it lacks instead
+- Do not run holdfast next-review with --write
 - Do not work on more than one episode at a time
 
 ─────────────────────────────────────────────────────────
