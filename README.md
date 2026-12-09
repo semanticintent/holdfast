@@ -20,7 +20,7 @@ A formal, AI-assisted way to deliver software: build a working system from incom
 
 Two observations:
 
-1. **Business people are poor at stating rules in advance and good at reacting to something they can use.** So the requirements conversation should happen on working software, not on documents.
+1. **Rules are easier to recognise than to recall.** Asked to list the rules in advance, anyone ends up guessing; shown something they can use, they see at once what is wrong. So the requirements conversation should happen on working software, not on documents.
 2. **Lean's "last responsible moment"** (don't commit until you must), applied to architecture. Uncertain rules go where they are cheap to change; only confirmed ones go into the foundations.
 
 And one enabling fact: AI agents have cut the cost of one iteration from a sprint to hours. Working this way used to be too expensive, which is why delivery relied on documents and sign-off meetings.
