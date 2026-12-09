@@ -64,6 +64,27 @@ The agent's points on 0.2:
 - How far a "decided" check may loosen before it counts as weakening, for a value that combines a price list and a rule.
 - `holdfast impact` given the episode file instead of the folder crashed with ENOTDIR; it now says to give the folder and the ID.
 
+## Step 3 again, with Feedback 0.8
+
+Feedback 0.8 asks for review data the agent looked at ("not checked" otherwise), keeps the tier about behaviour, and counts a replaced example as changed. Run as step 3 after the 0.2 integration step, one fresh agent, same brief.
+
+| | |
+|---|---|
+| Episode | closed, the blocked block kept above the result; `next-review` lists it; 12 checks pass; `holdfast requests`: none left |
+| Files | the same 4 in L-03 as step 3 with 0.7 ([`lane-0.8.diff`](lane-0.8.diff)); none outside |
+| Tier | "predicted data · actual data (rows only; decisions.ts and README.md comment only / notes only)": the comment no longer muddies the tier |
+| Tests | 7 changed, none added or removed, each named; 84 of 84 before and after |
+| Review data | "not checked" for the review's masked production copy, which it cannot see; the demo cancellation now shows $15; no demo record shows the wider window, and a 6:00 pm class cancelled at 1:00 pm would. No overclaim |
+| My probe | 1:00 pm for 6:00 pm → $15, 11:30 am → no fee, the demo cancellation $15 |
+| Cost | 69k tokens, 76 s |
+
+The closed episode: [`spec/ep-009.closed-0.8.sil`](spec/ep-009.closed-0.8.sil). With 0.2's integration step, the loop came to about 83k + 69k for steps 2 and 3, plus step 1.
+
+The agent's points on 0.8:
+- A review build can have both demo data (seeded by the integration pass) and the review's own data (here a masked copy of production); the prompt reads as if it has one. It reported both.
+- A contract conformance test in L-03 uses a fixture record (a 1:00 pm cancellation) that is late under the new version and was not before. The test only checks the answer's shape and that some fee comes back, so it still checks what its name says; the prompt does not say whether such a test counts as changed. It did not count it.
+- The result template has one line for tests; naming each changed test needs continuation lines.
+
 ## Limits
 
 One episode, one build, one kind of request (a literal in an end-to-end test). Requests to the plan (a contract re-freeze) and to the owners are routed by the same `to:` line but have no prompt yet. The scripted answer and the starting state are the ones from loop 1 and run 4.
