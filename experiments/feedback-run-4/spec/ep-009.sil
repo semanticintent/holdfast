@@ -1,0 +1,31 @@
+CONSTRUCT  episode
+ID         ep-009
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   open
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts costs $15
+
+reason:
+  Studio manager answered Corrected: "$15, and within 6 hours"
+
+affects:
+  R-12               → version 2, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03               → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/classes/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-12
+
+
+blocked:
+  reason:    out-of-scope tests encode the old version. Two end-to-end tests in tests/e2e/account.test.ts (owned by the plan's integration pass, not by L-03) assert R-12 v1's $10 fee as a literal. The change itself is data tier and in scope (data/rules/R-12.json: feeCents 1000 → 1500, windowMinutes 240 → 360, rows replaced not kept, because the episode date 2026-12-09 is before go-live 2026-12-18 in v7). Made and run as a probe: suite 84/84 before, 76/84 with the new rows. Six failures are L-03's own tests (old examples, in scope, rewritable). Two are outside scope and cannot pass under v2 without editing them:
+               - "front desk opens one demo member account and sees fee, fees charged, ..." expects `<td>late-cancellation</td><td>2026-12-03T15:05</td><td>$10.00</td>`
+               - "a late class cancellation appears in the monthly charge" expects totalCents 5310 + 1000, line ['late-cancellation', 1000, 'LC-DEMO-BK-1'], and "Charged $63.10"
+             The demo cancellation DEMO-BK-1 (6:00 pm class cancelled 3:05 pm) is late under both versions, so the tests check the same thing; only the amount is v1's. The probe was undone: R-12.json is back to v1 and the suite is 84/84. Nothing in the build is changed.
+  request:   integration pass: in tests/e2e/account.test.ts change the late-cancellation amount from v1 to v2 in those two tests ($10.00 → $15.00; 1000 → 1500; total 5310 + 1500; "Charged $63.10" → "Charged $68.10"), or read the fee from data/rules/R-12.json instead of a literal so a later value change stays inside L-03. No contract changes.
+  unblock:   the integration pass (plan owner) updates or de-literalises the two e2e tests; then this episode comes back to the feedback agent, which replaces the two R-12 rows (same date 2026-01-01), rewrites L-03's tests from the v2 examples (1:00 pm → $15 fee; 11:30 am → no fee), moves the boundary test to exactly 6 hours, and updates L-03's README and decisions.ts comments.
+  questions: none for the owner. (No production date is needed: the build has not gone live, so the v1 rows never charged anyone and are replaced.)
+  stale:     plan risks "exactly ... at 4 hours ... which side applies" and L-03 check "cancellation exactly 4 hours before start" now mean 6 hours; tests/e2e literals as above. Inside L-03 (fixed when unblocked): README "feeCents (1000) and windowMinutes (240)" and "Exactly 4 hours", decisions.ts boundary comment "less than 4 hours".
