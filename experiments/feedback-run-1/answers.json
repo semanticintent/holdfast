@@ -1,0 +1,4 @@
+{ "review": "v7", "date": "2026-12-09", "answers": [
+  { "rule": "R-12", "role": "studio manager", "answer": "Corrected", "comment": "$15, and within 6 hours",
+    "replacement": { "statement": "Cancelling a class less than 6 hours before it starts costs $15",
+      "examples": ["6:00 pm Spin cancelled at 1:00 pm → $15 fee", "6:00 pm Spin cancelled at 11:30 am → no fee"] } } ] }

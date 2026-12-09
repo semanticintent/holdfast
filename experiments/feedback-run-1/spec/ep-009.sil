@@ -1,0 +1,27 @@
+CONSTRUCT  episode
+ID         ep-009
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   closed
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts costs $15
+
+reason:
+  Studio manager answered Corrected: "$15, and within 6 hours"
+
+affects:
+  R-12               → version 2, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03               → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/classes/): retest
+  membership.account → shows it: its review question changes
+  tests              → rewrite from the new examples of R-12
+
+result:
+  tier:      predicted data · actual data (rows file values only; no lane logic changed; comments in decisions.ts, late-cancellation.ts and README.md updated from 4 hours/$10 to 6 hours/$15)
+  files:     app/data/rules/R-12.json; app/src/lanes/classes/late-cancellation.test.ts, rules.test.ts, provider.test.ts, section.test.ts; app/src/lanes/classes/decisions.ts, late-cancellation.ts, README.md (comments only)
+  tests:     16 changed, 0 added, 0 removed · suite 138/138 before, 138/138 after
+  kept:      impact listed no keep-green rule for L-03; tests of the settled rules R-07 (confirmed) and R-09 (locked) unchanged and passing; no file outside L-03 touched
+  effective: the old rows (feeCents 1000, windowMinutes 240) were dated effectiveFrom 2026-12-18, the go-live in v7, and had never been in force, so no fee was ever charged under version 1. They were replaced in place by feeCents 1500 and windowMinutes 360 from the same date 2026-12-18; old rows not kept. Keeping them beside new rows dated 2026-12-09 (the episode date) would have let version 1 take over again from 2026-12-18 (the loader picks the latest effectiveFrom), and would have started charging cancellations made before go-live. The plan gives no date for the next review build; the review build's demo date (2026-12-31) is after 2026-12-18, so it shows version 2.
+  questions: confirm R-12 version 2 ($15, 6 hours) applies from go-live 2026-12-18; the plan gives no production date for it. Open from the plan, now at the new boundary: is a cancellation exactly 6 hours before start late? (build says no fee, FEE_AT_EXACT_BOUNDARY in decisions.ts)

@@ -1,0 +1,163 @@
+diff -ru app-base/src/lanes/training/README.md app/src/lanes/training/README.md
+--- app-base/src/lanes/training/README.md	2026-12-09 04:24:15
++++ app/src/lanes/training/README.md	2026-12-09 04:25:20
+@@ -22,8 +22,8 @@
+ 
+ ## Choices (all in `config.ts`, one value each)
+ 
+-- `PACK_EXPIRY_DAYS = 90` (R-15, assumed, training lead).
++- `PACK_EXPIRY_DAYS = 90` (R-15 v2, confirmed, training lead).
+ - `SESSION_ON_EXPIRY_DATE = 'accepted'`: the expiry date is the last usable day.
+-- `FREEZE_MOVES_EXPIRY = false`: R-15 open question, option "expiry stays the same". Setting it `true`
+-  makes freeze days inside a pack's life move its expiry later (already implemented and tested); freezes
+-  are read through C-03 `getFreezes`, so nothing else needs wiring.
++- `FREEZE_MOVES_EXPIRY = true` (R-15 v2, answered in review v7, ep-009): freeze days inside a pack's life move
++  its expiry later; freezes are read through C-03 `getFreezes`, so nothing else needs wiring. `false` was v1
++  ("expiry stays the same").
+diff -ru app-base/src/lanes/training/config.ts app/src/lanes/training/config.ts
+--- app-base/src/lanes/training/config.ts	2026-12-09 04:24:15
++++ app/src/lanes/training/config.ts	2026-12-09 04:25:20
+@@ -1,8 +1,8 @@
+ // L-04 training packs: every business choice this lane makes lives in this file, and only here.
+ 
+ /**
+- * R-15 (status: assumed, owner: training lead, likely to change: high).
+- * Personal training session packs expire this many days after purchase.
++ * R-15 v2 (status: confirmed, owner: training lead, likely to change: high).
++ * Personal training session packs expire this many days after purchase (moved later by freezes, below).
+  * A change from the training lead touches only this value.
+  */
+ export const PACK_EXPIRY_DAYS = 90;
+@@ -15,11 +15,11 @@
+ export const SESSION_ON_EXPIRY_DATE: 'accepted' | 'refused' = 'accepted';
+ 
+ /**
+- * R-15 open question "Does a membership freeze move the expiry date?" (no rule answers it).
+- * Chosen: option 1, "Expiry stays the same" (false). Set true for option 2,
+- * "Expiry moves later by the freeze length": freeze days that fall inside the pack's life push expiry later.
++ * R-15 v2 (training lead's answer in review v7, ep-009): "Expiry moves later by the freeze length".
++ * Freeze days that fall inside the pack's life push expiry later. Was false (v1, "Expiry stays the same");
++ * the old value is not kept.
+  */
+-export const FREEZE_MOVES_EXPIRY = false;
++export const FREEZE_MOVES_EXPIRY = true;
+ 
+ /** The three choices together; functions take this by default and tests may pass a variant. */
+ export type TrainingPolicy = {
+diff -ru app-base/src/lanes/training/section.ts app/src/lanes/training/section.ts
+--- app-base/src/lanes/training/section.ts	2026-12-09 04:24:15
++++ app/src/lanes/training/section.ts	2026-12-09 04:25:20
+@@ -47,7 +47,7 @@
+         join(
+           table(['Purchased', 'Pack size', 'Sessions left', 'Expires', 'Status'], rows, 'No training packs.'),
+           paragraph(
+-            `Packs expire ${policy.expiryDays} days after purchase; a session on the expiry date is ${policy.sessionOnExpiryDate}.`,
++            `Packs expire ${policy.expiryDays} days after purchase${policy.freezeMovesExpiry ? ', moved later by any membership freeze in that time' : ''}; a session on the expiry date is ${policy.sessionOnExpiryDate}.`,
+           ),
+         ),
+       );
+diff -ru app-base/src/lanes/training/training.test.ts app/src/lanes/training/training.test.ts
+--- app-base/src/lanes/training/training.test.ts	2026-12-09 04:24:15
++++ app/src/lanes/training/training.test.ts	2026-12-09 04:25:51
+@@ -38,16 +38,29 @@
+ let n = 0;
+ const tempFile = () => pathJoin(dir, `packs-${++n}.json`);
+ 
+-describe('R-15 example', () => {
+-  it('5-pack bought 2 Nov 2026 expires 31 Jan 2027', async () => {
+-    assert.equal(computeExpiry('2026-11-02'), '2027-01-31');
+-    const store = createTrainingStore({ filePath: tempFile(), members: reader });
++describe('R-15 v2 examples', () => {
++  const freezeDec: Freeze[] = [{ memberId: 'TEST-T-001', start: '2026-12-01', end: '2026-12-14' }];
++  const freezeJul: Freeze[] = [{ memberId: 'TEST-T-001', start: '2026-07-06', end: '2026-07-27' }];
++  const showsExpiry = async (freezes: Freeze[], expiry: string) => {
++    const r = fixtureMemberReader(MEMBERS, freezes);
++    const store = createTrainingStore({ filePath: tempFile(), members: r });
+     const p = await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 5, purchased: '2026-11-02' });
+-    const section = createTrainingSection({ store, members: reader, today: () => '2026-12-08' });
+-    const block = await section('TEST-T-001', '2026-12');
++    const block = await createTrainingSection({ store, members: r, today: () => '2026-12-08' })('TEST-T-001', '2026-12');
+     assert.equal(p.sessions, 5);
+-    assert.match(block.bodyHtml, /<td>2026-11-02<\/td><td>5<\/td><td>5<\/td><td>2027-01-31<\/td><td>Active<\/td>/);
++    assert.match(block.bodyHtml, new RegExp(`<td>2026-11-02</td><td>5</td><td>5</td><td>${expiry}</td><td>Active</td>`));
++  };
++  it('R-15 v2: 5-pack bought 2 Nov 2026, no freeze → expires 31 Jan 2027', async () => {
++    assert.equal(computeExpiry('2026-11-02'), '2027-01-31');
++    await showsExpiry([], '2027-01-31');
+   });
++  it('R-15 v2: 5-pack bought 2 Nov 2026, membership frozen 1 to 14 Dec 2026 → expires 14 Feb 2027', async () => {
++    assert.equal(computeExpiry('2026-11-02', freezeDec), '2027-02-14');
++    await showsExpiry(freezeDec, '2027-02-14');
++  });
++  it('R-15 v2: 5-pack bought 2 Nov 2026, membership frozen 6 to 27 Jul 2026 → expires 31 Jan 2027', async () => {
++    assert.equal(computeExpiry('2026-11-02', freezeJul), '2027-01-31');
++    await showsExpiry(freezeJul, '2027-01-31');
++  });
+ });
+ 
+ describe('check: expiry length is a single named value in the lane', () => {
+@@ -89,10 +102,10 @@
+   });
+   it('the store applies the same boundary when recording a session', async () => {
+     const store = createTrainingStore({ filePath: tempFile(), members: reader });
+-    const p = await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 5, purchased: '2026-11-02' });
++    const p = await store.recordPurchase({ memberId: 'TEST-T-002', sessions: 5, purchased: '2026-11-02' });
+     assert.deepEqual(await store.useSession(p.packId, '2027-01-31'), { ok: true });
+     assert.deepEqual(await store.useSession(p.packId, '2027-02-01'), { ok: false, reason: 'expired' });
+-    const [stored] = await store.listPacks('TEST-T-001');
++    const [stored] = await store.listPacks('TEST-T-002');
+     assert.deepEqual(stored?.used, ['2027-01-31']);
+   });
+ });
+@@ -117,12 +130,12 @@
+ describe('check: account section lists each pack with sessions left and expiry date', () => {
+   it('one row per pack with pack size, sessions left and expiry', async () => {
+     const store = createTrainingStore({ filePath: tempFile(), members: reader });
+-    const a = await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 5, purchased: '2026-11-02' });
+-    await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 10, purchased: '2026-12-01' });
+-    await store.recordPurchase({ memberId: 'TEST-T-002', sessions: 3, purchased: '2026-12-01' });
++    const a = await store.recordPurchase({ memberId: 'TEST-T-002', sessions: 5, purchased: '2026-11-02' });
++    await store.recordPurchase({ memberId: 'TEST-T-002', sessions: 10, purchased: '2026-12-01' });
++    await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 3, purchased: '2026-12-01' });
+     await store.useSession(a.packId, '2026-11-10');
+     await store.useSession(a.packId, '2026-11-17');
+-    const block = await createTrainingSection({ store, members: reader, today: () => '2026-12-08' })('TEST-T-001', '2026-12');
++    const block = await createTrainingSection({ store, members: reader, today: () => '2026-12-08' })('TEST-T-002', '2026-12');
+     assert.equal(block.id, TRAINING_SECTION_ID);
+     assert.match(block.bodyHtml, /<th scope="col">Sessions left<\/th><th scope="col">Expires<\/th>/);
+     assert.match(block.bodyHtml, /<td>2026-11-02<\/td><td>5<\/td><td>3<\/td><td>2027-01-31<\/td><td>Active<\/td>/);
+@@ -144,23 +157,23 @@
+   });
+ });
+ 
+-describe('plan question: does a freeze move the expiry date (R-15 open)', () => {
+-  it('chosen: expiry stays the same; freezes are not even read', async () => {
+-    assert.equal(FREEZE_MOVES_EXPIRY, false);
+-    assert.equal(computeExpiry('2026-11-02', FREEZES), '2027-01-31');
++describe('R-15 v2: a freeze moves the expiry date later (training lead, review v7)', () => {
++  it('the choice is the one named value FREEZE_MOVES_EXPIRY = true, and the store reads freezes', async () => {
++    assert.equal(FREEZE_MOVES_EXPIRY, true);
++    assert.equal(TRAINING_POLICY.freezeMovesExpiry, FREEZE_MOVES_EXPIRY);
+     const store = createTrainingStore({ filePath: tempFile(), members: reader });
+-    assert.deepEqual(await store.freezesForExpiry('TEST-T-001'), []);
++    assert.deepEqual(await store.freezesForExpiry('TEST-T-001'), FREEZES);
+   });
+-  it('alternative (policy flipped): expiry moves later by the freeze days inside the pack life', async () => {
+-    const moves: TrainingPolicy = { ...TRAINING_POLICY, freezeMovesExpiry: true };
+-    assert.equal(computeExpiry('2026-11-02', FREEZES, moves), '2027-02-07');
+-    assert.equal(computeExpiry('2026-12-08', FREEZES, moves), '2027-03-08'); // freeze before purchase: no effect
++  it('expiry moves later by the freeze days inside the pack life', async () => {
++    assert.equal(computeExpiry('2026-11-02', FREEZES), '2027-02-07');
++    assert.equal(computeExpiry('2026-12-08', FREEZES), '2027-03-08'); // freeze before purchase: no effect
+     // a freeze just after the base expiry falls inside the life once an earlier freeze extends it
+     const chain: Freeze[] = [...FREEZES, { memberId: 'TEST-T-001', start: '2027-02-03', end: '2027-02-04' }];
+-    assert.equal(computeExpiry('2026-11-02', chain, moves), '2027-02-09');
+-    const store = createTrainingStore({ filePath: tempFile(), members: reader, policy: moves });
++    assert.equal(computeExpiry('2026-11-02', chain), '2027-02-09');
++    const store = createTrainingStore({ filePath: tempFile(), members: reader });
+     const p = await store.recordPurchase({ memberId: 'TEST-T-001', sessions: 5, purchased: '2026-11-02' });
+     assert.deepEqual(await store.useSession(p.packId, '2027-02-07'), { ok: true });
++    assert.deepEqual(await store.useSession(p.packId, '2027-02-08'), { ok: false, reason: 'expired' });
+   });
+ });
+ 

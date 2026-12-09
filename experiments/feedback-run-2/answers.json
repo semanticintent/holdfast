@@ -1,0 +1,6 @@
+{ "review": "v7", "date": "2026-12-09", "answers": [
+  { "rule": "R-15", "role": "training lead", "answer": "Expiry moves later by the freeze length", "comment": "a frozen member cannot train, so the pack should wait",
+    "replacement": { "statement": "Personal training session packs expire 90 days after purchase, moved later by the length of any membership freeze within those 90 days",
+      "examples": ["5-pack bought 2 Nov 2026, no freeze → expires 31 Jan 2027",
+                   "5-pack bought 2 Nov 2026, membership frozen 1 to 14 Dec 2026 → expires 14 Feb 2027",
+                   "5-pack bought 2 Nov 2026, membership frozen 6 to 27 Jul 2026 → expires 31 Jan 2027"] } } ] }

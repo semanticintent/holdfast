@@ -314,3 +314,21 @@ test('next review: warns when the data line is copied and when go-live has passe
   assert.match(res.warnings.join('\n'), /data line copied from v7/)
   assert.match(res.warnings.join('\n'), /go-live 2026-12-18 is before the review date/)
 })
+
+test('answer: another option with a replacement writes a confirmed new version and keeps the options as the record', (t) => {
+  const dir = copy(t)
+  const res = applyAnswersToDir(dir, {
+    review: 'v7',
+    answers: [{
+      rule: 'R-15', role: 'training lead', answer: 'Expiry moves later by the freeze length',
+      replacement: { statement: 'Packs expire 90 days after purchase, moved later by any freeze in that time', examples: ['bought 2 Nov, frozen 1 to 14 Dec → expires 14 Feb'] },
+    }],
+  })
+  assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  const r = read(dir, 'R-15.rule.sil')
+  assert.equal(version(r), 2)
+  assert.equal(field(r, 'status'), 'confirmed')
+  assert.doesNotMatch(r, /^open:/m)
+  assert.match(r, /^options:\n  - Expiry stays the same\n  - Expiry moves later by the freeze length\n/m)
+  assert.deepEqual(check(load(dir)).failures, [])
+})

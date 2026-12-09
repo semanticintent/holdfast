@@ -72,7 +72,7 @@ export function impactLines(im, lead) {
   for (const id of im.rebuild) if (id !== im.placedIn?.id) out.push(`${pad(id)} → rebuild (uses ${im.placedIn.id})`)
   for (const id of im.retest) if (id !== im.placedIn?.id) out.push(`${pad(id)} → retest (depends on a changed lane)`)
   for (const id of im.screens) out.push(`${pad(id)} → shows it: its review question changes`)
-  if (im.protect.length) out.push(`${pad('tests')} → keep green: examples of ${im.protect.join(', ')}`)
+  out.push(`${pad('tests')} → keep green: ${im.protect.length ? `examples of ${im.protect.join(', ')}` : 'none (no other settled rule in what changes); every other test must still pass unchanged'}`)
   out.push(`${pad('tests')} → rewrite from the new examples of ${im.rule}`)
   return out
 }
@@ -229,8 +229,10 @@ export function applyAnswers(dir, input) {
       t = setField(t, 'source', `Owner's answer in ${review.id} (${ep}). Version ${rule.version}: ${f.statement}`)
       t = setField(t, 'revised-in', review.id, 'source')
       t = setList(t, 'examples', list(rep.examples))
-      t = removeBlock(removeBlock(t, 'open'), 'options')
-      if (list(rep.open).length) t = setList(setList(t, 'open', list(rep.open)), 'options', list(rep.options))
+      // open goes. options go too, unless the owner chose one: then they stay as the record check 4 reads.
+      t = removeBlock(t, 'open')
+      if (!option) t = removeBlock(t, 'options')
+      if (list(rep.open).length) t = setList(setList(t, 'open', list(rep.open)), 'options', [...(option ? options : []), ...list(rep.options)])
       affects = impactLines(im, `version ${v}, ${newStatus}`)
       log.push(`${a.rule}: ${a.answer} from the owner → version ${v}, ${newStatus}, ${ep} opened`)
     } else {

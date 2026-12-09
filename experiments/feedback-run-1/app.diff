@@ -1,0 +1,224 @@
+diff -ru app-base/data/rules/R-12.json app/data/rules/R-12.json
+--- app-base/data/rules/R-12.json	2026-12-09 04:20:53
++++ app/data/rules/R-12.json	2026-12-09 04:22:12
+@@ -1,4 +1,4 @@
+ [
+-  { "ruleKey": "R-12", "valueName": "feeCents", "value": 1000, "effectiveFrom": "2026-12-18" },
+-  { "ruleKey": "R-12", "valueName": "windowMinutes", "value": 240, "effectiveFrom": "2026-12-18" }
++  { "ruleKey": "R-12", "valueName": "feeCents", "value": 1500, "effectiveFrom": "2026-12-18" },
++  { "ruleKey": "R-12", "valueName": "windowMinutes", "value": 360, "effectiveFrom": "2026-12-18" }
+ ]
+diff -ru app-base/src/lanes/classes/README.md app/src/lanes/classes/README.md
+--- app-base/src/lanes/classes/README.md	2026-12-09 04:20:53
++++ app/src/lanes/classes/README.md	2026-12-09 04:22:47
+@@ -22,7 +22,7 @@
+ 
+ ## Choices (all in `decisions.ts`)
+ 
+-- Exactly 4 hours before start is not late, so there is no fee (`FEE_AT_EXACT_BOUNDARY = false`).
++- Exactly 6 hours before start (R-12 v2 window) is not late, so there is no fee (`FEE_AT_EXACT_BOUNDARY = false`).
+ - A cancellation at or after the start time counts as late.
+ - Cancellation with no matching booking: no fee, and the section lists it as missing data.
+ - Classes down: the provider throws, and the section shows a missing notice plus any fees already recorded.
+diff -ru app-base/src/lanes/classes/decisions.ts app/src/lanes/classes/decisions.ts
+--- app-base/src/lanes/classes/decisions.ts	2026-12-09 04:20:53
++++ app/src/lanes/classes/decisions.ts	2026-12-09 04:22:47
+@@ -2,13 +2,13 @@
+ import { fileURLToPath } from 'node:url';
+ 
+ /**
+- * R-12 says "less than 4 hours before it starts". A cancellation exactly at the window boundary
+- * (exactly 4 hours before start) is NOT late, so no fee. Set to true to charge at the boundary.
++ * R-12 v2 says "less than 6 hours before it starts". A cancellation exactly at the window boundary
++ * (exactly 6 hours before start) is NOT late, so no fee. Set to true to charge at the boundary.
+  */
+ export const FEE_AT_EXACT_BOUNDARY = false;
+ 
+ /**
+- * A cancellation made at or after the class start time counts as late (it is "less than 4 hours before").
++ * A cancellation made at or after the class start time counts as late (it is "less than 6 hours before").
+  */
+ export const FEE_WHEN_CANCELLED_AFTER_START = true;
+ 
+diff -ru app-base/src/lanes/classes/late-cancellation.test.ts app/src/lanes/classes/late-cancellation.test.ts
+--- app-base/src/lanes/classes/late-cancellation.test.ts	2026-12-09 04:20:53
++++ app/src/lanes/classes/late-cancellation.test.ts	2026-12-09 04:22:24
+@@ -12,35 +12,35 @@
+   return t;
+ };
+ 
+-test('R-12 example: 6:00 pm Spin cancelled at 3:05 pm -> $10 fee', () => {
+-  assert.equal(lateCancellationFeeCents(at('18:00'), at('15:05'), terms()), 1000);
++test('R-12 v2: 6:00 pm Spin cancelled at 1:00 pm -> $15 fee', () => {
++  assert.equal(lateCancellationFeeCents(at('18:00'), at('13:00'), terms()), 1500);
+ });
+ 
+-test('R-12 example: 6:00 pm Spin cancelled at 1:00 pm -> no fee', () => {
+-  assert.equal(lateCancellationFeeCents(at('18:00'), at('13:00'), terms()), 0);
++test('R-12 v2: 6:00 pm Spin cancelled at 11:30 am -> no fee', () => {
++  assert.equal(lateCancellationFeeCents(at('18:00'), at('11:30'), terms()), 0);
+ });
+ 
+-test('boundary: cancelled exactly 4 hours before start gets the one chosen result (FEE_AT_EXACT_BOUNDARY = no fee)', () => {
++test('boundary: cancelled exactly 6 hours before start gets the one chosen result (FEE_AT_EXACT_BOUNDARY = no fee)', () => {
+   assert.equal(FEE_AT_EXACT_BOUNDARY, false);
+-  assert.equal(isLateCancellation(at('18:00'), at('14:00'), 240), FEE_AT_EXACT_BOUNDARY);
+-  assert.equal(lateCancellationFeeCents(at('18:00'), at('14:00'), terms()), 0);
++  assert.equal(isLateCancellation(at('18:00'), at('12:00'), 360), FEE_AT_EXACT_BOUNDARY);
++  assert.equal(lateCancellationFeeCents(at('18:00'), at('12:00'), terms()), 0);
+ });
+ 
+ test('boundary: one second inside the window is late; one second outside is not', () => {
+-  assert.equal(isLateCancellation(at('18:00'), `${DAY}T14:00:01-05:00`, 240), true);
+-  assert.equal(isLateCancellation(at('18:00'), `${DAY}T13:59:59-05:00`, 240), false);
++  assert.equal(isLateCancellation(at('18:00'), `${DAY}T12:00:01-05:00`, 360), true);
++  assert.equal(isLateCancellation(at('18:00'), `${DAY}T11:59:59-05:00`, 360), false);
+ });
+ 
+ test('boundary uses real elapsed time across offsets', () => {
+-  // 18:00 -05:00 is 23:00Z; 19:00Z is exactly 4 hours before
+-  assert.equal(isLateCancellation(at('18:00'), `${DAY}T19:00:00Z`, 240), FEE_AT_EXACT_BOUNDARY);
++  // 18:00 -05:00 is 23:00Z; 17:00Z is exactly 6 hours before
++  assert.equal(isLateCancellation(at('18:00'), `${DAY}T17:00:00Z`, 360), FEE_AT_EXACT_BOUNDARY);
+ });
+ 
+ test('cancelling at or after the start counts as late', () => {
+-  assert.equal(isLateCancellation(at('18:00'), at('18:00'), 240), true);
+-  assert.equal(isLateCancellation(at('18:00'), at('18:30'), 240), true);
++  assert.equal(isLateCancellation(at('18:00'), at('18:00'), 360), true);
++  assert.equal(isLateCancellation(at('18:00'), at('18:30'), 360), true);
+ });
+ 
+ test('times without an offset are refused', () => {
+-  assert.throws(() => isLateCancellation('2026-12-21T18:00:00', at('15:05'), 240));
++  assert.throws(() => isLateCancellation('2026-12-21T18:00:00', at('13:00'), 360));
+ });
+diff -ru app-base/src/lanes/classes/late-cancellation.ts app/src/lanes/classes/late-cancellation.ts
+--- app-base/src/lanes/classes/late-cancellation.ts	2026-12-09 04:20:53
++++ app/src/lanes/classes/late-cancellation.ts	2026-12-09 04:22:47
+@@ -1,4 +1,5 @@
+-// R-12: cancelling a class less than the window (4 hours) before it starts costs the fee ($10).
++// R-12 v2: cancelling a class less than the window (6 hours) before it starts costs the fee ($15).
++// Amount and window come from data/rules/R-12.json; this file holds no values.
+ import { FEE_AT_EXACT_BOUNDARY, FEE_WHEN_CANCELLED_AFTER_START } from './decisions.ts';
+ import { isZonedDateTime } from './classes-source.ts';
+ 
+diff -ru app-base/src/lanes/classes/provider.test.ts app/src/lanes/classes/provider.test.ts
+--- app-base/src/lanes/classes/provider.test.ts	2026-12-09 04:20:53
++++ app/src/lanes/classes/provider.test.ts	2026-12-09 04:22:39
+@@ -17,22 +17,22 @@
+       booking('TEST-B-JAN', at('09:00', '2027-01-04')),
+     ],
+     [
+-      cancellation('TEST-C-LATE', 'TEST-B-LATE', at('15:05')),
+-      cancellation('TEST-C-EARLY', 'TEST-B-EARLY', at('13:00', '2026-12-22')),
++      cancellation('TEST-C-LATE', 'TEST-B-LATE', at('13:00')),
++      cancellation('TEST-C-EARLY', 'TEST-B-EARLY', at('11:30', '2026-12-22')),
+       cancellation('TEST-C-M2', 'TEST-B-M2', at('17:00'), M2),
+       cancellation('TEST-C-JAN', 'TEST-B-JAN', at('08:00', '2027-01-04')),
+     ],
+   );
+ }
+ 
+-test('provider returns C-05 items that pass the C-05 contract checks (R-12 examples: late $10, early none)', async () => {
++test('provider returns C-05 items that pass the C-05 contract checks (R-12 v2 examples: 1:00 pm $15, 11:30 am none)', async () => {
+   const ws = spinWorkspace();
+   const items = await ws.make().provider.chargesFor(M1, MONTH);
+   assertProviderItems(items, M1, MONTH);
+   assert.equal(items.length, 1);
+   assert.deepEqual(items[0], {
+-    memberId: M1, billingMonth: MONTH, kind: 'late-cancellation-fee', amountCents: 1000,
+-    reference: 'TEST-C-LATE', chargedAt: at('15:05'),
++    memberId: M1, billingMonth: MONTH, kind: 'late-cancellation-fee', amountCents: 1500,
++    reference: 'TEST-C-LATE', chargedAt: at('13:00'),
+   });
+ });
+ 
+@@ -80,7 +80,7 @@
+     { ruleKey: 'R-12', valueName: 'windowMinutes', value: 240, effectiveFrom: '2026-12-18' },
+   ]));
+   const items = await ws.make().provider.chargesFor(M1, MONTH);
+-  assert.deepEqual(items.map((i) => i.amountCents), [1000]);
++  assert.deepEqual(items.map((i) => i.amountCents), [1500]);
+ });
+ 
+ test('cancellations before R-12 goes live (2026-12-18) are not charged', async () => {
+diff -ru app-base/src/lanes/classes/rules.test.ts app/src/lanes/classes/rules.test.ts
+--- app-base/src/lanes/classes/rules.test.ts	2026-12-09 04:20:53
++++ app/src/lanes/classes/rules.test.ts	2026-12-09 04:22:39
+@@ -15,8 +15,8 @@
+   assert.deepEqual(r12.map((r) => r.valueName).sort(), ['feeCents', 'windowMinutes']);
+ });
+ 
+-test('fee amount and window are read from the rows file: $10 and 4 hours', () => {
+-  assert.deepEqual(r12TermsOn(DEFAULT_R12_ROWS_PATH, '2026-12-21'), { feeCents: 1000, windowMinutes: 240 });
++test('R-12 v2: fee amount and window are read from the rows file: $15 and 6 hours', () => {
++  assert.deepEqual(r12TermsOn(DEFAULT_R12_ROWS_PATH, '2026-12-21'), { feeCents: 1500, windowMinutes: 360 });
+ });
+ 
+ test('before the rows take effect (go-live 2026-12-18) no R-12 terms are in force', () => {
+@@ -26,13 +26,13 @@
+ test('changing the rows file changes amount and window with no code change', async () => {
+   const ws = workspace(
+     [booking('TEST-B-1', at('18:00')), booking('TEST-B-2', at('20:00'))],
+-    [cancellation('TEST-C-1', 'TEST-B-1', at('15:05')), cancellation('TEST-C-2', 'TEST-B-2', at('15:00'))],
++    [cancellation('TEST-C-1', 'TEST-B-1', at('15:05')), cancellation('TEST-C-2', 'TEST-B-2', at('13:00'))],
+   );
+   writeFileSync(ws.rulesPath, JSON.stringify([
+-    { ruleKey: 'R-12', valueName: 'feeCents', value: 1500, effectiveFrom: '2026-12-18' },
+-    { ruleKey: 'R-12', valueName: 'windowMinutes', value: 360, effectiveFrom: '2026-12-18' },
++    { ruleKey: 'R-12', valueName: 'feeCents', value: 2000, effectiveFrom: '2026-12-18' },
++    { ruleKey: 'R-12', valueName: 'windowMinutes', value: 480, effectiveFrom: '2026-12-18' },
+   ]));
+   const items = await ws.make().provider.chargesFor(M1, '2026-12');
+   assertProviderItems(items, M1, '2026-12');
+-  assert.deepEqual(items.map((i) => [i.reference, i.amountCents]), [['TEST-C-2', 1500], ['TEST-C-1', 1500]]);
++  assert.deepEqual(items.map((i) => [i.reference, i.amountCents]), [['TEST-C-2', 2000], ['TEST-C-1', 2000]]);
+ });
+diff -ru app-base/src/lanes/classes/section.test.ts app/src/lanes/classes/section.test.ts
+--- app-base/src/lanes/classes/section.test.ts	2026-12-09 04:20:53
++++ app/src/lanes/classes/section.test.ts	2026-12-09 04:22:39
+@@ -15,14 +15,14 @@
+   assert.match(block.bodyHtml, /TEST Spin/);
+   assert.match(block.bodyHtml, /2026-12-21 18:00/);
+   assert.match(block.bodyHtml, /2026-12-21 15:05/);
+-  assert.match(block.bodyHtml, /\$10\.00/);
++  assert.match(block.bodyHtml, /\$15\.00/);
+   assert.doesNotMatch(block.bodyHtml, /TEST Yoga/);
+   assert.doesNotMatch(block.bodyHtml, /notice-missing/);
+   assert.match(renderSection(block), /data-section="late-fees"/);
+ });
+ 
+ test('no fees this month: section says so', async () => {
+-  const ws = workspace([booking('TEST-B-1', at('18:00'))], [cancellation('TEST-C-1', 'TEST-B-1', at('13:00'))]);
++  const ws = workspace([booking('TEST-B-1', at('18:00'))], [cancellation('TEST-C-1', 'TEST-B-1', at('11:30'))]);
+   const block = await ws.make().section(M1, '2026-12');
+   assert.match(block.bodyHtml, /No late-cancellation fees this month/);
+ });
+@@ -32,7 +32,7 @@
+   const block = await ws.make(unavailableClassesSource('real')).section(M1, '2026-12');
+   assert.match(block.bodyHtml, /notice-missing/);
+   assert.match(block.bodyHtml, /could not be read from Classes/);
+-  assert.doesNotMatch(block.bodyHtml, /\$10\.00/);
++  assert.doesNotMatch(block.bodyHtml, /\$15\.00/);
+   assert.doesNotMatch(block.bodyHtml, /<table/);
+ });
+ 
+@@ -42,7 +42,7 @@
+   const block = await ws.make(unavailableClassesSource('stand-in')).section(M1, '2026-12');
+   assert.match(block.bodyHtml, /notice-missing/);
+   assert.match(block.bodyHtml, /already recorded/);
+-  assert.equal(block.bodyHtml.match(/\$10\.00/g)?.length, 2); // the row and the total
++  assert.equal(block.bodyHtml.match(/\$15\.00/g)?.length, 2); // the row and the total
+ });
+ 
+ test('a cancellation with no booking is shown as missing data, with no fee', async () => {
+@@ -50,7 +50,7 @@
+   const block = await ws.make().section(M1, '2026-12');
+   assert.match(block.bodyHtml, /notice-missing/);
+   assert.match(block.bodyHtml, /TEST-C-ORPHAN/);
+-  assert.doesNotMatch(block.bodyHtml, /\$10\.00/);
++  assert.doesNotMatch(block.bodyHtml, /\$15\.00/);
+ });
+ 
+ test('text from Classes is escaped', async () => {
