@@ -1,0 +1,26 @@
+CONSTRUCT  episode
+ID         ep-013
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-10
+trigger:  owner answer in review build v8
+status:   open
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts, or after it has started, costs $15
+
+reason:
+  Studio manager answered Corrected: "$15 if it's under 6 hours, and the same $15 if they cancel after the class has started"
+
+affects:
+  R-12               → version 3, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03               → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/rules/R-13.json, data/classes/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: examples of R-13
+  tests              → rewrite from the new examples of R-12
+
+keep-green:
+  R-13 version 1, confirmed: Cancelling a class after it has started counts as a no-show and costs $20
+    - 6:00 pm Spin cancelled at 6:10 pm → $20 no-show fee
+    - 6:00 pm Spin cancelled at 6:00 pm → $20 no-show fee
+  same case, different result: "6:00 pm Spin cancelled at 6:10 pm": R-12 version 3 says $15 fee; R-13 says $20 no-show fee
