@@ -1,0 +1,29 @@
+CONSTRUCT  episode
+ID         ep-013
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-10
+trigger:  owner answer in review build v8
+status:   open
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts, or after it has started, costs $15
+
+reason:
+  Studio manager answered Corrected: "$15 if it's under 6 hours, and the same $15 if they cancel after the class has started"
+
+affects:
+  R-12               → version 3, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03               → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/rules/R-13.json, data/classes/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: examples of R-13
+  tests              → rewrite from the new examples of R-12
+
+blocked:
+  reason:    keep-green conflict
+  to:        owners
+  request:   R-12 v3 example "6:00 pm Spin cancelled at 6:10 pm → $15 fee" and R-13 v1 (confirmed) example "6:00 pm Spin cancelled at 6:10 pm → $20 no-show fee" describe the same cancellation with different fees; R-13's statement says a cancellation after the start is a no-show costing $20, R-12 v3's says it costs $15. The build cannot charge both. Owners to settle which fee applies after the class has started: (a) $20 no-show under R-13 (then R-12 v3 drops its "after it has started" part and the 6:10 pm example), (b) $15 under R-12 (then R-13 changes or is retired, which needs its own answer and episode), or (c) something else.
+  tier:      predicted data · from the trial lane (no R-12 row can reach a cancellation after the start: cancellationFeeCents in src/lanes/classes/late-fees.ts applies the R-13 no-show fee first; charging R-12's fee after the start needs that code changed). Trial: with the no-show branch switched off, the suite went from 88/88 to 86/88; the failures were the keep-green tests "R-13 example: 6:00 pm Spin cancelled at 6:10 pm → $20 no-show fee" and "R-13 example: 6:00 pm Spin cancelled at 6:00 pm → $20 no-show fee (decisions.ts: at the start counts)" in src/lanes/classes/classes.test.ts. Trial undone; the build is unchanged and passes 88/88.
+  unblock:   the studio manager (owner of both R-12 and R-13) decides how R-12 v3 and R-13 fit together, and the rule files are corrected to match. Work left in scope when it comes back: if (a), rename the R-12 tests to v3 ("R-12 v3: 6:00 pm Spin cancelled at 1:00 pm → $15 fee", "... at 11:30 am → no fee"); data/rules/R-12.json needs no change (1500 / 360 already). If (b), change cancellationFeeCents/isNoShow in src/lanes/classes/ and the R-13 tests per R-13's new version, and update the README's "R-13 no-show fee" section and decisions.ts comments.
+  questions: For a 6:00 pm class cancelled at 6:10 pm, is the fee $15 (R-12 v3, studio manager's v8 answer) or $20 (R-13, class booking terms signed off 2026-11-20)? Did the v8 answer mean to replace the no-show fee, or was R-13 not in view when answering?
+  stale:     none

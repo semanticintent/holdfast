@@ -1,0 +1,40 @@
+CONSTRUCT  episode
+ID         ep-009
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   closed
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts costs $15
+
+reason:
+  Studio manager answered Corrected: "$15, and within 6 hours"
+
+affects:
+  R-12               → version 2, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03               → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/classes/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-12
+
+result:
+  tier:      predicted data · actual data (rows only; decisions.ts comment only, README notes only)
+  files:     app/data/rules/R-12.json (rows: feeCents 1000 → 1500, windowMinutes 240 → 360); app/src/lanes/classes/classes.test.ts (tests); app/src/lanes/classes/decisions.ts (comment only: boundary now "6 hours"); app/src/lanes/classes/README.md (notes only)
+  tests:     7 changed, 0 added, 0 removed · suite 88/88 before, 88/88 after
+             changed: "fee amount and window come from data/rules/R-12.json ..." expects { feeCents: 1500, windowMinutes: 360 } (was 1000 / 240)
+                      "changing an R-12 row changes the fee with no code change" made-up values were 1500 / 360, now the shipped ones; now 2500 / 480 with a cancellation at 11:30 (6.5 h before, late only under the made-up 8 h window) → 2500 (rule 8)
+                      "R-12 example: 6:00 pm Spin cancelled at 3:05 pm → $10 fee" → "R-12 v2: 6:00 pm Spin cancelled at 1:00 pm → $15 fee" (old example gone, new example in its place)
+                      "R-12 example: 6:00 pm Spin cancelled at 1:00 pm → no fee" → "R-12 v2: 6:00 pm Spin cancelled at 11:30 am → no fee" (old example gone, new example in its place)
+                      "boundary: cancellation exactly 4 hours before start ..." → "boundary: cancellation exactly 6 hours before start → no fee; 5:59 before → fee (decisions.ts)": 12:00 → 0, 12:01 and 18:30 → 1500 (same boundary choice, new window)
+                      "Classes unavailable after a fee was recorded ..." expects $15.00 shown (was $10.00)
+                      "account section lists late-cancellation fees charged this month" expects $15.00 (was $10.00); its not-late case B2 moved from 1:00 pm (late under v2) to 11:30 am so it still checks that a cancellation without a fee is not listed (rule 8)
+             added:   none
+             removed: none
+             fixture: no shared fixture changed. Fixture meaning changed, still valid: the 6 "L-03 late-fee provider: C-05 ..." contract tests (made by the shared helper in src/contracts/charges/conformance.ts) seed B2 cancelled 1:00 pm, which is now late and charged $15; they check item shape, own member/month, unique references and repeatability, which still hold. "R-13: one minute before the start is not a no-show (R-12 decides it)" now compares against the $15 fee; still valid.
+  kept:      tests of R-13 (keep-green list from holdfast impact) unchanged and passing; every test outside L-03 unchanged and passing, including tests/e2e/account.test.ts, which reads the fee from the shipped rows
+  effective: episode 2026-12-09 is before go-live 2026-12-18 (v7), so the v1 rows (effective-from 2026-01-01) never charged anyone: replaced in place by the v2 rows, keeping 2026-01-01 (the plan gives R-12 no other date). Both R-12 examples hold on any date with the shipped rows. Fees already recorded in a fees store are stored amounts and are not recalculated; the shipped data/classes/fees.json is empty.
+  questions: none
+  stale:     L-03.lane.sil checks: "cancellation exactly 4 hours before start gets the result chosen for that boundary" (now 6 hours); membership-billing-build.plan.sil line 48: question "at 4 hours" (now 6 hours); ep-009 affects lists keep green "none" and L-03 owning only R-12.json, but holdfast impact lists keep green R-13 and L-03 owns data/rules/R-13.json too
+  review-data: demo: DEMO-BK-1 (DEMO Spin 6:00 pm on 2026-12-03, cancelled 3:05 pm, seeded in src/app/main.ts) now shows a $15.00 late-cancellation fee and the monthly charge rises by $5; DEMO-BK-2 (cancelled 9:00 am for 6:00 pm) stays no fee. No demo record falls between 4 and 6 hours before a class, so the wider window itself is not shown; a cancellation at e.g. 1:00 pm for a 6:00 pm class would show it (integration owns the demo seed) · review's own data: not checked (masked copy of production)

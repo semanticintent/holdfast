@@ -1,0 +1,116 @@
+diff -ru app-base/data/rules/R-12.json app-after-A/data/rules/R-12.json
+--- app-base/data/rules/R-12.json	2026-12-09 06:18:51
++++ app-after-A/data/rules/R-12.json	2026-12-09 06:20:49
+@@ -1,4 +1,4 @@
+ [
+-  { "ruleKey": "R-12", "valueName": "feeCents", "value": 1000, "effectiveFrom": "2026-01-01" },
+-  { "ruleKey": "R-12", "valueName": "windowMinutes", "value": 240, "effectiveFrom": "2026-01-01" }
++  { "ruleKey": "R-12", "valueName": "feeCents", "value": 1500, "effectiveFrom": "2026-01-01" },
++  { "ruleKey": "R-12", "valueName": "windowMinutes", "value": 360, "effectiveFrom": "2026-01-01" }
+ ]
+diff -ru app-base/src/lanes/classes/README.md app-after-A/src/lanes/classes/README.md
+--- app-base/src/lanes/classes/README.md	2026-12-09 06:18:51
++++ app-after-A/src/lanes/classes/README.md	2026-12-09 06:20:49
+@@ -14,12 +14,12 @@
+ 
+ ## Data
+ 
+-`data/rules/R-12.json` — two rows under R-12: `feeCents` (1000) and `windowMinutes` (240), read through the C-02
++`data/rules/R-12.json` — two rows under R-12: `feeCents` (1500) and `windowMinutes` (360) (R-12 v2, ep-009; replaced the v1 rows 1000 / 240 before go-live), read through the C-02
+ loader on the cancellation date.
+ 
+ ## Choices (all in `decisions.ts`)
+ 
+-- Exactly 4 hours before start: not late, no fee ("less than 4 hours"). Cancelling after the start is late.
++- Exactly 6 hours before start (the window): not late, no fee ("less than 6 hours"). Cancelling after the start is late.
+ - Times are local wall-clock `YYYY-MM-DDTHH:mm`. A fee belongs to the month of the cancellation; chargedAt is the cancellation time.
+ - Fees are charged with the monthly charge.
+ - Classes unavailable: no fee invented; the provider rejects (L-01 then sends no charge); the section shows recorded
+diff -ru app-base/src/lanes/classes/classes.test.ts app-after-A/src/lanes/classes/classes.test.ts
+--- app-base/src/lanes/classes/classes.test.ts	2026-12-09 06:18:51
++++ app-after-A/src/lanes/classes/classes.test.ts	2026-12-09 06:20:49
+@@ -31,33 +31,33 @@
+ test('fee amount and window come from data/rules/R-12.json (two rows under R-12) through the C-02 loader', () => {
+   const rows = loadRuleRows(DEFAULT_R12_FILE).filter((r) => r.ruleKey === 'R-12');
+   assert.equal(rows.length, 2);
+-  assert.deepEqual(lateTermsOn(DEFAULT_R12_FILE, '2026-12-03'), { feeCents: 1000, windowMinutes: 240 });
++  assert.deepEqual(lateTermsOn(DEFAULT_R12_FILE, '2026-12-03'), { feeCents: 1500, windowMinutes: 360 });
+ });
+ 
+ test('changing an R-12 row changes the fee with no code change', async () => {
+   const file = join(tempDir(), 'R-12.json');
+   const rows = JSON.parse(readFileSync(DEFAULT_R12_FILE, 'utf8')) as { valueName: string; value: number }[];
+-  rows.find((r) => r.valueName === 'feeCents')!.value = 1500;
+-  rows.find((r) => r.valueName === 'windowMinutes')!.value = 360;
++  rows.find((r) => r.valueName === 'feeCents')!.value = 2500;
++  rows.find((r) => r.valueName === 'windowMinutes')!.value = 480;
+   writeFileSync(file, JSON.stringify(rows));
+-  const { lane: l } = lane([spin('B1', '2026-12-03T13:00')], file);
++  const { lane: l } = lane([spin('B1', '2026-12-03T11:30')], file);
+   const items = await l.feeProvider.chargesFor(M, '2026-12');
+-  assert.deepEqual(items.map((i) => i.amountCents), [1500]);
++  assert.deepEqual(items.map((i) => i.amountCents), [2500]);
+ });
+ 
+-test('R-12 example: 6:00 pm Spin cancelled at 3:05 pm → $10 fee', () => {
+-  assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T15:05', lateTermsOn(DEFAULT_R12_FILE, '2026-12-03')), 1000);
++test('R-12 v2: 6:00 pm Spin cancelled at 1:00 pm → $15 fee', () => {
++  assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T13:00', lateTermsOn(DEFAULT_R12_FILE, '2026-12-03')), 1500);
+ });
+ 
+-test('R-12 example: 6:00 pm Spin cancelled at 1:00 pm → no fee', () => {
+-  assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T13:00', lateTermsOn(DEFAULT_R12_FILE, '2026-12-03')), 0);
++test('R-12 v2: 6:00 pm Spin cancelled at 11:30 am → no fee', () => {
++  assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T11:30', lateTermsOn(DEFAULT_R12_FILE, '2026-12-03')), 0);
+ });
+ 
+-test('boundary: cancellation exactly 4 hours before start → no fee; 3:59 before → fee (decisions.ts)', () => {
++test('boundary: cancellation exactly 6 hours before start → no fee; 5:59 before → fee (decisions.ts)', () => {
+   const terms = lateTermsOn(DEFAULT_R12_FILE, '2026-12-03');
+-  assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T14:00', terms), 0);
+-  assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T14:01', terms), 1000);
+-  assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T18:30', terms), 1000);
++  assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T12:00', terms), 0);
++  assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T12:01', terms), 1500);
++  assert.equal(lateFeeCents('2026-12-03T18:00', '2026-12-03T18:30', terms), 1500);
+ });
+ 
+ feeProviderContractTests(
+@@ -100,7 +100,7 @@
+   classes.setAvailable(false);
+   const html = renderSection(await l.section(M, '2026-12'));
+   assert.match(html, /Class data missing/);
+-  assert.match(html, /<dd>\$10\.00<\/dd>/);
++  assert.match(html, /<dd>\$15\.00<\/dd>/);
+ });
+ 
+ test('missing booking: no fee, and the section says class data is missing', async () => {
+@@ -110,11 +110,11 @@
+ });
+ 
+ test('account section lists late-cancellation fees charged this month', async () => {
+-  const { lane: l } = lane([spin('B1', '2026-12-03T15:05'), spin('B2', '2026-12-03T13:00'), spin('B3', '2026-11-30T23:00', '2026-12-01T01:00')]);
++  const { lane: l } = lane([spin('B1', '2026-12-03T15:05'), spin('B2', '2026-12-03T11:30'), spin('B3', '2026-11-30T23:00', '2026-12-01T01:00')]);
+   const html = renderSection(await l.section(M, '2026-12'));
+   assert.match(html, /data-section="late-cancellations"/);
+-  assert.match(html, /<td>TEST Spin<\/td><td>2026-12-03T18:00<\/td><td>2026-12-03T15:05<\/td><td>\$10\.00<\/td>/);
+-  assert.doesNotMatch(html, /2026-12-03T13:00/);
++  assert.match(html, /<td>TEST Spin<\/td><td>2026-12-03T18:00<\/td><td>2026-12-03T15:05<\/td><td>\$15\.00<\/td>/);
++  assert.doesNotMatch(html, /2026-12-03T11:30/);
+   assert.doesNotMatch(html, /2026-11-30T23:00/);
+ });
+ 
+diff -ru app-base/src/lanes/classes/decisions.ts app-after-A/src/lanes/classes/decisions.ts
+--- app-base/src/lanes/classes/decisions.ts	2026-12-09 06:18:51
++++ app-after-A/src/lanes/classes/decisions.ts	2026-12-09 06:20:49
+@@ -4,8 +4,8 @@
+  */
+ 
+ /**
+- * Boundary, R-12 "less than 4 hours": a cancellation EXACTLY at the window (4:00 before start) is NOT late, no fee.
+- * One minute later (3:59 before) is late. A cancellation at or after the start is a no-show (R-13), not late.
++ * Boundary, R-12 "less than 6 hours": a cancellation EXACTLY at the window (6:00 before start) is NOT late, no fee.
++ * One minute later (5:59 before) is late. A cancellation at or after the start is a no-show (R-13), not late.
+  */
+ export function isLate(minutesBeforeStart: number, windowMinutes: number): boolean {
+   return minutesBeforeStart < windowMinutes;

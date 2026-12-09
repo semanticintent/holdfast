@@ -1,0 +1,21 @@
+CONSTRUCT  rule
+ID         R-12
+VERSION    3
+─────────────────────────────────────────
+statement:         Cancelling a class less than 6 hours before it starts, or after it has started, costs $15
+spec:              membership.billing
+status:            confirmed
+owner:             studio manager
+likely-to-change:  medium
+lives:             rule-table
+source:            Owner's answer in v8 (ep-013). Version 2: Cancelling a class less than 6 hours before it starts costs $15
+revised-in:        v8
+
+examples:
+  - 6:00 pm Spin cancelled at 1:00 pm → $15 fee
+  - 6:00 pm Spin cancelled at 6:10 pm → $15 fee
+  - 6:00 pm Spin cancelled at 11:30 am → no fee
+
+answers:
+  - v7 · studio manager · Corrected · "$15, and within 6 hours"
+  - v8 · studio manager · Corrected · "$15 if it's under 6 hours, and the same $15 if they cancel after the class has started"
