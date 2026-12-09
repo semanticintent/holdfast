@@ -1,0 +1,48 @@
+diff -ru app-after-step2/src/lanes/membership/membership.test.ts app/src/lanes/membership/membership.test.ts
+--- app-after-step2/src/lanes/membership/membership.test.ts	2026-12-09 06:34:27
++++ app/src/lanes/membership/membership.test.ts	2026-12-09 06:35:05
+@@ -245,20 +245,20 @@
+ });
+ 
+ // ---- Check: freeze request refused by C-04 is not stored (R-09 examples) ----
+-test('R-09 example: 4th week requested → refused and not stored', async () => {
++test('R-09 v2 example: 5th week requested → refused and not stored', async () => {
+   const m = member('TEST-M-FRZ4', '2025-03-01');
+   const env = await makeTestEnv({ members: [m] });
+-  assert.equal((await requestFreeze(env.store, { memberId: m.memberId, start: '2026-07-01', end: '2026-07-21' })).ok, true);
++  assert.equal((await requestFreeze(env.store, { memberId: m.memberId, start: '2026-07-01', end: '2026-07-28' })).ok, true);
+   const before = await env.store.getFreezes(m.memberId);
+   const r = await requestFreeze(env.store, { memberId: m.memberId, start: '2026-08-01', end: '2026-08-07' });
+   assert.deepEqual(r, { ok: false, reason: 'exceeds-allowance', year: 2026 });
+   assert.deepEqual(await env.store.getFreezes(m.memberId), before);
+ });
+ 
+-test('R-09 example: 3 weeks frozen in July → no freeze left until 1 January', async () => {
++test('R-09 v2 example: 4 weeks frozen in July → no freeze left until 1 January', async () => {
+   const m = member('TEST-M-FRZJ', '2025-03-01');
+   const env = await makeTestEnv({ members: [m] });
+-  await requestFreeze(env.store, { memberId: m.memberId, start: '2026-07-01', end: '2026-07-21' });
++  await requestFreeze(env.store, { memberId: m.memberId, start: '2026-07-01', end: '2026-07-28' });
+   assert.equal((await requestFreeze(env.store, { memberId: m.memberId, start: '2026-12-31', end: '2026-12-31' })).ok, false);
+   assert.equal((await requestFreeze(env.store, { memberId: m.memberId, start: '2027-01-01', end: '2027-01-07' })).ok, true);
+   assert.equal((await env.store.getFreezes(m.memberId)).length, 2);
+@@ -289,8 +289,8 @@
+   assert.match(html, /TEST-REF-2.*\$4\.56/);
+   assert.doesNotMatch(html, /TEST-REF-3/); // November item
+   assert.match(html, /<dt>Total this month<\/dt><dd>\$50\.79<\/dd>/);
+-  // TEST-M-001 froze 2025-12-29..2026-01-04 (4 days in 2026) and 2026-07-01..07-21 (21 days): 25 > 21 → 0 left.
+-  assert.match(html, /<dt>Freeze weeks remaining in 2026<\/dt><dd>0 weeks of 3 weeks<\/dd>/);
++  // TEST-M-001 froze 2025-12-29..2026-01-04 (4 days in 2026) and 2026-07-01..07-21 (21 days): 25 of 28 → 3 days left.
++  assert.match(html, /<dt>Freeze weeks remaining in 2026<\/dt><dd>0 weeks 3 days of 4 weeks<\/dd>/);
+ });
+ 
+ test('account section: no discount, nothing charged yet, part-week freeze remaining', async () => {
+@@ -298,7 +298,7 @@
+   const html = (await createMembershipSection(env.deps)('TEST-M-002', '2026-12')).bodyHtml;
+   assert.match(html, /No discount: 10 of 12 consecutive months/);
+   assert.match(html, /Not charged yet/);
+-  assert.match(html, /<dd>2 weeks of 3 weeks<\/dd>/);
++  assert.match(html, /<dd>3 weeks of 4 weeks<\/dd>/);
+ });
+ 
+ test('account section: unknown member and bad month give a notice, not an error; text is escaped', async () => {

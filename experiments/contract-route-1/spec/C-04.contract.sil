@@ -1,0 +1,14 @@
+CONSTRUCT  contract
+ID         C-04
+VERSION    2
+─────────────────────────────────────────────────────────
+kind:      logic
+describes: Freeze allowance as pure functions over C-03 freeze records: weeks used and weeks remaining in a calendar year, and whether a requested freeze fits within 4 weeks per calendar year.
+owns:
+  - src/contracts/freeze-allowance/
+rules:
+  - R-09
+used-by:
+  - L-01
+changes:
+  - v2 ← ep-009: R-09 version 2, allowance 3 → 4 weeks per calendar year (21 → 28 days)

@@ -1,0 +1,49 @@
+CONSTRUCT  episode
+ID         ep-009
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v8
+status:   open
+
+change:
+  R-09 A member can freeze their membership for up to 4 weeks per calendar year
+
+reason:
+  Membership manager answered Corrected: "4 weeks a year, members keep asking"
+
+affects:
+  R-09               → version 2, confirmed; a frozen contract changes: re-freeze it, then rebuild every lane that uses it
+  C-04               → holds it (contract, owns src/contracts/freeze-allowance/): re-freeze
+  L-01               → rebuild (uses C-04)
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-09
+
+blocked:
+  reason:    contract change
+  to:        plan
+  rules:     none (not for owners)
+  ask:       none (not for owners)
+  request:   C-04 freeze-allowance (VERSION 1, says 3 weeks) re-frozen at VERSION 2 for R-09 v2, 4 weeks per calendar year.
+             Contract file C-04.contract.sil: describes "within 3 weeks" → "within 4 weeks per calendar year".
+             Code src/contracts/freeze-allowance/freeze-allowance.ts: FREEZE_WEEKS_PER_YEAR 3 → 4 (allowed days 21 → 28);
+             header and checkFreezeRequest comments say 4 weeks; "(locked)" no longer true of R-09 (now confirmed v2).
+             README.md there: 3 weeks / 21 days → 4 weeks / 28 days.
+             Its own tests freeze-allowance.test.ts follow the new examples, named "R-09 v2: ...":
+               "R-09 allowance is 3 weeks" → 4;
+               "3 weeks frozen in July → no freeze left until 1 January" → 4 weeks frozen in July (e.g. 2026-07-01..07-28) → 0 left, 31 Dec refused, 2027 has 4 weeks;
+               "4th week requested → refused" → 5th week requested → refused (the fresh 4-week request 03-01..03-28 is now allowed: use 5 weeks);
+               edge tests whose data was right only for 21 days ("exactly reaching 3 weeks", the New Year span refused after july3Weeks, "other members' freezes" if its request is meant to sit at the limit) re-dated to 28 days so they check the same edges.
+             Why: the R-09 value lives only in C-04 (lives: contract); L-01 reads FREEZE_WEEKS_PER_YEAR and checkFreezeRequest and has no value of its own to change.
+             Lanes affected: L-01 only (sole user). After the re-freeze, L-01 tests in src/lanes/membership/membership.test.ts that will fail because they were built on 3 weeks (my scope, for when this comes back):
+               "R-09 example: 4th week requested → refused and not stored" (21 + 7 days now fits);
+               "R-09 example: 3 weeks frozen in July → no freeze left until 1 January" (31 Dec now fits);
+               "account section shows ... freeze weeks remaining" (TEST-M-001: 25 of 28 days → "0 weeks 3 days of 4 weeks", not "0 weeks of 3 weeks");
+               "account section: no discount, nothing charged yet, part-week freeze remaining" (TEST-M-002: "3 weeks of 4 weeks", not "2 weeks of 3 weeks").
+             No end-to-end or other contract test writes 3 weeks as a literal (tests/e2e/account.e2e.test.ts checks only the "Freeze weeks remaining in 2026" label); C-03 fixtures need no change.
+  tier:      predicted contract · from the trial not tried (affected tests found by reading; the build is unchanged)
+  unblock:   the plan re-freezes C-04 at VERSION 2 (contract file, code, README, own tests) and adds a done line listing the L-01 tests now failing.
+             Then, in my scope (L-01): rewrite the two R-09 example tests in membership.test.ts from the v2 examples ("R-09 v2: 4 weeks frozen in July → no freeze left until 1 January", "R-09 v2: 5th week requested → refused and not stored"); change the expected text of the two account-section tests (same check, new allowance); section.ts formatFreezeDays doc comment and src/lanes/membership/README.md if they mention 3 weeks. Suite before this episode: 138/138 passed.
+  questions: R-09 v2 is worked out each time it is read, with no effective date: once C-04 says 4 weeks, every member's 2026 freezes are measured against 4 weeks too (a member who used 3 weeks in 2026 could freeze one more week before 1 January). Does 4 weeks apply to 2026 already, or only from 1 January 2027? The plan gives no date; go-live is 2026-12-18.
+  stale:     spec/membership.billing.spec.sil line 19 "R-09 up to 3 freeze weeks a year" → 4; C-04.contract.sil describes "within 3 weeks" (for the re-freeze); C-04 README and code comments call R-09 "locked" and say 3 weeks / 21 days.
