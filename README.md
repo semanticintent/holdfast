@@ -6,6 +6,8 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24972164.svg)](https://doi.org/10.5281/zenodo.24972164)
 
+**Docs and a review page to try:** [holdfast.semanticintent.dev](https://holdfast.semanticintent.dev)
+
 > Status: early (December 2026). The spec format, its checks and the review-page generator run on one fictional example. Nothing has been used with real business users, and no speed or quality claim has been measured.
 
 ---
