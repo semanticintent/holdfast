@@ -1,0 +1,20 @@
+{
+  "review": "v9",
+  "date": "2026-12-11",
+  "answers": [
+    { "rule": "R-12", "role": "studio manager", "answer": "Yes" },
+    {
+      "rule": "R-13",
+      "role": "studio manager",
+      "answer": "Corrected",
+      "comment": "drop the separate no-show fee: after the start is the same $15 as any late cancellation",
+      "replacement": {
+        "statement": "Cancelling a class after it has started costs $15, the same as a late cancellation",
+        "examples": [
+          "6:00 pm Spin cancelled at 6:10 pm → $15 fee",
+          "6:00 pm Spin cancelled at 6:00 pm → $15 fee"
+        ]
+      }
+    }
+  ]
+}
