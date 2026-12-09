@@ -245,16 +245,99 @@ export function applyAnswers(dir, input) {
 
   if (errors.length) return { ok: false, errors, failures: [], files, log, todo }
 
-  // Check the result before anything is written.
-  const tmp = mkdtempSync(join(tmpdir(), 'holdfast-answer-'))
+  const failures = checkWith(dir, files)
+  return { ok: failures.length === 0, errors, failures, files, log, todo }
+}
+
+/** Run every check on the folder as it would be with `files` written, without writing them. */
+function checkWith(dir, files) {
+  const tmp = mkdtempSync(join(tmpdir(), 'holdfast-'))
   try {
     for (const name of readdirSync(dir).filter((n) => n.endsWith('.sil'))) writeFileSync(join(tmp, name), readFileSync(join(dir, name)))
     for (const [name, t] of Object.entries(files)) writeFileSync(join(tmp, name), t)
-    const { failures } = check(load(tmp))
-    return { ok: failures.length === 0, errors, failures, files, log, todo }
+    return check(load(tmp)).failures
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
+}
+
+// ─── next review ─────────────────────────────────────────────────────────────
+
+/**
+ * Write the next review from what is pending and what has been rebuilt.
+ * opts: { id, date, data?, goLive? }
+ * Lists closed episodes no review has listed yet (an open one is not in the build yet),
+ * shows every pending rule and every rule those episodes changed, and moves a rule the
+ * outgoing review showed as new from assumed to shown.
+ * Returns { ok, errors, warnings, failures, files, log, review }.
+ */
+export function nextReview(dir, opts) {
+  const model = load(dir)
+  const errors = []
+  const warnings = []
+  const log = []
+  const files = {}
+  const latest = model.latest
+  const { id, date } = opts
+  if (!id || !/^[A-Za-z0-9._-]+$/.test(id)) errors.push('give the new review an id, such as v8')
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push('give the review date as YYYY-MM-DD')
+  if (id && model.reviews.some((r) => r.id === id)) errors.push(`review ${id} already exists`)
+  if (latest && date && String(latest.fields.date) > date) errors.push(`date ${date} is before the latest review ${latest.id} (${latest.fields.date})`)
+  if (errors.length) return { ok: false, errors, warnings, failures: [], files, log }
+
+  const listed = new Set(model.reviews.flatMap((r) => ids(r.fields.changed)))
+  const unlisted = Object.values(model.episodes).filter((e) => !listed.has(e.id)).sort((a, b) => a.id.localeCompare(b.id))
+  const ready = unlisted.filter((e) => e.fields.status === 'closed')
+  for (const e of unlisted.filter((e) => e.fields.status !== 'closed')) {
+    warnings.push(`${e.id} is ${e.fields.status ?? 'not closed'}: its change is not in this build, so ${id} leaves it out. Rebuild, close it, and it goes in the next review.`)
+  }
+  const firstLine = (v) => String(list(v)[0] ?? '').split('\n')[0].trim()
+  const changed = ready.map((e) => `${e.id} → ${firstLine(e.fields.change)}`)
+  const changedRules = ready.flatMap((e) => ids(e.fields.change)).filter((r) => model.rules[r])
+
+  // A rule with an open episode waits: its new version is not built, and its owner has already answered.
+  const waiting = new Set(unlisted.filter((e) => e.fields.status !== 'closed').flatMap((e) => ids(e.fields.change)))
+  const pendingIds = Object.values(model.rules).filter((r) => ['assumed', 'shown'].includes(r.fields.status)).map((r) => r.id)
+  for (const r of pendingIds.filter((r) => waiting.has(r))) log.push(`${r}: waits for its open episode; not shown in ${id}`)
+  const shown = [...new Set([...pendingIds.filter((r) => !waiting.has(r)), ...changedRules])].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+
+  const goLive = opts.goLive ?? latest?.fields['go-live']
+  if (pendingIds.length && !goLive) errors.push(`${pendingIds.length} rules are still assumed or shown; give a go-live date`)
+  if (goLive && String(goLive) < date) warnings.push(`go-live ${goLive} is before the review date ${date}; pending rules would already be live as guesses`)
+  const data = opts.data ?? latest?.fields.data
+  if (!opts.data) warnings.push(`data line copied from ${latest?.id ?? 'nothing'}: say what ${id} runs on with --data`)
+  if (errors.length) return { ok: false, errors, warnings, failures: [], files, log }
+
+  // A rule the outgoing review showed as new is no longer new.
+  const byId = filesById(dir)
+  for (const r of Object.values(model.rules)) {
+    if (r.fields.status !== 'assumed' || !latest) continue
+    if (!ids(latest.fields.shown).includes(r.id) || r.fields['revised-in'] === latest.id) continue
+    files[byId[r.id]] = setField(readFileSync(join(dir, byId[r.id]), 'utf8'), 'status', 'shown')
+    log.push(`${r.id}: shown in ${latest.id} and not answered → shown`)
+  }
+
+  const review = `CONSTRUCT  review
+ID         ${id}
+VERSION    1
+─────────────────────────────────────────
+date:      ${date}
+data:      ${data ?? ''}
+${goLive ? `go-live:   ${goLive}\n` : ''}
+shown:
+${shown.map((r) => `  - ${r}`).join('\n')}
+${changed.length ? `\nchanged:\n${changed.map((c) => `  - ${c}`).join('\n')}\n` : ''}`
+  files[`${id}.review.sil`] = review
+  log.push(`${id}: shows ${shown.join(', ') || 'no rules'}${changed.length ? `; lists ${ready.map((e) => e.id).join(', ')}` : '; no rebuilt episodes to list'}`)
+
+  const failures = checkWith(dir, files)
+  return { ok: failures.length === 0, errors, warnings, failures, files, log, review }
+}
+
+export function nextReviewToDir(dir, opts) {
+  const res = nextReview(dir, opts)
+  if (res.ok) for (const [name, t] of Object.entries(res.files)) writeFileSync(join(dir, name), t)
+  return res
 }
 
 function episodeText({ id, date, review, rule, owner, a, rep, affects }) {

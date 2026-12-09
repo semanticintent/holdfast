@@ -51,6 +51,10 @@ h2 { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(-
 textarea { width:100%; margin-top:8px; font:inherit; font-size:14px; padding:6px 8px; border:1px solid var(--line); border-radius:5px; display:none; }
 textarea.open { display:block; }
 ul.changes { margin:0; padding-left:18px; font-size:14px; } ul.changes li { margin-bottom:8px; }
+.send { border-top:1px solid var(--line); padding-top:14px; margin-top:6px; }
+.send h2 { margin-bottom:8px; } .send select, .send input { font:inherit; font-size:14px; margin:4px 0 8px 6px; padding:3px 6px; }
+.send input { margin-left:0; width:100%; }
+button.primary { font:inherit; font-size:14px; padding:6px 16px; border-radius:5px; border:1px solid var(--brand); background:var(--brand); color:#fff; cursor:pointer; display:block; }
 .deadline { border:1px solid var(--assumed); background:var(--assumed-bg); }
 table { width:100%; border-collapse:collapse; font-size:14px; } td { padding:6px 4px; border-top:1px solid var(--line); vertical-align:top; }
 .foot { max-width:1180px; margin:0 auto; padding:0 24px 32px; color:var(--muted); font-size:13px; }
@@ -74,6 +78,7 @@ body.prod .review-only { display:none !important; }
 <li>"Don't understand" is useful. It tells us we described something the way your business doesn't think about it.</li>
 <li>Each rule has an owner. Only the owner's answer confirms it; everyone else's answers are input.</li>
 <li>Not answering is fine, but a guess stays a guess. Anything listed under <strong>Before go-live</strong> goes live as it is unless someone answers by the date shown.</li>
+<li>When you are done, choose your role under <strong>Send your answers</strong> and download the file. It stays on your computer until you send it.</li>
 <li>The next version lists what changed because of your answers.</li>
 </ol></section>
 </div></div></div>
@@ -87,7 +92,7 @@ body.prod .review-only { display:none !important; }
 <div class="card"><h2>Billing</h2><div class="row"><span class="label">Monthly fee</span><span class="value">$54.00 <button class="why" data-for="why-1">why?</button></span></div><div class="explain" id="why-1">Rule <code>R-04</code> "10% off the monthly fee after 12 consecutive months of membership" <span class="status shown review-only" data-element="rule-status-tags">shown 3×, no answer</span><br>Inputs: Base fee $60.00 · member 21 months · frozen 3 weeks in Jul 2026, counted inside the 12 months</div><div class="row"><span class="label">Class late-cancellation fees this month</span><span class="value">$10.00 <button class="why" data-for="why-2">why?</button></span></div><div class="explain" id="why-2">Rule <code>R-12</code> "Cancelling a class less than 4 hours before it starts costs $10" <span class="status shown review-only" data-element="rule-status-tags">shown 2×, no answer</span><br>Inputs: 6:00 pm Spin on 2 Dec, cancelled at 3:05 pm (2 h 55 m before)</div><div class="row"><span class="label">Guest passes left this month</span><span class="value">2 of 2 <button class="why" data-for="why-3">why?</button></span></div><div class="explain" id="why-3">Rule <code>R-07</code> "Flex Monthly includes 2 guest passes a month, weekends only" <span class="status confirmed review-only" data-element="rule-status-tags">confirmed · membership manager</span><br>Inputs: No guest visits this month</div></div>
 <div class="card"><h2>Membership</h2><div class="row"><span class="label">Freeze weeks available</span><span class="value">0 of 3 left in 2026 <button class="why" data-for="why-4">why?</button></span></div><div class="explain" id="why-4">Rule <code>R-09</code> "A member can freeze their membership for up to 3 weeks per calendar year" <span class="status locked review-only" data-element="rule-status-tags">locked</span><br>Inputs: 3 weeks used, 6–27 Jul 2026</div><div class="row"><span class="label">Personal training sessions left</span><span class="value">3, expire 31 Jan 2027 <button class="why" data-for="why-5">why?</button></span></div><div class="explain" id="why-5">Rule <code>R-15</code> "Personal training session packs expire 90 days after purchase" <span class="status assumed review-only" data-element="rule-status-tags">assumed · new in v7</span><br>Inputs: 5-pack bought 2 Nov 2026 · 2 used</div></div>
 </main>
-<aside><div class="card review-only" data-element="questions-panel"><h2>Questions on this screen</h2><div class="q"><div class="meta">Rule R-04 · shown 3×, no answer</div><p>Jordan froze their membership for 3 weeks in July. The system still counted those weeks toward the 12 months, so Jordan gets 10% off. Does a freeze count toward the 12 months?</p><div class="answers" data-q="q0"><button>Freeze counts (current guess)</button><button>Freeze pauses the count</button><button>Don't understand</button></div><textarea placeholder="Optional: what should happen instead?"></textarea></div><div class="q"><div class="meta">Rule R-12 · shown 2×, no answer</div><p>Jordan cancelled the 6:00 pm Spin at 3:05 pm and was charged $10. <strong>Is that right?</strong></p><div class="answers" data-q="q1"><button>Yes</button><button>No</button><button>Don't understand</button></div><textarea placeholder="Optional: what should happen instead?"></textarea></div><div class="q"><div class="meta">Rule R-15 · new in v7</div><p>Jordan has 3 training sessions that expire on 31 Jan 2027. Does a membership freeze move the expiry date?</p><div class="answers" data-q="q2"><button>Expiry stays the same</button><button>Expiry moves later by the freeze length</button><button>Don't understand</button></div><textarea placeholder="Optional: what should happen instead?"></textarea></div></div><div class="card review-only" data-element="what-changed"><h2>What changed in v7</h2><ul class="changes"><li>R-07 weekends only. <span class="meta">Membership manager answered No: &quot;guests only on weekends&quot;</span></li><li>R-18 dropped. <span class="meta">Front desk lead answered Don&#39;t understand: &quot;we don&#39;t track streaks&quot;</span></li><li>2 rules confirmed or locked so far.</li></ul></div><div class="card deadline review-only" data-element="before-go-live"><h2>Before go-live</h2><p class="small">These assumptions go live as they are unless an owner answers by <strong>2026-12-18</strong>:</p><table><tr><td><code>R-04</code></td><td>10% off the monthly fee after 12 consecutive months of membership</td><td>shown 3×</td><td>membership manager</td></tr><tr><td><code>R-12</code></td><td>Cancelling a class less than 4 hours before it starts costs $10</td><td>shown 2×</td><td>studio manager</td></tr><tr><td><code>R-15</code></td><td>Personal training session packs expire 90 days after purchase</td><td>new</td><td>training lead</td></tr></table></div></aside>
+<aside><div class="card review-only" data-element="questions-panel"><h2>Questions on this screen</h2><div class="q" data-rule="R-04"><div class="meta">Rule R-04 · shown 3×, no answer</div><p>Jordan froze their membership for 3 weeks in July. The system still counted those weeks toward the 12 months, so Jordan gets 10% off. Does a freeze count toward the 12 months?</p><div class="answers" data-q="q0"><button>Freeze counts (current guess)</button><button>Freeze pauses the count</button><button>Don't understand</button></div><textarea placeholder="Optional: what should happen instead?"></textarea></div><div class="q" data-rule="R-12"><div class="meta">Rule R-12 · shown 2×, no answer</div><p>Jordan cancelled the 6:00 pm Spin at 3:05 pm and was charged $10. <strong>Is that right?</strong></p><div class="answers" data-q="q1"><button>Yes</button><button>No</button><button>Don't understand</button></div><textarea placeholder="Optional: what should happen instead?"></textarea></div><div class="q" data-rule="R-15"><div class="meta">Rule R-15 · new in v7</div><p>Jordan has 3 training sessions that expire on 31 Jan 2027. Does a membership freeze move the expiry date?</p><div class="answers" data-q="q2"><button>Expiry stays the same</button><button>Expiry moves later by the freeze length</button><button>Don't understand</button></div><textarea placeholder="Optional: what should happen instead?"></textarea></div><div class="send" data-review="v7" data-screen="membership.account"><h2>Send your answers</h2><label class="small">Your role <select id="role"><option>membership manager</option><option>studio manager</option><option>training lead</option><option value="">someone else…</option></select></label><input id="role-other" placeholder="Your role" hidden><button id="download" class="primary">Download answers</button><p class="small meta" id="send-note">Saves a file on this computer; nothing is sent. Send the file to whoever asked you to review.</p></div></div><div class="card review-only" data-element="what-changed"><h2>What changed in v7</h2><ul class="changes"><li>R-07 weekends only. <span class="meta">Membership manager answered No: &quot;guests only on weekends&quot;</span></li><li>R-18 dropped. <span class="meta">Front desk lead answered Don&#39;t understand: &quot;we don&#39;t track streaks&quot;</span></li><li>2 rules confirmed or locked so far.</li></ul></div><div class="card deadline review-only" data-element="before-go-live"><h2>Before go-live</h2><p class="small">These assumptions go live as they are unless an owner answers by <strong>2026-12-18</strong>:</p><table><tr><td><code>R-04</code></td><td>10% off the monthly fee after 12 consecutive months of membership</td><td>shown 3×</td><td>membership manager</td></tr><tr><td><code>R-12</code></td><td>Cancelling a class less than 4 hours before it starts costs $10</td><td>shown 2×</td><td>studio manager</td></tr><tr><td><code>R-15</code></td><td>Personal training session packs expire 90 days after purchase</td><td>new</td><td>training lead</td></tr></table></div></aside>
 </div>
 <p class="foot">Generated by Holdfast from 22 spec files · review build v7 · Fictional club, member and data.</p>
 <div class="viewswitch" role="group" aria-label="Page view"><button class="on" data-view="review">Review build</button><button data-view="prod">Production preview</button></div>
@@ -103,6 +108,42 @@ if (about && opener) opener.addEventListener('click', () => { setAbout(true); ab
 document.querySelectorAll('.viewswitch button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.viewswitch button').forEach(x => x.classList.toggle('on', x === b));
   document.body.classList.toggle('prod', b.dataset.view === 'prod'); }));
+
+function answersFile(review, screen, role, date, picked) {
+  return {
+    review: review,
+    screen: screen,
+    date: date,
+    answers: picked
+      .filter(function (p) { return p.answer; })
+      .map(function (p) {
+        var a = { rule: p.rule, role: role, answer: p.answer };
+        if (p.comment && p.comment.trim()) a.comment = p.comment.trim();
+        return a;
+      })
+  };
+}
+const send = document.querySelector('.send');
+if (send) {
+  const role = document.getElementById('role'), other = document.getElementById('role-other');
+  role.addEventListener('change', () => { other.hidden = role.value !== ''; });
+  document.getElementById('download').addEventListener('click', () => {
+    const who = role.value || other.value.trim();
+    if (!who) { other.hidden = false; other.focus(); return; }
+    const picked = [...document.querySelectorAll('.q[data-rule]')].map(q => ({
+      rule: q.dataset.rule,
+      answer: (q.querySelector('.answers button.picked') || {}).textContent || '',
+      comment: (q.querySelector('textarea') || {}).value || '' }));
+    const file = answersFile(send.dataset.review, send.dataset.screen, who, new Date().toISOString().slice(0, 10), picked);
+    const note = document.getElementById('send-note');
+    if (!file.answers.length) { note.textContent = 'Pick at least one answer first.'; return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+    a.download = 'answers-' + send.dataset.review + '-' + who.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.json';
+    a.click();
+    note.textContent = 'Saved ' + a.download + ' (' + file.answers.length + ' answer' + (file.answers.length === 1 ? '' : 's') + '). Send it to whoever asked you to review.';
+  });
+}
 </script>
 </body>
 </html>

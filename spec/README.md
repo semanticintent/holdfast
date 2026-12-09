@@ -104,6 +104,12 @@ assumed ──shown in a review build──► shown ──owner answers Yes─�
 
 Every answer is recorded on its rule, and a rule the review showed becomes at least `shown`. When the owner's No, Corrected or other option changes a rule, the command opens an episode (`status: open`) whose `affects:` is filled in by `holdfast impact`. It writes the new `VERSION` only when the answer carries a `replacement`: turning "guests on Fridays too" into a statement and examples is a judgment call, so the program leaves it to a person or an agent and lists it as still to do. A new version of a rule in a contract must be settled, or check 3 refuses it: the plan has to move the rule out of the contract first.
 
+The review page writes this file. Under **Send your answers** the reviewer picks their role (the owners of the screen's rules, or someone else) and downloads the answers they gave; nothing is sent anywhere. The page sends a No as a No: if its note states the replacement, whoever applies the file can make it a `Corrected` and add the `replacement`.
+
+### The next review
+
+`holdfast next-review <dir> --id v8 --date 2026-12-15 --data "copy of production, 2026-12-14, masked"` writes the next `review`. It shows every rule still `assumed` or `shown`, and lists as `changed` every **closed** episode no review has listed yet, showing its rule again. An open episode has not been rebuilt, so its change is not in this build: it is left out with a warning, and a rule waiting for it is not asked about again. A rule the outgoing review showed as new moves from `assumed` to `shown`. `go-live` carries over unless `--go-live` gives a new date. Like `answer`, it shows the result and writes only with `--write`, and only if every check passes. The review page asks only about rules the latest review shows.
+
 `holdfast impact <dir> <rule or episode>` reads the plan to say what a change touches: the tier (`data` for a rule table or config, `lane`, or `contract`), the lane or contract that holds the rule, the lanes to rebuild or retest, the screens that show it, and the settled rules whose examples must stay green. The tier is the expected path, not a guarantee: a rule-table rule whose change needs a new value name, or data a lane does not read yet, is a lane change after all.
 
 ---

@@ -70,3 +70,51 @@ test('text from the spec files is escaped', () => {
     rule.fields.statement = original
   }
 })
+
+// ─── answers from the page (feedback loop, piece 1) ──────────────────────────
+import vm from 'node:vm'
+import { mkdtempSync, cpSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { ANSWERS_FILE_SRC } from '../src/render.js'
+import { applyAnswers } from '../src/feedback.js'
+
+const answersFile = vm.runInNewContext(`(${ANSWERS_FILE_SRC})`)
+
+test('each question names its rule, and the page offers a role and a download', () => {
+  const asked = [...review.html.matchAll(/class="q" data-rule="(R-\d+)"/g)].map((m) => m[1]).sort()
+  assert.deepEqual(asked, ['R-04', 'R-12', 'R-15'])
+  assert.match(review.html, /data-review="v7" data-screen="membership.account"/)
+  for (const owner of ['membership manager', 'studio manager', 'training lead']) assert.match(review.html, new RegExp(`<option>${owner}</option>`))
+  assert.match(review.html, /id="download"/)
+})
+
+test('the production build has no answer form', () => {
+  assert.doesNotMatch(production.html, /Download answers|id="role"|class="send"|answersFile/)
+})
+
+test('the page script parses', () => {
+  const script = review.html.match(/<script>([\s\S]*?)<\/script>/)[1]
+  assert.doesNotThrow(() => new vm.Script(script))
+})
+
+test('a file built by the page is one holdfast answer accepts', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'holdfast-page-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  cpSync(EXAMPLES, dir, { recursive: true })
+  // What the owner of R-04 and R-12 might click: an option button's full text, a No with a note, and one left blank.
+  const file = answersFile('v7', 'membership.account', 'membership manager', '2026-12-09', [
+    { rule: 'R-04', answer: 'Freeze counts (current guess)', comment: '' },
+    { rule: 'R-12', answer: 'No', comment: '  more like $15  ' },
+    { rule: 'R-15', answer: '', comment: 'ignored: no answer picked' },
+  ])
+  // Compare as JSON: that is what the page saves, and objects from the vm have another realm's prototypes.
+  assert.deepEqual(JSON.parse(JSON.stringify(file.answers)), [
+    { rule: 'R-04', role: 'membership manager', answer: 'Freeze counts (current guess)' },
+    { rule: 'R-12', role: 'membership manager', answer: 'No', comment: 'more like $15' },
+  ])
+  const res = applyAnswers(dir, JSON.parse(JSON.stringify(file)))
+  assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  assert.match(res.log.join('\n'), /R-04: Freeze counts \(current guess\) from the owner → confirmed/)
+  assert.match(res.log.join('\n'), /R-12: recorded No from membership manager; not the owner/)
+})

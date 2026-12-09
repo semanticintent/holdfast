@@ -245,3 +245,72 @@ test('answer: an unknown review is refused', () => {
   assert.equal(res.ok, false)
   assert.match(res.errors[0], /review v99 not found/)
 })
+
+// ─── next review (feedback loop, piece 5) ────────────────────────────────────
+import { nextReview, nextReviewToDir } from '../src/feedback.js'
+import { render } from '../src/render.js'
+
+const V8 = { id: 'v8', date: '2026-12-15', data: 'copy of production, 2026-12-14, masked' }
+const corrected = {
+  review: 'v7',
+  answers: [{
+    rule: 'R-12', role: 'studio manager', answer: 'Corrected', comment: '$15 within 6 hours',
+    replacement: { statement: 'Cancelling a class less than 6 hours before it starts costs $15', examples: ['cancelled 5 hours before → $15 fee'] },
+  }],
+}
+
+test('next review: shows every pending rule, and a rule the last review showed as new becomes shown', (t) => {
+  const dir = copy(t)
+  const res = nextReviewToDir(dir, V8)
+  assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  const v8 = read(dir, 'v8.review.sil')
+  assert.match(v8, /shown:\n  - R-04\n  - R-12\n  - R-15\n/)
+  assert.match(v8, /go-live: +2026-12-18/, 'go-live carried from v7')
+  assert.doesNotMatch(v8, /changed:/, 'ep-007 and ep-008 were already listed in v7')
+  assert.equal(field(read(dir, 'R-15.rule.sil'), 'status'), 'shown')
+  assert.deepEqual(check(load(dir)).failures, [])
+})
+
+test('next review: an open episode is left out with a warning, and its rule waits', (t) => {
+  const dir = copy(t)
+  applyAnswersToDir(dir, { review: 'v7', answers: [{ rule: 'R-04', role: 'membership manager', answer: 'Freeze pauses the count' }] })
+  const res = nextReview(dir, V8)
+  assert.equal(res.ok, true)
+  assert.match(res.warnings.join('\n'), /ep-009 is open/)
+  assert.doesNotMatch(res.review, /R-04/)
+  assert.doesNotMatch(res.review, /ep-009/)
+})
+
+test('next review: a closed episode is listed as changed, and its rule is shown again', (t) => {
+  const dir = copy(t)
+  applyAnswersToDir(dir, corrected)
+  writeFileSync(join(dir, 'ep-009.sil'), read(dir, 'ep-009.sil').replace(/^status:(\s+)open$/m, 'status:$1closed'))
+  const res = nextReviewToDir(dir, V8)
+  assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  assert.match(res.review, /changed:\n  - ep-009 → R-12 Cancelling a class less than 6 hours before it starts costs \$15\n/)
+  assert.match(res.review, /  - R-12\n/)
+  assert.deepEqual(check(load(dir)).failures, [])
+})
+
+test('next review: the page asks only about rules the latest review shows', (t) => {
+  const dir = copy(t)
+  applyAnswersToDir(dir, { review: 'v7', answers: [{ rule: 'R-04', role: 'membership manager', answer: 'Freeze pauses the count' }] })
+  nextReviewToDir(dir, V8)
+  const data = JSON.parse(readFileSync(join(dir, 'data', 'membership.account.json'), 'utf8'))
+  const { html } = render(load(dir), data)
+  const asked = [...html.matchAll(/class="q" data-rule="(R-\d+)"/g)].map((m) => m[1]).sort()
+  assert.deepEqual(asked, ['R-12', 'R-15'])
+  assert.match(html, /data-review="v8"/)
+})
+
+test('next review: refuses a duplicate id, a bad date, or a date before the latest review', () => {
+  assert.match(nextReview(EXAMPLES, { ...V8, id: 'v7' }).errors.join(), /already exists/)
+  assert.match(nextReview(EXAMPLES, { ...V8, date: '15 Dec' }).errors.join(), /YYYY-MM-DD/)
+  assert.match(nextReview(EXAMPLES, { ...V8, date: '2026-12-01' }).errors.join(), /before the latest review/)
+})
+
+test('next review: warns when the data line is copied and when go-live has passed', () => {
+  const res = nextReview(EXAMPLES, { id: 'v8', date: '2026-12-20' })
+  assert.match(res.warnings.join('\n'), /data line copied from v7/)
+  assert.match(res.warnings.join('\n'), /go-live 2026-12-18 is before the review date/)
+})

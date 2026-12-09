@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs'
 import { load, check, render, buildOrder } from '../src/index.js'
-import { impact, impactLines, applyAnswers, applyAnswersToDir } from '../src/feedback.js'
+import { impact, impactLines, applyAnswers, applyAnswersToDir, nextReview, nextReviewToDir } from '../src/feedback.js'
 import { ids, list } from '../src/model.js'
 
 const USAGE = `holdfast: Reaction-Driven Delivery tools
@@ -27,6 +27,12 @@ const USAGE = `holdfast: Reaction-Driven Delivery tools
       episode; a new rule version is written only when the answer carries
       a replacement. Shows what would change; --write writes it, and only
       if every check passes on the result.
+
+  holdfast next-review <dir> --id <v8> --date <YYYY-MM-DD> [--data <text>] [--go-live <date>] [--write]
+      Write the next review: every pending rule, the closed episodes no
+      review has listed (an open one is not in the build yet), and shown
+      for rules the last review showed as new. Shows the file; --write
+      writes it, and only if every check passes on the result.
 `
 
 const [cmd, dir, ...rest] = process.argv.slice(2)
@@ -105,6 +111,23 @@ if (cmd === 'check') {
   if (res.todo.length) { console.log('\nStill to do:'); for (const t of res.todo) console.log(`  ${t}`) }
   const names = Object.keys(res.files)
   if (res.ok) console.log(`\n${write ? 'Wrote' : 'Would write'} ${names.length} file${names.length === 1 ? '' : 's'}: ${names.join(', ')}${write ? '' : '  (add --write to apply)'}`)
+  process.exit(res.ok ? 0 : 1)
+} else if (cmd === 'next-review') {
+  const opts = { id: opt('--id'), date: opt('--date'), data: opt('--data'), goLive: opt('--go-live') }
+  const write = rest.includes('--write')
+  const res = (write ? nextReviewToDir : nextReview)(dir, opts)
+  for (const e of res.errors) console.log(`error  ${e}`)
+  for (const w of res.warnings) console.log(`warning  ${w}`)
+  for (const l of res.log) console.log(l)
+  if (res.failures.length) {
+    console.log(`\nNot written: ${res.failures.length} check(s) would fail on the result:`)
+    for (const f of res.failures) console.log(`  check ${f.check}  ${f.id}: ${f.message}`)
+  }
+  if (res.ok) {
+    const names = Object.keys(res.files)
+    console.log(`\n${res.review}`)
+    console.log(`${write ? 'Wrote' : 'Would write'} ${names.join(', ')}${write ? '' : '  (add --write to apply)'}`)
+  }
   process.exit(res.ok ? 0 : 1)
 } else {
   process.stderr.write(`Unknown command "${cmd}".\n\n${USAGE}`)
