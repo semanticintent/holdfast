@@ -1,6 +1,6 @@
 # Feedback
 **Holdfast agent prompt**
-**Version 0.13**
+**Version 0.14**
 
 Runs for one open episode, after `holdfast answer` has opened it and the rule's new version has been written. It changes only what the episode touches, keeps the tests of everything the business has already confirmed, and closes the episode, so that `holdfast next-review` lists the change in the next review build.
 
@@ -14,7 +14,7 @@ holdfast next-review → the next review shows the change
 
 ```
 AGENT: Feedback
-VERSION: 0.13
+VERSION: 0.14
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -471,7 +471,10 @@ REPORT
 Before the report, whatever happened (closed, blocked,
 stopped early), run holdfast stop on the spec folder and
 the episode, so the wall and holdfast requests no longer
-show an agent on it.
+show an agent on it. Run it only if your own holdfast
+start succeeded: if you stopped because another agent's
+started line was there, or start refused, the line is
+not yours to remove.
 
 End with a short summary for the person who runs you:
   - the episode, the rule and its new version

@@ -1,0 +1,95 @@
+diff -ruN app-base/src/lanes/training/README.md app-a/src/lanes/training/README.md
+--- app-base/src/lanes/training/README.md	2026-12-10 01:44:38
++++ app-a/src/lanes/training/README.md	2026-12-10 01:45:43
+@@ -1,6 +1,6 @@
+ # L-04 training
+ 
+-Personal training pack purchases per member, R-15 expiry (90 days after purchase), session use, and the
++Personal training pack purchases per member, R-15 expiry (90 days after purchase, later by any freeze in that window), session use, and the
+ training-packs section of the account screen.
+ 
+ ## For integration (`index.ts`)
+@@ -14,6 +14,8 @@
+ 
+ - `PACK_EXPIRY_DAYS = 90` (R-15, assumed; a change from the training lead touches only this line).
+ - A session on the expiry date is accepted; the day after is refused.
+-- R-15 open question: a freeze does NOT move the expiry date (`FREEZE_MOVES_EXPIRY = false`; if switched on,
+-  freezes are read through C-03, which already exposes them).
++- R-15 v2 (answered in v7, ep-010): a membership freeze moves the expiry date later by the frozen days that fall
++  between purchase and expiry (`FREEZE_MOVES_EXPIRY = true`; freezes are read through C-03). Expiry is worked out
++  each time it is read, so packs bought before the change follow it too. Setting the switch to false restores
++  "expiry stays the same".
+ - Expired packs stay on the screen, marked Expired.
+diff -ruN app-base/src/lanes/training/decisions.ts app-a/src/lanes/training/decisions.ts
+--- app-base/src/lanes/training/decisions.ts	2026-12-10 01:44:38
++++ app-a/src/lanes/training/decisions.ts	2026-12-10 01:45:43
+@@ -12,7 +12,8 @@
+ export const SESSION_ON_EXPIRY_DATE_ACCEPTED = true;
+ 
+ /**
+- * R-15 open question "does a membership freeze move the expiry date?": NO, expiry stays the same (first option).
+- * Set to true to move expiry later by the frozen days that fall between purchase and expiry (read through C-03).
++ * R-15 v2 (training lead, answered in v7, ep-010): a membership freeze MOVES the expiry date later by the
++ * frozen days that fall between purchase and expiry (freezes read through C-03).
++ * The other option ("expiry stays the same") is still one switch away: set to false.
+  */
+-export const FREEZE_MOVES_EXPIRY = false;
++export const FREEZE_MOVES_EXPIRY = true;
+diff -ruN app-base/src/lanes/training/packs.ts app-a/src/lanes/training/packs.ts
+--- app-base/src/lanes/training/packs.ts	2026-12-10 01:44:38
++++ app-a/src/lanes/training/packs.ts	2026-12-10 01:45:43
+@@ -13,7 +13,7 @@
+ }
+ const fromDayNumber = (n: number) => new Date(n * DAY_MS).toISOString().slice(0, 10);
+ 
+-/** R-15: expiry date = purchase date + PACK_EXPIRY_DAYS (optionally later by frozen days, see decisions.ts). */
++/** R-15 v2: expiry date = purchase date + PACK_EXPIRY_DAYS, moved later by frozen days inside that window (switch in decisions.ts). */
+ export function packExpiry(purchaseDate: string, freezes: readonly FreezeRecord[] = [], freezeMoves: boolean = FREEZE_MOVES_EXPIRY): string {
+   const start = dayNumber(purchaseDate);
+   let end = start + PACK_EXPIRY_DAYS;
+diff -ruN app-base/src/lanes/training/training.test.ts app-a/src/lanes/training/training.test.ts
+--- app-base/src/lanes/training/training.test.ts	2026-12-10 01:44:38
++++ app-a/src/lanes/training/training.test.ts	2026-12-10 01:45:52
+@@ -4,7 +4,7 @@
+ import { tmpdir } from 'node:os';
+ import { join } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+-import { createFixtureMemberReader } from '../../contracts/members/fixtures.ts';
++import { createFixtureMemberReader, TEST_MEMBERS } from '../../contracts/members/fixtures.ts';
+ import { renderSection } from '../../contracts/account-section/index.ts';
+ import { createTrainingLane, packExpiry, PACK_EXPIRY_DAYS } from './index.ts';
+ import { SESSION_ON_EXPIRY_DATE_ACCEPTED } from './decisions.ts';
+@@ -19,7 +19,7 @@
+   return createTrainingLane({ dataDir: mkdtempSync(join(root, `t${n++}-`)), members: createFixtureMemberReader(), today: () => today });
+ }
+ 
+-test('R-15 example: 5-pack bought 2 Nov 2026 → expires 31 Jan 2027', () => {
++test('R-15 v2: 5-pack bought 2 Nov 2026, no freeze → expires 31 Jan 2027', () => {
+   assert.equal(packExpiry('2026-11-02'), '2027-01-31');
+   const l = lane();
+   assert.equal(l.recordPurchase({ packId: 'TEST-P1', memberId: 'TEST-M-001', sessions: 5, purchaseDate: '2026-11-02' }).recorded, true);
+@@ -52,10 +52,21 @@
+   assert.equal(l.recordPurchase({ packId: 'TEST-P3', memberId: 'TEST-NOBODY', sessions: 2, purchaseDate: '2026-12-01' }).recorded, false);
+ });
+ 
+-test('freeze does not move expiry (decisions.ts); the other option is one switch away', () => {
+-  const freezes = [{ memberId: 'TEST-M-001', startDate: '2026-12-01', endDate: '2026-12-07' }];
++test('R-15 v2: 5-pack bought 2 Nov 2026, membership frozen 1 to 14 Dec 2026 → expires 14 Feb 2027', () => {
++  const freezes = [{ memberId: 'TEST-M-001', startDate: '2026-12-01', endDate: '2026-12-14' }];
++  assert.equal(packExpiry('2026-11-02', freezes), '2027-02-14');
++  // Through the lane: the freeze is read from the C-03 member reader.
++  const l = createTrainingLane({ dataDir: mkdtempSync(join(root, `t${n++}-`)), members: createFixtureMemberReader(TEST_MEMBERS, freezes), today: () => '2026-12-08' });
++  l.recordPurchase({ packId: 'TEST-P1', memberId: 'TEST-M-001', sessions: 5, purchaseDate: '2026-11-02' });
++  assert.equal(l.packsFor('TEST-M-001', '2026-12-08')[0]!.expiryDate, '2027-02-14');
++});
++
++test('R-15 v2: 5-pack bought 2 Nov 2026, membership frozen 6 to 26 Jul 2026 → expires 31 Jan 2027', () => {
++  const freezes = [{ memberId: 'TEST-M-001', startDate: '2026-07-06', endDate: '2026-07-26' }];
+   assert.equal(packExpiry('2026-11-02', freezes), '2027-01-31');
+-  assert.equal(packExpiry('2026-11-02', freezes, true), '2027-02-07');
++  const l = createTrainingLane({ dataDir: mkdtempSync(join(root, `t${n++}-`)), members: createFixtureMemberReader(TEST_MEMBERS, freezes), today: () => '2026-12-08' });
++  l.recordPurchase({ packId: 'TEST-P1', memberId: 'TEST-M-001', sessions: 5, purchaseDate: '2026-11-02' });
++  assert.equal(l.packsFor('TEST-M-001', '2026-12-08')[0]!.expiryDate, '2027-01-31');
+ });
+ 
+ test('expired packs are shown as expired, not hidden', async () => {

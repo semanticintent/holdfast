@@ -334,7 +334,8 @@ export function watchWall(dir, out, { everyMinutes = 60, debounceMs = 300, pollM
   const watcher = watch(dir, (_, file) => {
     if (file && !String(file).endsWith('.sil')) return
     clearTimeout(timer)
-    timer = setTimeout(() => write(`${file ?? 'change'}`), debounceMs)
+    // A file event can arrive after the folder check has already written the change.
+    timer = setTimeout(() => { if (signature(dir) !== seen) write(`${file ?? 'change'}`) }, debounceMs)
   })
   const tick = setInterval(() => write('timer'), everyMinutes * 60_000)
   const poll = setInterval(() => { if (signature(dir) !== seen) { clearTimeout(timer); write('poll') } }, pollMs)

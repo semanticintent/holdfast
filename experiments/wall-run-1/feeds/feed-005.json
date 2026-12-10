@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.0",
+  "wallId": "holdfast",
+  "generatedAt": "2026-12-10T06:45:55.433Z",
+  "sequence": 5,
+  "values": {
+    "assumed_n": 0,
+    "shown_n": 0,
+    "golive_soon": 0,
+    "settled_n": 6,
+    "confirmed_n": 5,
+    "locked_n": 1,
+    "checks_failing": 0,
+    "changing_n": 1,
+    "back_n": 0,
+    "working_n": 1,
+    "working_long": 0,
+    "waiting_n": 0,
+    "owners_n": 0,
+    "integration_n": 0,
+    "plan_n": 0
+  },
+  "ages": {
+    "changing": {
+      "oldestHours": 30.8
+    },
+    "working": {
+      "oldestHours": 0
+    }
+  },
+  "flows": {
+    "asked": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 0
+    },
+    "answered": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 0
+    },
+    "opened": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 0
+    },
+    "taken": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 2
+    },
+    "blocked": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 0
+    },
+    "handled": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 0
+    },
+    "next": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 1
+    }
+  },
+  "exceptions": []
+}

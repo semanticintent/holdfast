@@ -1,0 +1,9 @@
+01:44:59  #1 start: queued 3, agent working 0, waiting 0 (owners 0), settled 6
+01:45:15  #2 ep-012.sil: queued 2, agent working 1, waiting 0 (owners 0), settled 6 · moved: taken 1
+01:45:18  #3 ep-010.sil: queued 1, agent working 2, waiting 0 (owners 0), settled 6 · moved: taken 1
+01:45:53  #4 ep-012.sil: queued 1, agent working 1, waiting 0 (owners 0), settled 6 · moved: next 1
+01:45:55  #5 poll: queued 1, agent working 1, waiting 0 (owners 0), settled 6
+01:46:24  #6 ep-010.sil: queued 1, agent working 0, waiting 0 (owners 0), settled 6 · moved: next 1
+01:46:27  #7 poll: queued 1, agent working 0, waiting 0 (owners 0), settled 6
+01:46:27  #8 ep-010.sil: queued 1, agent working 0, waiting 0 (owners 0), settled 6
+01:46:55  #9 ep-011.sil: queued 1, agent working 0, waiting 0 (owners 0), settled 6

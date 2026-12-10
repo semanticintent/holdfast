@@ -168,11 +168,11 @@ test('wallState: an episode is queued, working, waiting, or closed', (t) => {
   assert.equal(s.rules['R-15'], 'assumed')
 })
 
-test('watchWall: rewrites the feed when a .sil file changes, with the move counted', async (t) => {
+test('watchWall: rewrites the feed when a .sil file changes, with the move counted, once', async (t) => {
   const dir = copy(t)
   const out = mkdtempSync(join(tmpdir(), 'holdfast-wall-out-'))
   t.after(() => rmSync(out, { recursive: true, force: true }))
-  const stop = watchWall(dir, out, { debounceMs: 50, pollMs: 200 })
+  const stop = watchWall(dir, out, { debounceMs: 300, pollMs: 20 })
   t.after(stop)
   const feed = () => JSON.parse(readFileSync(join(out, 'wall.feed.json'), 'utf8'))
   assert.equal(feed().sequence, 1)
@@ -180,8 +180,9 @@ test('watchWall: rewrites the feed when a .sil file changes, with the move count
   writeFileSync(join(dir, 'ep-009.sil'), episode('ep-009', 'open', ['reason:    x', 'to:        owners']))
   // Wait for the write this change causes; a late event from the copy may cause one before it.
   for (let i = 0; i < 100 && feed().values.owners_n !== 1; i++) await new Promise((r) => setTimeout(r, 50))
+  await new Promise((r) => setTimeout(r, 600))
   const f = feed()
-  assert.ok(f.sequence >= 2)
+  assert.equal(f.sequence, 2, 'one change, one write: the file event and the folder check do not both write it')
   assert.equal(f.values.owners_n, 1)
   assert.deepEqual([f.flows.opened.sinceShiftStart, f.flows.blocked.sinceShiftStart], [1, 1])
 })

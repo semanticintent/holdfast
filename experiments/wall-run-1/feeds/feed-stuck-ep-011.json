@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0",
+  "wallId": "holdfast",
+  "generatedAt": "2026-12-10T08:16:54.753Z",
+  "values": {
+    "assumed_n": 0,
+    "shown_n": 0,
+    "golive_soon": 0,
+    "settled_n": 6,
+    "confirmed_n": 5,
+    "locked_n": 1,
+    "checks_failing": 0,
+    "changing_n": 0,
+    "back_n": 0,
+    "working_n": 1,
+    "working_long": 1,
+    "waiting_n": 0,
+    "owners_n": 0,
+    "integration_n": 0,
+    "plan_n": 0
+  },
+  "ages": {
+    "working": {
+      "oldestHours": 1.5
+    }
+  },
+  "exceptions": [
+    {
+      "id": "ep-011:agent",
+      "type": "agent",
+      "step": "working",
+      "ref": "ep-011",
+      "text": "ep-011: started 2026-12-10T06:46:54.730Z by feedback agent and not stopped; check the agent, then holdfast stop",
+      "openedAt": "2026-12-10T06:46:54.730Z"
+    }
+  ]
+}

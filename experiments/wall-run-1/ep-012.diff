@@ -1,0 +1,82 @@
+diff -ruN app-base/config/guest-passes.json app-b/config/guest-passes.json
+--- app-base/config/guest-passes.json	2026-12-10 01:44:38
++++ app-b/config/guest-passes.json	2026-12-10 01:45:32
+@@ -1,7 +1,7 @@
+ {
+-  "_note": "R-07 v2 (confirmed, ep-007): Flex Monthly includes 2 guest passes a month, weekends only. dayPassPriceCents is ASSUMED: no rule gives the day pass price (plan question; owner: membership manager).",
++  "_note": "R-07 v3 (confirmed, ep-012): Flex Monthly includes 2 guest passes a month, Friday to Sunday. dayPassPriceCents is ASSUMED: no rule gives the day pass price (plan question; owner: membership manager).",
+   "passesPerMonth": 2,
+   "eligiblePlans": ["Flex Monthly"],
+-  "allowedDays": ["Saturday", "Sunday"],
++  "allowedDays": ["Friday", "Saturday", "Sunday"],
+   "dayPassPriceCents": 1500
+ }
+diff -ruN app-base/src/lanes/guests/README.md app-b/src/lanes/guests/README.md
+--- app-base/src/lanes/guests/README.md	2026-12-10 01:44:38
++++ app-b/src/lanes/guests/README.md	2026-12-10 01:45:32
+@@ -1,6 +1,6 @@
+ # L-02 guests
+ 
+-Front-desk guest visits under R-07 v2 (Flex Monthly: 2 guest passes a month, weekends only), day pass offered
++Front-desk guest visits under R-07 v3 (Flex Monthly: 2 guest passes a month, Friday to Sunday), day pass offered
+ when refused, and the guest-passes section of the account screen.
+ 
+ ## For integration (`index.ts`)
+diff -ruN app-base/src/lanes/guests/guests.test.ts app-b/src/lanes/guests/guests.test.ts
+--- app-base/src/lanes/guests/guests.test.ts	2026-12-10 01:44:38
++++ app-b/src/lanes/guests/guests.test.ts	2026-12-10 01:45:40
+@@ -15,7 +15,7 @@
+ const tempDir = () => mkdtempSync(join(root, `t${n++}-`));
+ 
+ // TEST DATA ONLY. The eligible plan name is read from the shipped config, not hard-coded.
+-const shipped = JSON.parse(readFileSync(DEFAULT_GUEST_CONFIG_FILE, 'utf8')) as { eligiblePlans: string[]; passesPerMonth: number };
++const shipped = JSON.parse(readFileSync(DEFAULT_GUEST_CONFIG_FILE, 'utf8')) as { eligiblePlans: string[]; passesPerMonth: number; allowedDays: string[] };
+ const FLEX = shipped.eligiblePlans[0]!;
+ const members: MemberRecord[] = [
+   { memberId: 'TEST-G-FLEX', plan: FLEX, continuousStart: '2025-01-01' },
+@@ -28,18 +28,26 @@
+ }
+ const visit = (at: string, memberId = 'TEST-G-FLEX') => ({ memberId, at, guestName: 'TEST GUEST' });
+ 
+-test('shipped config holds R-07: 2 passes a month, Saturday and Sunday', () => {
++test('R-07 v3: shipped config holds 2 passes a month, Friday to Sunday', () => {
+   assert.equal(shipped.passesPerMonth, 2);
++  assert.deepEqual(shipped.allowedDays, ['Friday', 'Saturday', 'Sunday']);
+ });
+ 
+-test('R-07 example: Saturday guest visit → pass used, 1 left', () => {
++test('R-07 v3: Friday guest visit → pass used, 1 left', () => {
+   const g = lane();
++  const r = g.recordGuestVisit(visit('2026-12-04T19:00'));
++  assert.equal(r.accepted, true);
++  assert.equal(r.accepted && r.passesLeft, 1);
++});
++
++test('R-07 v3: Saturday guest visit → pass used, 1 left', () => {
++  const g = lane();
+   const r = g.recordGuestVisit(visit('2026-12-05T10:00'));
+   assert.equal(r.accepted, true);
+   assert.equal(r.accepted && r.passesLeft, 1);
+ });
+ 
+-test('R-07 example: Tuesday guest visit → refused, day pass offered', () => {
++test('R-07 v3: Tuesday guest visit → refused, day pass offered', () => {
+   const g = lane();
+   const r = g.recordGuestVisit(visit('2026-12-08T10:00'));
+   assert.equal(r.accepted, false);
+@@ -64,11 +72,11 @@
+   assert.equal(g.recordGuestVisit(visit('2026-12-05T10:00', 'TEST-NOBODY')).accepted, false);
+ });
+ 
+-test('midnight Friday→Saturday and Sunday→Monday land on the right side', () => {
+-  assert.equal(visitParts('2026-12-04T23:59').dayName, 'Friday');
++test('midnight Thursday→Friday and Sunday→Monday land on the right side', () => {
++  assert.equal(visitParts('2026-12-03T23:59').dayName, 'Thursday');
+   const g = lane();
+-  assert.equal(g.recordGuestVisit(visit('2026-12-04T23:59')).accepted, false);
+-  assert.equal(g.recordGuestVisit(visit('2026-12-05T00:00')).accepted, true);
++  assert.equal(g.recordGuestVisit(visit('2026-12-03T23:59')).accepted, false);
++  assert.equal(g.recordGuestVisit(visit('2026-12-04T00:00')).accepted, true);
+   assert.equal(g.recordGuestVisit(visit('2026-12-06T23:59')).accepted, true);
+   const h = lane();
+   assert.equal(h.recordGuestVisit(visit('2026-12-07T00:00')).accepted, false);

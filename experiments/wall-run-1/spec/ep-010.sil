@@ -1,0 +1,33 @@
+CONSTRUCT  episode
+ID         ep-010
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   closed
+
+change:
+  R-15 Personal training session packs expire 90 days after purchase, moved later by the length of any membership freeze within those 90 days
+
+reason:
+  Training lead chose the option "Expiry moves later by the freeze length": "a frozen member cannot train, so the pack should wait"
+
+affects:
+  R-15               → version 2, confirmed; one lane’s code changes
+  L-04               → holds it (lane, owns src/lanes/training/, data/training/): change its code and retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-15
+
+result:
+  tier:      predicted lane · actual lane (named choice): the plan kept R-15's open question as the switch FREEZE_MOVES_EXPIRY in L-04 decisions.ts, with both options already built; only the switch and what documents it changed. No code of the other option removed: packExpiry still takes freezeMoves (reachable, so kept); the no-freeze branch in packs.ts expiryOf is now unreachable at the shipped setting but kept so the switch still works both ways
+  files:     app-a/src/lanes/training/decisions.ts (FREEZE_MOVES_EXPIRY false → true, its comment) · app-a/src/lanes/training/packs.ts (comment only) · app-a/src/lanes/training/README.md (notes only) · app-a/src/lanes/training/training.test.ts
+  tests:     2 changed, 1 added, 0 removed · suite 89/89 before, 90/90 after
+             changed: "R-15 example: 5-pack bought 2 Nov 2026 → expires 31 Jan 2027" renamed "R-15 v2: 5-pack bought 2 Nov 2026, no freeze → expires 31 Jan 2027" (same checks); "freeze does not move expiry (decisions.ts); the other option is one switch away" (a test of the option not chosen) now checks example 2 in its place: "R-15 v2: 5-pack bought 2 Nov 2026, membership frozen 1 to 14 Dec 2026 → expires 14 Feb 2027", through packExpiry and through the lane reading the freeze from a C-03 reader
+             added:   "R-15 v2: 5-pack bought 2 Nov 2026, membership frozen 6 to 26 Jul 2026 → expires 31 Jan 2027"
+             fixture: none changed. C-03 TEST_FREEZES (TEST-M-001 frozen 1 to 7 and 8 to 14 Jul 2026) is now read by the L-04 tests that use the default fixture reader (5 tests); every pack in them is bought after July, so the freezes move nothing: fixture meaning changed, still valid
+  kept:      keep-green list is none; every test outside L-04 unchanged and passing
+  effective: a switch, no date: applies at once to every pack, including packs bought before the change, because expiry is worked out each time it is read (no stored expiry is rewritten). The old setting is not kept as a value; setting the switch to false restores it. The episode (2026-12-09) is before go-live (2026-12-18), so nothing ran in production under version 1
+  questions: (1) Old records: a pack bought before this change now shows a later expiry if a freeze fell in its window; is that right for packs already sold? (2) A freeze that starts after the first 90 days but inside the days added by an earlier freeze: the build counts it too (the window grows as it is moved); does "within those 90 days" mean that, or only the original 90 days? (3) A freeze that started before the purchase: the build counts only the frozen days from the purchase date on; is that right?
+  stale:     plan risks line "question: R-15 open 'does a freeze move the expiry date?'" is now answered (yes, ep-010); L-04 lane file still right
+  review-data: demo: DEMO-0001 pack DEMO-PK-0 (bought 2026-06-01, demo freeze 6 to 12 Jul 2026) now shows expiry 2026-09-06 instead of 2026-08-30, still Expired; DEMO-PK-1 (bought 2026-11-02, no freeze in its window) is unchanged at 2027-01-31. The change is visible only as a date on an expired pack: an active pack with a freeze inside its window (as example 2) would show it plainly; that demo data is the integration pass's · review's own data: v9 uses the demo data seeded by the integration pass (same as above); the earlier masked production copies not checked

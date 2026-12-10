@@ -1,0 +1,34 @@
+CONSTRUCT  episode
+ID         ep-012
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   closed
+
+change:
+  R-07 Flex Monthly includes 2 guest passes a month, Friday to Sunday
+
+reason:
+  Membership manager answered Corrected: "Fridays too, it is our busiest guest night"
+
+affects:
+  R-07               → version 3, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-02               → holds it (lane, owns src/lanes/guests/, config/guest-passes.json, data/guests/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-07
+
+result:
+  tier:      predicted data · actual data (config values only; same value names, no lane code changed)
+  files:     app-b/config/guest-passes.json (allowedDays Saturday, Sunday → Friday, Saturday, Sunday; _note to R-07 v3) · app-b/src/lanes/guests/guests.test.ts · app-b/src/lanes/guests/README.md (notes only)
+  tests:     4 changed, 1 added, 0 removed · suite 89/89 before, 90/90 after
+             changed: "shipped config holds R-07: 2 passes a month, Saturday and Sunday" → "R-07 v3: shipped config holds 2 passes a month, Friday to Sunday" (name, and now also asserts allowedDays); "R-07 example: Saturday guest visit → pass used, 1 left" → "R-07 v3: Saturday guest visit → pass used, 1 left" (name); "R-07 example: Tuesday guest visit → refused, day pass offered" → "R-07 v3: Tuesday guest visit → refused, day pass offered" (name); "midnight Friday→Saturday and Sunday→Monday land on the right side" → "midnight Thursday→Friday and Sunday→Monday land on the right side" (data: 23:59 Friday was refused only under v2; the opening boundary of the allowed days is now Thursday 23:59 refused / Friday 00:00 accepted, so it checks the same thing)
+             added:   "R-07 v3: Friday guest visit → pass used, 1 left"
+             removed: none
+             fixture: shipped config/guest-passes.json, read by every L-02 test that uses the default config (9) and by the e2e account tests (passesPerMonth only, unchanged); "third weekend guest visit in a month is refused", "passes reset at the start of each month", "a guest visit on a day the member is frozen is refused" and "account section shows guest passes remaining this month" use Saturday/Sunday visits: fixture meaning unchanged, still valid
+  kept:      keep-green list is none; every test outside L-02 (contracts, other lanes, e2e) unchanged and passing
+  effective: config without dates: allowedDays changed in place, the old value (Saturday, Sunday) is not kept. Build not live (episode 2026-12-09, go-live 2026-12-18), so no visit was refused under v2 in production; applies to every visit from now on. Passes are counted per calendar month from stored visits, so no stored record changes
+  questions: none
+  stale:     L-02 lane purpose "weekend-only check" and checks "third weekend guest visit in a month is refused" and "a visit just before and just after midnight on Friday/Sunday" (the opening boundary is now Thursday→Friday) · refusal reason text in src/lanes/guests/guests.ts joins allowed days with " and " ("Friday and Saturday and Sunday only"): correct, reads awkwardly, wording only, left unchanged
+  review-data: demo: DEMO-0001's guest visit on 2026-12-05 (Saturday) shows no difference; the guest-passes section's "Allowed days" now reads "Friday, Saturday, Sunday", which shows the change. A Friday visit (e.g. 2026-12-04T19:00) in the demo seed (src/app/main.ts, integration's) would show a Friday pass used · review's own data: same as demo (demo data seeded by the integration pass)
