@@ -1,4 +1,7 @@
+import { watch, writeFileSync, renameSync, mkdirSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { check } from './check.js'
+import { load } from './model.js'
 import { ids, pending } from './model.js'
 import { requests, subfields } from './feedback.js'
 
@@ -12,8 +15,11 @@ import { requests, subfields } from './feedback.js'
 export const WALL_ID = 'holdfast'
 const DAY = 24
 
-/** The wall's shape. Changes only when Holdfast does. */
-export function wallConfig(model) {
+/**
+ * The wall's shape. Changes only when Holdfast does. With flows, the connectors show
+ * how many rules and episodes moved along them (only `--watch` can count moves).
+ */
+export function wallConfig(model, { flows = false } = {}) {
   const specs = Object.keys(model.specs)
   return {
     schemaVersion: '1.0',
@@ -74,15 +80,15 @@ export function wallConfig(model) {
       },
     ],
     connectors: [
-      { id: 'asked', from: 'assumed', to: 'shown', caption: 'asked', loop: 'rules', showFlow: false },
-      { id: 'answered', from: 'shown', to: 'settled', caption: 'Yes', loop: 'rules', showFlow: false },
-      { id: 'corrected', from: 'settled', to: 'changing', caption: 'answer', loop: 'loop', showFlow: false },
+      { id: 'asked', from: 'assumed', to: 'shown', caption: 'asked', loop: 'rules', showFlow: flows },
+      { id: 'answered', from: 'shown', to: 'settled', caption: 'Yes', loop: 'rules', showFlow: flows },
+      { id: 'corrected', from: 'settled', to: 'changing', caption: 'answer', loop: 'loop', showFlow: flows },
       {
-        id: 'blocked', from: 'changing', to: 'waiting', caption: 'blocked', loop: 'loop', showFlow: false,
+        id: 'blocked', from: 'changing', to: 'waiting', caption: 'blocked', loop: 'loop', showFlow: flows,
         stallWhen: { step: 'waiting', stateAtLeast: 'act' }, stallCaption: 'act',
       },
-      { id: 'handled', from: 'waiting', to: 'changing', caption: 'handled', loop: 'loop', route: 'outside', showFlow: false },
-      { id: 'next', from: 'changing', to: 'shown', caption: 'closed → next review', loop: 'loop', route: 'outside', showFlow: false },
+      { id: 'handled', from: 'waiting', to: 'changing', caption: 'handled', loop: 'loop', route: 'outside', showFlow: flows },
+      { id: 'next', from: 'changing', to: 'shown', caption: 'closed → next review', loop: 'loop', route: 'outside', showFlow: flows },
     ],
     exceptions: {
       enabled: true,
@@ -116,7 +122,7 @@ const firstLine = (s) => String(s ?? '').split('\n')[0].trim()
  * What is true now, as a WALL feed. `at` is the snapshot time (a Date or ISO string;
  * default now): ages are measured to it, and "within 7 days" of go-live counts from it.
  */
-export function wallFeed(model, { at = new Date(), sequence } = {}) {
+export function wallFeed(model, { at = new Date(), sequence, flows } = {}) {
   const when = new Date(at)
   if (Number.isNaN(when.getTime())) throw new Error(`not a date: ${at}`)
   const now = when.getTime()
@@ -188,6 +194,103 @@ export function wallFeed(model, { at = new Date(), sequence } = {}) {
       plan_n: waiting.filter((r) => r.to === 'plan').length,
     },
     ages: Object.fromEntries(Object.entries(ages).filter(([, v]) => v)),
+    ...(flows ? { flows } : {}),
     exceptions,
   }
+}
+
+// ─── Watching: flows from one snapshot to the next ──────────────────────────
+
+const SETTLED = ['confirmed', 'locked']
+
+/**
+ * Where each rule and episode is now, as much as flows need: a rule's status, and an
+ * episode's state (open, waiting on someone, back to an agent, or closed).
+ */
+export function wallState(model) {
+  const reqs = Object.fromEntries(requests(model).map((r) => [r.episode, r.state === 'waiting' ? 'waiting' : 'back']))
+  return {
+    rules: Object.fromEntries(Object.values(model.rules).map((r) => [r.id, r.fields.status])),
+    episodes: Object.fromEntries(Object.values(model.episodes).map((e) => [
+      e.id,
+      e.fields.status === 'open' ? (reqs[e.id] ?? 'open') : 'closed',
+    ])),
+  }
+}
+
+/**
+ * How many rules and episodes moved along each connector between two states, and in
+ * total since the window began (`before`, the previous flows, carries the totals).
+ * A rule or episode seen for the first time has not moved, except an episode that
+ * arrives open: an answer opened it.
+ */
+export function wallFlows(prev, cur, before = {}) {
+  const n = { asked: 0, answered: 0, corrected: 0, blocked: 0, handled: 0, next: 0 }
+  for (const [id, status] of Object.entries(cur.rules)) {
+    const was = prev.rules[id]
+    if (was === undefined) continue
+    if (was === 'assumed' && status === 'shown') n.asked++
+    if (!SETTLED.includes(was) && SETTLED.includes(status)) n.answered++
+  }
+  for (const [id, state] of Object.entries(cur.episodes)) {
+    const was = prev.episodes[id]
+    if (was === undefined) { if (state !== 'closed') n.corrected++; if (state === 'waiting') n.blocked++; continue }
+    if (was !== 'waiting' && was !== 'closed' && state === 'waiting') n.blocked++
+    if (was === 'waiting' && state !== 'waiting') n.handled++
+    if (was !== 'closed' && state === 'closed') n.next++
+  }
+  return Object.fromEntries(Object.entries(n).map(([k, v]) => [k, {
+    sinceLastUpdate: v,
+    sinceShiftStart: (before[k]?.sinceShiftStart ?? 0) + v,
+  }]))
+}
+
+/** The .sil files' names, sizes and modification times: changes when any file does. */
+const signature = (dir) => {
+  try {
+    return readdirSync(dir).filter((f) => f.endsWith('.sil')).sort()
+      .map((f) => { const st = statSync(join(dir, f)); return `${f}:${st.size}:${st.mtimeMs}` }).join('|')
+  } catch { return '' }
+}
+
+const writeAtomic = (path, text) => { writeFileSync(path + '.tmp', text); renameSync(path + '.tmp', path) }
+const localDay = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+
+/**
+ * Keep <out>/wall.feed.json current: write it now, again whenever a file in <dir>
+ * changes, and every `everyMinutes` so ages stay true on a quiet day. Flows count
+ * moves since the previous write and since local midnight; the previous snapshot is
+ * held here, in memory, and nowhere else. A spec folder that does not load is skipped
+ * until the next change. File events can be missed (macOS drops some under load), so
+ * the folder's file list, sizes and times are also compared every `pollMs`. Returns stop().
+ */
+export function watchWall(dir, out, { everyMinutes = 60, debounceMs = 300, pollMs = 2000, now = () => new Date(), log = () => {} } = {}) {
+  mkdirSync(out, { recursive: true })
+  let prev, flows = {}, sequence = 0, day, timer, seen
+  const write = (why) => {
+    seen = signature(dir)
+    let model
+    try { model = load(dir) } catch (e) { log(`skipped (${why}): ${e.message}`); return }
+    const at = now()
+    if (localDay(at) !== day) { flows = {}; day = localDay(at) }
+    const cur = wallState(model)
+    flows = prev ? wallFlows(prev, cur, flows) : wallFlows(cur, cur, flows)
+    prev = cur
+    sequence++
+    const feed = wallFeed(model, { at, sequence, flows })
+    if (sequence === 1) writeAtomic(join(out, 'wall.config.json'), JSON.stringify(wallConfig(model, { flows: true }), null, 2) + '\n')
+    writeAtomic(join(out, 'wall.feed.json'), JSON.stringify(feed, null, 2) + '\n')
+    const moved = Object.entries(flows).filter(([, f]) => f.sinceLastUpdate).map(([k, f]) => `${k} ${f.sinceLastUpdate}`)
+    const v = feed.values
+    log(`#${sequence} ${why}: waiting ${v.waiting_n} (owners ${v.owners_n}), episodes open ${v.changing_n}, settled ${v.settled_n}${moved.length ? ` · moved: ${moved.join(', ')}` : ''}`)
+  }
+  write('start')
+  const watcher = watch(dir, (_, file) => {
+    if (file && !String(file).endsWith('.sil')) return
+    clearTimeout(timer)
+    timer = setTimeout(() => write(`${file ?? 'change'}`), debounceMs)
+  })
+  const tick = setInterval(() => write('timer'), everyMinutes * 60_000)
+  const poll = setInterval(() => { if (signature(dir) !== seen) { clearTimeout(timer); write('poll') } }, pollMs)
+  return () => { watcher.close(); clearInterval(tick); clearInterval(poll); clearTimeout(timer) }
 }

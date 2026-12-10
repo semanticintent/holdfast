@@ -4,7 +4,7 @@ import { mkdtempSync, cpSync, writeFileSync, readFileSync, rmSync } from 'node:f
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { load } from '../src/index.js'
-import { wallConfig, wallFeed, WALL_ID } from '../src/wall.js'
+import { wallConfig, wallFeed, wallState, wallFlows, watchWall, WALL_ID } from '../src/wall.js'
 
 const EXAMPLES = new URL('../spec/examples/', import.meta.url).pathname
 
@@ -130,4 +130,89 @@ test('wall: a closed episode is not open, and a date that is not one is refused'
   writeFileSync(join(dir, 'ep-009.sil'), episode('ep-009', 'closed'))
   assert.equal(wallFeed(load(dir), { at: AT }).values.changing_n, 0)
   assert.throws(() => wallFeed(load(dir), { at: 'tomorrow' }), /not a date/)
+})
+
+// ─── watching ────────────────────────────────────────────────────────────────
+
+const st = (rules, episodes) => ({ rules, episodes })
+
+test('wallFlows: each move along each connector, and totals since the window began', () => {
+  const prev = st({ 'R-1': 'assumed', 'R-2': 'shown', 'R-3': 'confirmed' }, { 'ep-1': 'open', 'ep-2': 'waiting', 'ep-3': 'back' })
+  const cur = st({ 'R-1': 'shown', 'R-2': 'confirmed', 'R-3': 'confirmed', 'R-4': 'assumed' }, { 'ep-1': 'waiting', 'ep-2': 'back', 'ep-3': 'closed', 'ep-4': 'open' })
+  const f = wallFlows(prev, cur, { next: { sinceLastUpdate: 1, sinceShiftStart: 5 } })
+  const last = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.sinceLastUpdate]))
+  assert.deepEqual(last, { asked: 1, answered: 1, corrected: 1, blocked: 1, handled: 1, next: 1 })
+  assert.equal(f.next.sinceShiftStart, 6, 'totals carry on from the previous flows')
+  assert.equal(f.asked.sinceShiftStart, 1)
+})
+
+test('wallFlows: nothing moves between a state and itself; a new rule has not moved; a new blocked episode was opened and blocked', () => {
+  const s = st({ 'R-1': 'shown' }, { 'ep-1': 'open' })
+  assert.ok(Object.values(wallFlows(s, s)).every((v) => v.sinceLastUpdate === 0))
+  const f = wallFlows(st({}, {}), st({ 'R-1': 'confirmed' }, { 'ep-1': 'waiting', 'ep-2': 'closed' }))
+  assert.deepEqual([f.answered.sinceLastUpdate, f.corrected.sinceLastUpdate, f.blocked.sinceLastUpdate, f.next.sinceLastUpdate], [0, 1, 1, 0])
+})
+
+test('wallState: an episode is open, waiting, back to an agent, or closed', (t) => {
+  const dir = copy(t)
+  writeFileSync(join(dir, 'ep-009.sil'), episode('ep-009', 'open', ['reason:    x', 'to:        owners']))
+  writeFileSync(join(dir, 'ep-010.sil'), episode('ep-010', 'open', ['reason:    x', 'to:        integration', 'done:      2026-12-10 done']))
+  writeFileSync(join(dir, 'ep-011.sil'), episode('ep-011', 'open'))
+  writeFileSync(join(dir, 'ep-012.sil'), episode('ep-012', 'superseded'))
+  const s = wallState(load(dir))
+  assert.deepEqual([s.episodes['ep-009'], s.episodes['ep-010'], s.episodes['ep-011'], s.episodes['ep-012']], ['waiting', 'back', 'open', 'closed'])
+  assert.equal(s.rules['R-15'], 'assumed')
+})
+
+test('watchWall: rewrites the feed when a .sil file changes, with the move counted', async (t) => {
+  const dir = copy(t)
+  const out = mkdtempSync(join(tmpdir(), 'holdfast-wall-out-'))
+  t.after(() => rmSync(out, { recursive: true, force: true }))
+  const stop = watchWall(dir, out, { debounceMs: 50, pollMs: 200 })
+  t.after(stop)
+  const feed = () => JSON.parse(readFileSync(join(out, 'wall.feed.json'), 'utf8'))
+  assert.equal(feed().sequence, 1)
+  assert.ok(JSON.parse(readFileSync(join(out, 'wall.config.json'), 'utf8')).connectors.every((k) => k.showFlow === true))
+  writeFileSync(join(dir, 'ep-009.sil'), episode('ep-009', 'open', ['reason:    x', 'to:        owners']))
+  // Wait for the write this change causes; a late event from the copy may cause one before it.
+  for (let i = 0; i < 100 && feed().values.owners_n !== 1; i++) await new Promise((r) => setTimeout(r, 50))
+  const f = feed()
+  assert.ok(f.sequence >= 2)
+  assert.equal(f.values.owners_n, 1)
+  assert.deepEqual([f.flows.corrected.sinceShiftStart, f.flows.blocked.sinceShiftStart], [1, 1])
+})
+
+test('watchWall: a file caught halfway through writing shows as failing checks, and clears when it is whole', async (t) => {
+  const dir = copy(t)
+  const out = mkdtempSync(join(tmpdir(), 'holdfast-wall-out-'))
+  t.after(() => rmSync(out, { recursive: true, force: true }))
+  const stop = watchWall(dir, out, { debounceMs: 50, pollMs: 200 })
+  t.after(stop)
+  const feed = () => JSON.parse(readFileSync(join(out, 'wall.feed.json'), 'utf8'))
+  const wait = async (ok) => { for (let i = 0; i < 100 && !ok(feed()); i++) await new Promise((r) => setTimeout(r, 50)) }
+  const whole = readFileSync(join(dir, 'R-12.rule.sil'), 'utf8')
+  writeFileSync(join(dir, 'R-12.rule.sil'), whole.slice(0, 60))
+  await wait((f) => f.values.checks_failing > 0)
+  assert.ok(feed().values.checks_failing > 0)
+  writeFileSync(join(dir, 'R-12.rule.sil'), whole)
+  await wait((f) => f.values.checks_failing === 0 && f.sequence > 2)
+  assert.equal(feed().values.checks_failing, 0)
+})
+
+test('watchWall: the totals since the window began start again at local midnight', async (t) => {
+  const dir = copy(t)
+  const out = mkdtempSync(join(tmpdir(), 'holdfast-wall-out-'))
+  t.after(() => rmSync(out, { recursive: true, force: true }))
+  let clock = new Date(2026, 11, 10, 23, 0)
+  const stop = watchWall(dir, out, { debounceMs: 50, pollMs: 200, now: () => clock })
+  t.after(stop)
+  const feed = () => JSON.parse(readFileSync(join(out, 'wall.feed.json'), 'utf8'))
+  const wait = async (ok) => { for (let i = 0; i < 100 && !ok(feed()); i++) await new Promise((r) => setTimeout(r, 50)) }
+  writeFileSync(join(dir, 'ep-009.sil'), episode('ep-009', 'open'))
+  await wait((f) => f.values.changing_n === 1)
+  assert.equal(feed().flows.corrected.sinceShiftStart, 1)
+  clock = new Date(2026, 11, 11, 0, 30)
+  writeFileSync(join(dir, 'ep-010.sil'), episode('ep-010', 'open'))
+  await wait((f) => f.values.changing_n === 2)
+  assert.equal(feed().flows.corrected.sinceShiftStart, 1, 'a new day: only the move after midnight counts')
 })

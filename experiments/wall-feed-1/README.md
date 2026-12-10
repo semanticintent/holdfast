@@ -40,6 +40,24 @@ The screenshots come from WALL Pattern's own `index.html`, given the config and 
 
 ![The wall after step 6: all calm, two fewer open episodes](wall-3-closed.png)
 
+## Watching, with flows
+
+*Added the same day.* `holdfast wall --watch --out <folder>` keeps the feed current while agents work: it rewrites it whenever a `.sil` file changes (a file event, with a check of the folder every 2 seconds in case an event is missed) and every hour for the ages. Because it runs all the time, it can hold the previous snapshot in memory and count what moved along each arrow: since the last write, and since local midnight. Nothing is written to disk but the feed.
+
+The same three snapshots, copied one after another into a watched folder, as agents would write them:
+
+```
+#1 start: waiting 1 (owners 1), episodes open 4, settled 6
+#2 v9.review.sil: waiting 0 (owners 0), episodes open 5, settled 6 · moved: corrected 1, handled 1
+#3 v9.review.sil: waiting 0 (owners 0), episodes open 3, settled 6 · moved: next 2
+```
+
+The owners' answer opened ep-014 and handed ep-013 back; then two episodes closed. On the wall the arrows carry the counts, and *What changed* lists "closed → next review +2".
+
+![The wall after step 6 under --watch: arrows with counts](wall-4-watching.png)
+
+One thing the screenshot shows about WALL Pattern itself: in the row layout, the caption and count of the lower return loop sit under the *Who must act* panel, so the "2" on *closed → next review* is hidden; *What changed* still lists it.
+
 ## Open it yourself
 
 On the [hosted WALL demo](https://semanticintent.github.io/wall-pattern/), drop `wall.config.json` and `feed-1-blocked.json` on the page, then `feed-2-answered.json`, then `feed-3-closed.json`. Nothing is uploaded. Or open one snapshot directly:
@@ -57,7 +75,7 @@ On the [hosted WALL demo](https://semanticintent.github.io/wall-pattern/), drop 
 ## Limits
 
 - Three snapshots of one run of one fictional example, not a wall watched over days.
-- The snapshots are taken by hand. Nothing yet writes a feed when a spec folder changes; a scheduled `holdfast wall --out` would.
-- Connector flows (how many rules moved along each arrow) are left out: a single snapshot cannot count moves, so the connectors show captions only.
+- The three snapshots were taken by hand, then replayed through `--watch`. No wall has yet watched a real agent run as it happened.
+- A single snapshot cannot count moves, so `holdfast wall` alone shows captions only on the arrows. `--watch` counts them, but only while it runs: restart it and the day's totals start again. Counting from dated records in the spec instead would survive a restart; the spec does not yet date when an episode was blocked or closed.
 - "Go live as guessed within 7 days" counts pending rules once the latest review's go-live date is a week away. In this run every rule was settled, so it stayed at 0.
 - The wall shows one spec folder. A wall across several projects, with Holdfast as one feed among others, is not built.
