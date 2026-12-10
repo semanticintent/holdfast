@@ -173,7 +173,7 @@ This concept DOI always points to the latest version. Version 0.2.1 alone is [10
 
 ## Roadmap
 
-Where things stand (December 2026): all five stages exist and are tested, on one small fictional example. The feedback loop runs end to end for data, lane and contract changes, and each route for a blocked episode (integration, plan, owners) has been run once with agents. Version 0.2.0 (2026-12-09) releases it; 0.2.1 adds a guide to the concepts for newcomers. No real codebase, owner or answer has been through it.
+Where things stand (December 2026): all five stages exist and are tested, on one small fictional example. The feedback loop runs end to end for data, lane and contract changes, and each route for a blocked episode (integration, plan, owners) has been run once with agents. Version 0.2.0 (2026-12-09) releases it; 0.2.1 adds a guide to the concepts for newcomers; 0.3.0 (2026-12-10) adds the wall and agents marking the episodes they hold. No real codebase, owner or answer has been through it.
 
 **1. Close the loop.** Small, and the loop is not whole without it.
 - **Owners route.** Built and run once, in [owners route 1](experiments/owners-route-1/): an episode blocked `to: owners` goes into the next review's `asks:` as a question only the owner can answer, the page asks about each rule in the conflict, and the owner's answers either supersede the episode or send it back to a feedback agent. A question a feedback agent leaves in a closed episode's result is asked the same way, once, in the review that lists the episode.
@@ -181,7 +181,7 @@ Where things stand (December 2026): all five stages exist and are tested, on one
 - **Contract changes.** Run once, in [contract route 1](experiments/contract-route-1/): the [Contract change](prompts/CONTRACT-CHANGE.md) prompt answers `to: plan` by changing the contract, its code and tests, raising its version, and listing the lane tests left failing; Feedback 0.10 then rebuilds those lanes. Run 3's R-09 episode went round with no person in it and closed.
 - **Live impact wins.** Feedback 0.10 says that `holdfast impact`, run now, wins over an episode's `affects`; `holdfast check` does not yet warn when they differ.
 
-**2. Write it up.** Version 0.2.0, the feedback loop, is released; a short write-up of what the loop runs showed is still to do.
+**2. Write it up.** Done for 0.2.0: [Stopping Is the Skill](https://semanticintent.dev/writing/stopping-is-the-skill) (2026-12-09), on what the loop runs showed.
 
 **3. Evidence on real work.** The biggest gaps in [Status of claims](#status-of-claims).
 - **One real case, end to end,** on a real project: intake to review to an owner's answers.
@@ -190,4 +190,4 @@ Where things stand (December 2026): all five stages exist and are tested, on one
 
 **4. Tooling, when a real case needs it.** Review data refreshed after a rebuild (route `review-data` gaps to the integration pass), answers sent somewhere other than a downloaded file, more than one screen, wildcards in owned paths.
 
-**5. See where people are needed.** `holdfast wall` is built and run once, in [wall feed 1](experiments/wall-feed-1/): rule statuses, open episodes, blocked ones by who must act, and failing checks as a feed for a [WALL Pattern](https://github.com/semanticintent/wall-pattern) wall. `--watch` keeps the feed current as files change and counts moves while it runs. Still to do: date when an episode is blocked and closed, so counts can come from the spec itself and survive a restart; a shared feed published on each push; and the feed beside other projects' walls on one page.
+**5. See where people are needed.** `holdfast wall` is built (version 0.3.0) and shown in [wall feed 1](experiments/wall-feed-1/): rule statuses, open episodes, blocked ones by who must act, and failing checks as a feed for a [WALL Pattern](https://github.com/semanticintent/wall-pattern) wall. `--watch` keeps the feed current as files change and counts moves while it runs, and `holdfast start` and `stop` show an agent at work; in [wall runs 1–4](experiments/wall-run-4/) agents ran them themselves. Still to do: date when an episode is blocked and closed, so counts can come from the spec itself and survive a restart; a shared feed published on each push; and the feed beside other projects' walls on one page.
