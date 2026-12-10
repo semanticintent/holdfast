@@ -1,0 +1,278 @@
+{
+  "schemaVersion": "1.0",
+  "id": "holdfast",
+  "title": "Holdfast · membership.billing",
+  "eyebrow": "HOLDFAST · WHERE THE RULES STAND",
+  "display": {
+    "layout": "row",
+    "theme": "dark",
+    "accent": "#2BA39A",
+    "refresh": {
+      "mode": "live",
+      "staleAfterMinutes": 10080
+    },
+    "delta": {
+      "baseline": "lastUpdate",
+      "window": "day",
+      "fadeSeconds": 30
+    },
+    "motion": {
+      "pulseOnChange": true,
+      "flowDots": false,
+      "respectReducedMotion": true
+    }
+  },
+  "loops": [
+    {
+      "id": "rules",
+      "name": "A rule from guess to settled",
+      "color": "#34475C",
+      "lineStyle": "solid"
+    },
+    {
+      "id": "loop",
+      "name": "An answer back into the build",
+      "color": "#2BA39A",
+      "lineStyle": "dashed"
+    }
+  ],
+  "steps": [
+    {
+      "id": "assumed",
+      "name": "Assumed",
+      "subtitle": "Guessed, not yet asked",
+      "loop": "rules",
+      "hero": {
+        "id": "assumed_n",
+        "label": "Rules",
+        "goodDirection": "down"
+      }
+    },
+    {
+      "id": "shown",
+      "name": "Shown",
+      "subtitle": "Asked, no answer yet",
+      "loop": "rules",
+      "hero": {
+        "id": "shown_n",
+        "label": "Rules",
+        "goodDirection": "down"
+      },
+      "indicators": [
+        {
+          "id": "golive_soon",
+          "label": "Go live as guessed within 7 days",
+          "goodDirection": "down",
+          "thresholds": {
+            "watch": 1,
+            "act": 5
+          }
+        }
+      ],
+      "age": {
+        "label": "Oldest question",
+        "targetHours": 168
+      }
+    },
+    {
+      "id": "settled",
+      "name": "Settled",
+      "subtitle": "Confirmed or locked",
+      "loop": "rules",
+      "hero": {
+        "id": "settled_n",
+        "label": "Rules",
+        "goodDirection": "up"
+      },
+      "indicators": [
+        {
+          "id": "confirmed_n",
+          "label": "Confirmed",
+          "goodDirection": "neutral"
+        },
+        {
+          "id": "locked_n",
+          "label": "Locked",
+          "goodDirection": "neutral"
+        },
+        {
+          "id": "checks_failing",
+          "label": "Checks failing",
+          "goodDirection": "down",
+          "thresholds": {
+            "watch": 1,
+            "act": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "changing",
+      "name": "Changing",
+      "subtitle": "Episodes open",
+      "loop": "loop",
+      "hero": {
+        "id": "changing_n",
+        "label": "Episodes",
+        "goodDirection": "down"
+      },
+      "indicators": [
+        {
+          "id": "back_n",
+          "label": "Back to an agent",
+          "goodDirection": "neutral"
+        }
+      ],
+      "age": {
+        "label": "Oldest open",
+        "targetHours": 72
+      }
+    },
+    {
+      "id": "waiting",
+      "name": "Waiting on someone",
+      "subtitle": "Blocked episodes",
+      "loop": "loop",
+      "hero": {
+        "id": "waiting_n",
+        "label": "Waiting",
+        "goodDirection": "down",
+        "thresholds": {
+          "watch": 1,
+          "act": 3
+        }
+      },
+      "indicators": [
+        {
+          "id": "owners_n",
+          "label": "On the owners",
+          "goodDirection": "down",
+          "thresholds": {
+            "watch": 1,
+            "act": 1
+          }
+        },
+        {
+          "id": "integration_n",
+          "label": "On the integration pass",
+          "goodDirection": "down",
+          "thresholds": {
+            "watch": 1,
+            "act": 3
+          }
+        },
+        {
+          "id": "plan_n",
+          "label": "On the plan",
+          "goodDirection": "down",
+          "thresholds": {
+            "watch": 1,
+            "act": 3
+          }
+        }
+      ],
+      "age": {
+        "label": "Oldest waiting",
+        "targetHours": 48
+      }
+    }
+  ],
+  "connectors": [
+    {
+      "id": "asked",
+      "from": "assumed",
+      "to": "shown",
+      "caption": "asked",
+      "loop": "rules",
+      "showFlow": false
+    },
+    {
+      "id": "answered",
+      "from": "shown",
+      "to": "settled",
+      "caption": "Yes",
+      "loop": "rules",
+      "showFlow": false
+    },
+    {
+      "id": "corrected",
+      "from": "settled",
+      "to": "changing",
+      "caption": "answer",
+      "loop": "loop",
+      "showFlow": false
+    },
+    {
+      "id": "blocked",
+      "from": "changing",
+      "to": "waiting",
+      "caption": "blocked",
+      "loop": "loop",
+      "showFlow": false,
+      "stallWhen": {
+        "step": "waiting",
+        "stateAtLeast": "act"
+      },
+      "stallCaption": "act"
+    },
+    {
+      "id": "handled",
+      "from": "waiting",
+      "to": "changing",
+      "caption": "handled",
+      "loop": "loop",
+      "route": "outside",
+      "showFlow": false
+    },
+    {
+      "id": "next",
+      "from": "changing",
+      "to": "shown",
+      "caption": "closed → next review",
+      "loop": "loop",
+      "route": "outside",
+      "showFlow": false
+    }
+  ],
+  "exceptions": {
+    "enabled": true,
+    "title": "Who must act",
+    "placement": "panel",
+    "types": [
+      {
+        "id": "owners",
+        "label": "The owners",
+        "shortLabel": "Owners"
+      },
+      {
+        "id": "integration",
+        "label": "The integration pass",
+        "shortLabel": "Integration"
+      },
+      {
+        "id": "plan",
+        "label": "The plan",
+        "shortLabel": "Plan"
+      },
+      {
+        "id": "unrouted",
+        "label": "Not routed",
+        "shortLabel": "Unrouted"
+      },
+      {
+        "id": "check",
+        "label": "A check fails",
+        "shortLabel": "Check"
+      }
+    ],
+    "thresholds": {
+      "watch": 1,
+      "act": 3
+    },
+    "showOnSteps": true
+  },
+  "changeLog": {
+    "enabled": true,
+    "maxItems": 8
+  }
+}

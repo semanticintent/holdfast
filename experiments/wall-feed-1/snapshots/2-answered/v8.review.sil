@@ -1,0 +1,13 @@
+CONSTRUCT  review
+ID         v8
+VERSION    1
+─────────────────────────────────────────
+date:      2026-12-10
+data:      copy of production, 2026-12-07, masked
+go-live:   2026-12-18
+
+shown:
+  - R-12
+
+changed:
+  - ep-009 → R-12 Cancelling a class less than 6 hours before it starts costs $15

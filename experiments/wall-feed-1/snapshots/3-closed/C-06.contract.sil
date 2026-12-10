@@ -1,0 +1,13 @@
+CONSTRUCT  contract
+ID         C-06
+VERSION    1
+─────────────────────────────────────────────────────────
+kind:      ui-kit
+describes: Account-screen section type: a section takes (memberId, billingMonth) and returns a titled block for the membership.account screen, plus the shared layout primitives sections use. The integration pass places sections; each lane renders its own.
+owns:
+  - src/contracts/account-section/
+used-by:
+  - L-01
+  - L-02
+  - L-03
+  - L-04

@@ -1,0 +1,37 @@
+CONSTRUCT  spec
+ID         membership.billing
+VERSION    3
+─────────────────────────────────────────
+intent:
+  Charge each member the right monthly amount, reward long-standing
+  members, and make class and guest rules clear at the front desk
+
+journey:
+  Member account → Billing → Membership
+
+inputs:
+  memberId     required
+  billingMonth required
+
+rules:
+  - R-04 loyalty discount after 12 months
+  - R-07 guest passes, weekends only
+  - R-09 up to 3 freeze weeks a year
+  - R-12 late class cancellation fee
+  - R-13 no-show fee for a cancellation after the start
+  - R-15 training packs expire after 90 days
+
+outputs:
+  monthly fee with any discount applied
+  fees charged this month
+  guest passes and freeze weeks remaining
+
+boundaries:
+  Payments  → monthly charge
+  Classes   → bookings and cancellations
+
+confidence:
+  spec:  medium
+
+gaps:
+  - Family memberships not described in the request

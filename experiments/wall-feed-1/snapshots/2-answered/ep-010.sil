@@ -1,0 +1,21 @@
+CONSTRUCT  episode
+ID         ep-010
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   open
+
+change:
+  R-15 Personal training session packs expire 90 days after purchase, moved later by the length of any membership freeze within those 90 days
+
+reason:
+  Training lead chose the option "Expiry moves later by the freeze length": "a frozen member cannot train, so the pack should wait"
+
+affects:
+  R-15               → version 2, confirmed; one lane’s code changes
+  L-04               → holds it (lane, owns src/lanes/training/, data/training/): change its code and retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-15
+

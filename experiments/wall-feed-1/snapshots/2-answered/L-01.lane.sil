@@ -1,0 +1,27 @@
+CONSTRUCT  lane
+ID         L-01
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Membership and monthly fee: keeps member and freeze records, takes freeze requests (using the C-04 allowance), computes the monthly fee with the loyalty discount, combines it with other fees received through C-05 into the monthly charge, sends it to Payments, and renders the fee, charges and freeze-weeks section of the account screen.
+owns:
+  - src/lanes/membership/
+  - data/rules/R-04.json
+  - data/membership/
+rules:
+  - R-04
+uses:
+  - C-01
+  - C-02
+  - C-03
+  - C-04
+  - C-05
+  - C-06
+checks:
+  - member store implements the C-03 read interface; C-03 contract tests pass against it
+  - discount percent and month threshold are read from data/rules/R-04.json through the C-02 loader; changing a row changes the fee with no code change
+  - exactly 12 consecutive months on the first day of the billing month (boundary) gives the result chosen for that boundary, kept in one place
+  - monthly charge equals discounted fee plus every C-05 item for the month, using a fixture C-05 provider (no L-03 code)
+  - Payments adapter built against the real Payments system; a stand-in is built as well if Payments is unavailable, and the check says which was used
+  - Payments failure leaves no partial charge and is shown at the front desk
+  - freeze request refused by C-04 is not stored
+  - account section shows monthly fee, discount applied, fees charged this month and freeze weeks remaining

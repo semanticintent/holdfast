@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "wallId": "holdfast",
+  "generatedAt": "2026-12-10T22:00:00.000Z",
+  "sequence": 1,
+  "values": {
+    "assumed_n": 0,
+    "shown_n": 0,
+    "golive_soon": 0,
+    "settled_n": 6,
+    "confirmed_n": 5,
+    "locked_n": 1,
+    "checks_failing": 0,
+    "changing_n": 4,
+    "back_n": 0,
+    "waiting_n": 1,
+    "owners_n": 1,
+    "integration_n": 0,
+    "plan_n": 0
+  },
+  "ages": {
+    "changing": {
+      "oldestHours": 46
+    },
+    "waiting": {
+      "oldestHours": 22
+    }
+  },
+  "exceptions": [
+    {
+      "id": "ep-013:owners",
+      "type": "owners",
+      "step": "waiting",
+      "ref": "ep-013",
+      "text": "ep-013 (R-12, R-13): For a 6:00 pm Spin cancelled at 6:10 pm (after the class has started), is the fee $15 as a late cancellation (R-12 v3) or $20 as a no-show (R-13, class booking terms signed off 2026-11-20)?",
+      "openedAt": "2026-12-10"
+    }
+  ]
+}

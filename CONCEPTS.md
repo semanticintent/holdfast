@@ -66,6 +66,8 @@ A short guide to every term Holdfast uses: what it is here, where it comes from,
 
 **Next review.** `holdfast next-review` writes the next review from the rules still pending, the closed episodes, and any question for the owners. The loop starts again.
 
+**Wall.** `holdfast wall` writes where things stand as a feed for a wall: rules by status, open episodes, blocked ones by who must act, failing checks. The wall stays grey while work flows and lights only the step where a person must act; it compares snapshots to show what changed. *From:* the andon board on a factory floor, by way of [WALL Pattern](https://github.com/semanticintent/wall-pattern) (Workflow At-a-glance, Live & Legible). *Why:* the commands answer when someone runs them; a wall answers without being asked.
+
 ## Where Holdfast sits
 
 **[Project Phoenix](https://phoenix.semanticintent.dev).** The entry for an existing system: it extracts the intent of legacy code into specs, with confidence, gaps and episodes. Holdfast's constructs extend Phoenix's. Holdfast starts from requirements; Phoenix starts from a system that exists.

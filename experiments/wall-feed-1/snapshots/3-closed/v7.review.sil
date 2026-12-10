@@ -1,0 +1,17 @@
+CONSTRUCT  review
+ID         v7
+VERSION    1
+─────────────────────────────────────────
+date:      2026-12-08
+data:      copy of production, 2026-12-07, masked
+go-live:   2026-12-18
+
+shown:
+  - R-04
+  - R-07
+  - R-12
+  - R-15
+
+changed:
+  - ep-007 → R-07 weekends only
+  - ep-008 → R-18 dropped

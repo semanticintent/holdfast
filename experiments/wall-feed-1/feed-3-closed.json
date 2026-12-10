@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0",
+  "wallId": "holdfast",
+  "generatedAt": "2026-12-11T21:00:00.000Z",
+  "sequence": 3,
+  "values": {
+    "assumed_n": 0,
+    "shown_n": 0,
+    "golive_soon": 0,
+    "settled_n": 6,
+    "confirmed_n": 5,
+    "locked_n": 1,
+    "checks_failing": 0,
+    "changing_n": 3,
+    "back_n": 0,
+    "waiting_n": 0,
+    "owners_n": 0,
+    "integration_n": 0,
+    "plan_n": 0
+  },
+  "ages": {
+    "changing": {
+      "oldestHours": 69
+    }
+  },
+  "exceptions": []
+}

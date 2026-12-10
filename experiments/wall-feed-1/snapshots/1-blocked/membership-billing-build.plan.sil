@@ -1,0 +1,54 @@
+CONSTRUCT  plan
+ID         membership-billing-build
+VERSION    1
+─────────────────────────────────────────────────────────
+specs:
+  - membership.billing
+
+owns:
+  - src/app/main.ts
+  - src/app/routes.ts
+  - src/app/account-page.ts
+  - tests/e2e/
+
+contracts:
+  - C-01  toolchain: package manifest, TypeScript and test config
+  - C-02  rule-table row shape and loader (no rows)
+  - C-03  member and freeze record schema, read interface, test-data fixtures
+  - C-04  freeze allowance logic (R-09)
+  - C-05  charge item type and fee-provider interface
+  - C-06  account-screen section type and layout primitives
+
+lanes:
+  - L-01  membership, freezes, monthly fee with loyalty discount, monthly charge to Payments
+  - L-02  guest passes
+  - L-03  class late-cancellation fees
+  - L-04  personal training packs
+
+integration:
+  - wire L-01 member store as the C-03 implementation for L-02 and L-04
+  - register L-03 as a C-05 fee provider for L-01
+  - choose real or stand-in adapters for Payments (L-01) and Classes (L-03)
+  - routes for the membership.account screen in src/app/routes.ts
+  - src/app/account-page.ts places the four sections in the screen file's rule order (L-01 fee, L-02 guests, L-01 freeze weeks within its section, L-03 late fees, L-04 packs); no rule gives an order
+  - run end-to-end tests in tests/e2e/ (front desk opens a member account; late fee appears in the monthly charge)
+  - all lane checks and rule examples pass, then generate the review build
+
+serial-share:  about 25%: six small contracts (toolchain, row shape and loader, member/freeze schema with fixtures, freeze-allowance logic with its tests, charge type, section type) plus three wiring files and the end-to-end tests, against four lanes each with screen section, store, logic and tests (two with outside-system adapters)
+
+risks:
+  - no architecture supplied: placeholder stack (Node, TypeScript, Vitest) and placeholder paths; paths are renamed before building, the cut is not
+  - no architecture says how state is stored: each lane's store is named as an owned data/ folder (L-01 data/membership/, L-02 data/guests/, L-03 data/classes/, L-04 data/training/)
+  - spec gap: family memberships not described; if added, the C-03 member schema would change (expensive path: L-01, L-02, L-04)
+  - question: where member records and plans come from (an existing system or entered here); C-03 assumes L-01 owns them; an outside member system would add an adapter → L-01
+  - question: R-15 open "does a freeze move the expiry date?"; if yes L-04 reads freeze records through C-03, which already exposes them, so C-03 is not widened
+  - question: R-04 open "does a freeze count toward the 12 months?"; L-01 owns freeze records, no contract change
+  - question: what "consecutive" means after a cancellation or lapse; the C-03 continuous-start field may need history → L-01
+  - question: the base monthly fee for each plan; no rule gives it → L-01 (keeps it in one place)
+  - question: exactly at 12 months, at 4 hours, and on the expiry day, which side applies → L-01, L-03, L-04
+  - question: when the monthly charge runs, and what happens when Payments fails → L-01
+  - question: when Classes is unavailable or a booking is missing, what the screen shows → L-03
+  - question: price and charging of the day pass offered for a refused weekday guest → L-02
+  - question: whether guest passes reset on the calendar month or the billing month, and whether a frozen member keeps them → L-02
+  - question: order of sections on the account screen; no rule gives it; integration follows the screen file order → integration pass
+  - question: whether a late-cancellation fee is charged with the monthly charge or immediately → L-01 / L-03 (C-05 assumes monthly)

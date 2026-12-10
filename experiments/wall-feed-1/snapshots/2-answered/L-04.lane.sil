@@ -1,0 +1,19 @@
+CONSTRUCT  lane
+ID         L-04
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Personal training packs: records pack purchases per member, computes each pack's expiry, and renders the training-packs section of the account screen.
+owns:
+  - src/lanes/training/
+  - data/training/
+rules:
+  - R-15
+uses:
+  - C-01
+  - C-03
+  - C-06
+checks:
+  - expiry length is a single named value in the lane, so a change from the training lead touches one place
+  - a session used on the expiry date is accepted or refused as chosen for that boundary, kept in one place
+  - expired packs are shown as expired, not hidden
+  - account section lists each pack with sessions left and expiry date

@@ -1,0 +1,33 @@
+CONSTRUCT  episode
+ID         ep-014
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-11
+trigger:  owner answer in review build v9
+status:   closed
+
+change:
+  R-13 Cancelling a class after it has started costs $15, the same as a late cancellation
+
+reason:
+  Studio manager answered Corrected: "drop the separate no-show fee: after the start is the same $15 as any late cancellation"
+
+affects:
+  R-13     → version 2, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03     → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/rules/R-13.json, data/classes/): retest
+  tests    → keep green: examples of R-12
+  tests    → rewrite from the new examples of R-13
+
+result:
+  tier:      predicted data · actual data (one row value changed; README notes only, no code)
+  files:     app/data/rules/R-13.json (feeCents 2000 → 1500); app/src/lanes/classes/classes.test.ts (R-13 tests); app/src/lanes/classes/README.md (notes only)
+  tests:     3 changed, 0 added, 0 removed · suite 88/88 before, 88/88 after
+             changed: "R-13: no-show fee comes from data/rules/R-13.json ..." → "R-13 v2: after-start fee comes from data/rules/R-13.json (one row under R-13) through the C-02 loader", expects 1500 not 2000; "R-13 example: 6:00 pm Spin cancelled at 6:10 pm → $20 no-show fee" → "R-13 v2: 6:00 pm Spin cancelled at 6:10 pm → $15 fee", expects 1500; "R-13 example: 6:00 pm Spin cancelled at 6:00 pm → $20 no-show fee (decisions.ts: at the start counts)" → "R-13 v2: 6:00 pm Spin cancelled at 6:00 pm → $15 fee (decisions.ts: at the start counts)", expects 1500
+             added:   none
+             removed: none
+             fixture: no shared fixture changed; "R-13: one minute before the start is not a no-show (R-12 decides it)" fixture meaning unchanged, still valid
+  kept:      tests of R-12 unchanged and passing
+  effective: episode date 2026-12-11 is before go-live 2026-12-18 (v9), so the v1 row never charged anyone: replaced, not kept; effective-from kept at 2026-01-01, so the new version applies from go-live and on every review build date. Both R-13 examples (dated as cases, no date given) hold with the shipped row.
+  questions: R-12 and R-13 now hold the same $15 in two separate rows (R-12.json feeCents, R-13.json feeCents): if the late-cancellation fee changes later, should the after-start fee always follow it (one value), or can they differ again? Does a booked class the member never cancels (a true no-show) cost anything? The build charges nothing for it (Classes reports only cancellations).
+  stale:     L-03 lane check "a cancellation at or after the class start is a no-show at the R-13 fee from data/rules/R-13.json, not a late cancellation" (no longer a separate no-show fee; the fee is the same $15, still read from R-13.json); membership.billing spec line "R-13 no-show fee for a cancellation after the start". ep-013 (R-12 v3, open) is now consistent with R-13 v2: the 6:10 pm case is $15 under both, so its keep-green conflict is gone; its own work (R-12 v3 tests) is left to its episode.
+  review-data: demo: seedDemo (src/app/main.ts) adds DEMO-BK-1 (6:00 pm DEMO Spin cancelled 3:05 pm, $15 under R-12) and DEMO-BK-2 (cancelled 9:00 am, no fee); no cancellation at or after a class start, so the next review shows no change. A record that would: DEMO Spin classStart 2026-12-03T18:00, cancelledAt 2026-12-03T18:10 → $15 (was $20); the integration pass owns the demo data · review's own data: v9's data line is the same demo data, so the same

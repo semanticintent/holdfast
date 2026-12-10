@@ -1,0 +1,32 @@
+CONSTRUCT  episode
+ID         ep-013
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-10
+trigger:  owner answer in review build v8
+status:   open
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts, or after it has started, costs $15
+
+reason:
+  Studio manager answered Corrected: "$15 if it's under 6 hours, and the same $15 if they cancel after the class has started"
+
+affects:
+  R-12               → version 3, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03               → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/rules/R-13.json, data/classes/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: examples of R-13
+  tests              → rewrite from the new examples of R-12
+
+blocked:
+  reason:    keep-green conflict. R-12 v3's example "6:00 pm Spin cancelled at 6:10 pm → $15 fee" and confirmed R-13's example "6:00 pm Spin cancelled at 6:10 pm → $20 no-show fee" describe the same case with different fees. R-13 is on the keep-green list.
+  to:        owners
+  rules:     R-12, R-13
+  ask:       For a 6:00 pm Spin cancelled at 6:10 pm (after the class has started), is the fee $15 as a late cancellation (R-12 v3) or $20 as a no-show (R-13, class booking terms signed off 2026-11-20)?
+  request:   none
+  tier:      predicted data · from the trial lane (the after-start case is decided in code, src/lanes/classes/late-fees.ts cancellationFeeCents, not in R-12's rows; R-12.json already holds $15 and 360 minutes, so no row change can express v3)
+  trial:     cancellationFeeCents changed to charge the R-12 fee at or after the start; suite 86/88, failing: "R-13 example: 6:00 pm Spin cancelled at 6:10 pm → $20 no-show fee" and "R-13 example: 6:00 pm Spin cancelled at 6:00 pm → $20 no-show fee (decisions.ts: at the start counts)", both in src/lanes/classes/classes.test.ts. No change keeps both rules' 6:10 pm examples. Trial undone; suite 88/88 as found.
+  unblock:   the studio manager settles the 6:10 pm case on the next review page. If R-13 stands, R-12 needs a new version without the after-start clause (holdfast answer opens a new episode; this one is superseded). If R-12 v3 stands, R-13 must be withdrawn or revised first; then the work left in L-03: cancellationFeeCents charges the R-12 fee at or after the start, decisions.ts and README.md notes on the no-show boundary updated, the R-12 tests renamed "R-12 v3" with an added test for the 6:10 pm → $15 example, and the R-13 tests changed or removed with R-13.
+  questions: Which fee applies to a cancellation after the class has started: $15 (R-12 v3) or $20 (R-13)? If $15, does R-13's no-show fee still apply to anything (for example a booking never cancelled)?
+  stale:     episode affects line "R-12 → values only ... no lane code should change" (impact agrees, but the trial shows the change needs lane code); L-03 lane check "a cancellation at or after the class start is a no-show at the R-13 fee from data/rules/R-13.json, not a late cancellation" would be wrong if R-12 v3 stands.

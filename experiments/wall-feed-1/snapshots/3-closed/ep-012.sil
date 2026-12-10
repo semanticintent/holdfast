@@ -1,0 +1,21 @@
+CONSTRUCT  episode
+ID         ep-012
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   open
+
+change:
+  R-07 Flex Monthly includes 2 guest passes a month, Friday to Sunday
+
+reason:
+  Membership manager answered Corrected: "Fridays too, it is our busiest guest night"
+
+affects:
+  R-07               → version 3, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-02               → holds it (lane, owns src/lanes/guests/, config/guest-passes.json, data/guests/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-07
+

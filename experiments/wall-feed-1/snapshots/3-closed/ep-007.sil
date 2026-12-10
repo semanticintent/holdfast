@@ -1,0 +1,18 @@
+CONSTRUCT  episode
+ID         ep-007
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-04
+trigger:  owner answer in review build v6
+status:   closed
+
+change:
+  R-07 guest passes limited to weekends
+
+reason:
+  Membership manager answered No: "guests only on weekends"
+
+affects:
+  R-07     → version 2, confirmed
+  guests   → weekend-only guest pass check
+  tests    → two new examples from R-07

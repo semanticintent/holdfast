@@ -1,0 +1,12 @@
+CONSTRUCT  review
+ID         v6
+VERSION    1
+─────────────────────────────────────────
+date:      2026-12-01
+data:      copy of production, 2026-11-30, masked
+go-live:   2026-12-18
+
+shown:
+  - R-04
+  - R-07
+  - R-12

@@ -3,6 +3,9 @@ import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
 import { load, check, render, buildOrder } from '../src/index.js'
 import { impact, impactLines, applyAnswers, applyAnswersToDir, nextReview, nextReviewToDir, requests, REQUEST_TO } from '../src/feedback.js'
 import { ids, list } from '../src/model.js'
+import { wallConfig, wallFeed } from '../src/wall.js'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 
 const USAGE = `holdfast: Reaction-Driven Delivery tools
 
@@ -39,6 +42,13 @@ const USAGE = `holdfast: Reaction-Driven Delivery tools
       to line of the blocked block), the request, and whether it is
       handled (a done line). A handled episode goes back to a feedback
       agent. Exits 1 if any request is still waiting.
+
+  holdfast wall <dir> [--at <ISO date-time>] [--sequence <n>] [--out <folder>]
+      Where the rules stand and who must act, as a feed for a WALL Pattern
+      wall (github.com/semanticintent/wall-pattern): rules by status, open
+      episodes, blocked ones by who must act, and failing checks. Prints the
+      feed; --out writes wall.config.json and wall.feed.json into <folder>.
+      --at sets the snapshot time (default now).
 `
 
 const [cmd, dir, ...rest] = process.argv.slice(2)
@@ -162,6 +172,21 @@ if (cmd === 'check') {
   const after = rs.filter((r) => r.state === 'after').length
   console.log(`\n${rs.length} blocked, ${waiting} waiting, ${after ? `${after} after another episode, ` : ''}${rs.length - waiting - after} handled`)
   process.exit(waiting ? 1 : 0)
+} else if (cmd === 'wall') {
+  let feed
+  try {
+    const seq = opt('--sequence')
+    feed = wallFeed(model, { at: opt('--at') ?? new Date(), sequence: seq === undefined ? undefined : Number(seq) })
+  } catch (e) { process.stderr.write(`${e.message}\n`); process.exit(2) }
+  const out = opt('--out')
+  if (!out) { console.log(JSON.stringify(feed, null, 2)); process.exit(0) }
+  mkdirSync(out, { recursive: true })
+  writeFileSync(join(out, 'wall.config.json'), JSON.stringify(wallConfig(model), null, 2) + '\n')
+  writeFileSync(join(out, 'wall.feed.json'), JSON.stringify(feed, null, 2) + '\n')
+  const v = feed.values
+  console.log(`Wrote ${join(out, 'wall.config.json')} and ${join(out, 'wall.feed.json')}`)
+  console.log(`  rules: ${v.assumed_n} assumed, ${v.shown_n} shown, ${v.settled_n} settled · episodes open: ${v.changing_n} · waiting: ${v.waiting_n} (owners ${v.owners_n}, integration ${v.integration_n}, plan ${v.plan_n}) · checks failing: ${v.checks_failing}`)
+  process.exit(0)
 } else {
   process.stderr.write(`Unknown command "${cmd}".\n\n${USAGE}`)
   process.exit(2)

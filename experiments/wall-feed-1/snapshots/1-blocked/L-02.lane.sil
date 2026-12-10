@@ -1,0 +1,21 @@
+CONSTRUCT  lane
+ID         L-02
+VERSION    1
+─────────────────────────────────────────────────────────
+purpose:   Guest passes: records guest visits at the front desk, applies the Flex Monthly allowance and weekend-only check, offers a day pass when refused, and renders the guest-passes section of the account screen.
+owns:
+  - src/lanes/guests/
+  - config/guest-passes.json
+  - data/guests/
+rules:
+  - R-07
+uses:
+  - C-01
+  - C-03
+  - C-06
+checks:
+  - passes per month, eligible plan and allowed days are read from config/guest-passes.json; changing them changes behaviour with no code change
+  - member on a plan other than Flex Monthly gets no guest passes (plan read through C-03)
+  - third weekend guest visit in a month is refused
+  - passes reset at the start of each month; a visit just before and just after midnight on Friday/Sunday and the 1st of the month lands on the right side
+  - account section shows guest passes remaining this month

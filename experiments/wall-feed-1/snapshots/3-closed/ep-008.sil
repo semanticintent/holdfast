@@ -1,0 +1,17 @@
+CONSTRUCT  episode
+ID         ep-008
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-04
+trigger:  answer in review build v6
+status:   closed
+
+change:
+  R-18 attendance streak dropped from the design
+
+reason:
+  Front desk lead answered Don't understand: "we don't track streaks"
+
+affects:
+  R-18     → removed
+  account  → streak counter removed from the screen
