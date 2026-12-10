@@ -375,6 +375,45 @@ test('next review: a closed episode is listed as changed, and its rule is shown 
   assert.deepEqual(check(load(dir)).failures, [])
 })
 
+const closeWith = (dir, questions) => writeFileSync(join(dir, 'ep-009.sil'), read(dir, 'ep-009.sil')
+  .replace(/^status:(\s+)open$/m, 'status:$1closed').replace(/\n*$/, `\n\nresult:\n  tier:      data\n  questions: ${questions}\n`))
+const Q = 'Does the $15 fee apply to bookings made before go-live?'
+
+test('next review: a question a closed episode left the owners is asked once, when the episode is listed', (t) => {
+  const dir = copy(t)
+  applyAnswersToDir(dir, corrected)
+  closeWith(dir, 'Does the $15 fee apply to bookings\n             made before go-live?')
+  const res = nextReviewToDir(dir, V8)
+  assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  assert.match(res.review, /changed:\n  - ep-009 → /)
+  assert.ok(res.review.includes(`asks:\n  - ep-009 → ${Q}\n`), 'a question over several lines is asked whole')
+  assert.deepEqual(check(load(dir)).failures, [])
+  const v9 = nextReview(dir, { id: 'v9', date: '2026-12-16', data: 'demo data' })
+  assert.equal(v9.ok, true, JSON.stringify(v9.errors))
+  assert.doesNotMatch(v9.review, /asks:/, 'listed in v8, so not asked again')
+})
+
+test('next review: a closed episode with no questions asks nothing', (t) => {
+  const dir = copy(t)
+  applyAnswersToDir(dir, corrected)
+  closeWith(dir, 'none (the plan gives the date)')
+  const res = nextReview(dir, V8)
+  assert.equal(res.ok, true, JSON.stringify(res.errors.concat(res.failures)))
+  assert.doesNotMatch(res.review, /asks:/)
+})
+
+test('next review: the page asks a rebuild\'s question about its confirmed rule, and says why', (t) => {
+  const dir = copy(t)
+  applyAnswersToDir(dir, corrected)
+  closeWith(dir, Q)
+  nextReviewToDir(dir, V8)
+  const data = JSON.parse(readFileSync(join(EXAMPLES, 'data/membership.account.json'), 'utf8'))
+  const { html } = render(load(dir), data)
+  assert.ok(html.includes(Q))
+  assert.match(html, /Rule R-12 · confirmed, asked again: a question from the rebuild/)
+  assert.doesNotMatch(html, /two rules disagree/)
+})
+
 test('next review: the page asks only about rules the latest review shows', (t) => {
   const dir = copy(t)
   applyAnswersToDir(dir, { review: 'v7', answers: [{ rule: 'R-04', role: 'membership manager', answer: 'Freeze pauses the count' }] })

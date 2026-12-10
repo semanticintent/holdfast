@@ -188,6 +188,20 @@ export function ownerQuestions(model) {
   return out
 }
 
+/**
+ * Questions a feedback agent left for the owners in a closed episode's result
+ * (result: questions:), for the episodes given: { ep, rules, ask }. "none" is no question.
+ */
+export function closedQuestions(model, episodes) {
+  const out = []
+  for (const ep of episodes) {
+    const q = String(subfields(ep.fields.result).questions ?? '').split('\n').map((l) => l.trim()).filter(Boolean).join(' ')
+    if (!q || /^none\b/i.test(q)) continue
+    out.push({ ep: ep.id, rules: ids(ep.fields.change).filter((r) => model.rules[r]), ask: q })
+  }
+  return out
+}
+
 export function appendToList(text, key, item) {
   const m = text.match(blockRe(key))
   if (!m) return setList(text, key, [item])
@@ -381,7 +395,8 @@ function checkWith(dir, files) {
  * opts: { id, date, data?, goLive? }
  * Lists closed episodes no review has listed yet (an open one is not in the build yet),
  * shows every pending rule and every rule those episodes changed, and moves a rule the
- * outgoing review showed as new from assumed to shown.
+ * outgoing review showed as new from assumed to shown. Asks the owners the question of
+ * each episode blocked to them, and any question a listed episode's result left them.
  * Returns { ok, errors, warnings, failures, files, log, review }.
  */
 export function nextReview(dir, opts) {
@@ -413,7 +428,8 @@ export function nextReview(dir, opts) {
   const pendingIds = Object.values(model.rules).filter((r) => ['assumed', 'shown'].includes(r.fields.status)).map((r) => r.id)
   for (const r of pendingIds.filter((r) => waiting.has(r))) log.push(`${r}: waits for its open episode; not shown in ${id}`)
   // Episodes blocked to the owners: their rules are asked again, with the episode's question.
-  const asks = ownerQuestions(model)
+  // A closed episode listed now that left a question for the owners in its result: asked once, here.
+  const asks = [...ownerQuestions(model), ...closedQuestions(model, ready)]
   for (const q of asks) log.push(`${q.ep}: asks the owners about ${q.rules.join(', ')}`)
   const shown = [...new Set([...pendingIds.filter((r) => !waiting.has(r)), ...changedRules, ...asks.flatMap((q) => q.rules)])].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
 

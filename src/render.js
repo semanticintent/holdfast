@@ -50,11 +50,16 @@ export function render(model, data, { production = false } = {}) {
   const questionRows = []
   // Questions an episode put to the owners: "ep-013 → which fee applies after the start?"
   const askLines = list(latest.fields.asks).map((l) => String(l))
-  const askedRules = new Set(askLines.flatMap((l) => {
+  // Why a settled rule is asked again: two rules disagree (an episode blocked to the owners),
+  // or a rebuild left a question (a closed episode's result).
+  const askedWhy = new Map()
+  for (const l of askLines) {
     const ep = model.episodes[l.trim().split(/\s+/)[0]]
     const b = ep ? String(ep.fields.blocked ?? '') : ''
-    return [...ids(ep?.fields.change), ...(b.match(/^rules:.*$/m)?.[0].match(/R-\d+/g) ?? [])]
-  }))
+    const why = ep?.fields.status === 'open' ? 'two rules disagree' : 'a question from the rebuild'
+    for (const r of [...ids(ep?.fields.change), ...(b.match(/^rules:.*$/m)?.[0].match(/R-\d+/g) ?? [])]) if (!askedWhy.has(r)) askedWhy.set(r, why)
+  }
+  const askedRules = new Set(askedWhy.keys())
   for (const section of data.sections ?? []) {
     let html = `<div class="card"><h2>${esc(section.heading)}</h2>`
     for (const row of section.rows ?? []) {
@@ -102,7 +107,7 @@ export function render(model, data, { production = false } = {}) {
     `<h2>Questions on this screen</h2>` + askIntro +
     (questionRows.length === 0 ? '<p>No open questions.</p>' : questionRows.map(({ row, rule }, i) => {
       const shownIn = reviewsShowing(model, rule.id)
-      const meta = `Rule ${rule.id} · ${askedRules.has(rule.id) && ['confirmed', 'locked'].includes(rule.fields.status) ? `${rule.fields.status}, asked again: two rules disagree` : rule.fields.status === 'shown' ? `shown ${shownIn.length}×, no answer` : `new in ${latest.id}`}`
+      const meta = `Rule ${rule.id} · ${askedRules.has(rule.id) && ['confirmed', 'locked'].includes(rule.fields.status) ? `${rule.fields.status}, asked again: ${askedWhy.get(rule.id)}` : rule.fields.status === 'shown' ? `shown ${shownIn.length}×, no answer` : `new in ${latest.id}`}`
       const open = list(rule.fields.open)
       const options = list(rule.fields.options)
       const text = esc(row.case ?? list(rule.fields.examples)[0])
