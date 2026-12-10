@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { check } from './check.js'
 import { load } from './model.js'
 import { ids, pending } from './model.js'
-import { requests, subfields } from './feedback.js'
+import { requests, subfields, parseStarted } from './feedback.js'
 
 /*
  * A feed for a WALL Pattern wall (https://github.com/semanticintent/wall-pattern):
@@ -61,12 +61,20 @@ export function wallConfig(model, { flows = false } = {}) {
         ],
       },
       {
-        id: 'changing', name: 'Changing', subtitle: 'Episodes open', loop: 'loop',
+        id: 'changing', name: 'Queued', subtitle: 'Open, no agent on it', loop: 'loop',
         hero: { id: 'changing_n', label: 'Episodes', goodDirection: 'down' },
         indicators: [
-          { id: 'back_n', label: 'Back to an agent', goodDirection: 'neutral' },
+          { id: 'back_n', label: 'Handed back', goodDirection: 'neutral' },
         ],
-        age: { label: 'Oldest open', targetHours: 3 * DAY },
+        age: { label: 'Oldest queued', targetHours: 3 * DAY },
+      },
+      {
+        id: 'working', name: 'Agent working', subtitle: 'Started, not yet stopped', loop: 'loop',
+        hero: { id: 'working_n', label: 'Episodes', goodDirection: 'neutral' },
+        indicators: [
+          { id: 'working_long', label: 'Working over an hour', goodDirection: 'down', thresholds: { watch: 1, act: 2 } },
+        ],
+        age: { label: 'Longest working', targetHours: 1 },
       },
       {
         id: 'waiting', name: 'Waiting on someone', subtitle: 'Blocked episodes', loop: 'loop',
@@ -82,13 +90,14 @@ export function wallConfig(model, { flows = false } = {}) {
     connectors: [
       { id: 'asked', from: 'assumed', to: 'shown', caption: 'asked', loop: 'rules', showFlow: flows },
       { id: 'answered', from: 'shown', to: 'settled', caption: 'Yes', loop: 'rules', showFlow: flows },
-      { id: 'corrected', from: 'settled', to: 'changing', caption: 'answer', loop: 'loop', showFlow: flows },
+      { id: 'opened', from: 'settled', to: 'changing', caption: 'answer', loop: 'loop', showFlow: flows },
+      { id: 'taken', from: 'changing', to: 'working', caption: 'taken', loop: 'loop', showFlow: flows },
       {
-        id: 'blocked', from: 'changing', to: 'waiting', caption: 'blocked', loop: 'loop', showFlow: flows,
+        id: 'blocked', from: 'working', to: 'waiting', caption: 'blocked', loop: 'loop', showFlow: flows,
         stallWhen: { step: 'waiting', stateAtLeast: 'act' }, stallCaption: 'act',
       },
       { id: 'handled', from: 'waiting', to: 'changing', caption: 'handled', loop: 'loop', route: 'outside', showFlow: flows },
-      { id: 'next', from: 'changing', to: 'shown', caption: 'closed → next review', loop: 'loop', route: 'outside', showFlow: flows },
+      { id: 'next', from: 'working', to: 'shown', caption: 'closed → next review', loop: 'loop', route: 'outside', showFlow: flows },
     ],
     exceptions: {
       enabled: true,
@@ -100,6 +109,7 @@ export function wallConfig(model, { flows = false } = {}) {
         { id: 'plan', label: 'The plan', shortLabel: 'Plan' },
         { id: 'unrouted', label: 'Not routed', shortLabel: 'Unrouted' },
         { id: 'check', label: 'A check fails', shortLabel: 'Check' },
+        { id: 'agent', label: 'An agent may be stuck', shortLabel: 'Agent' },
       ],
       thresholds: { watch: 1, act: 3 },
       showOnSteps: true,
@@ -135,11 +145,16 @@ export function wallFeed(model, { at = new Date(), sequence, flows } = {}) {
   const daysToGoLive = goLive ? (Date.parse(goLive) - now) / 86_400_000 : undefined
   const goLiveSoon = daysToGoLive !== undefined && daysToGoLive >= -1 && daysToGoLive <= 7 ? waitingOn.length : 0
 
-  const open = Object.values(model.episodes).filter((e) => e.fields.status === 'open')
+  const states = episodeStates(model)
+  const inState = (st) => Object.values(model.episodes).filter((e) => states.state[e.id] === st)
+  const queued = inState('queued')
+  const working = inState('working')
   const reqs = requests(model)
   const waiting = reqs.filter((r) => r.state === 'waiting')
-  const back = reqs.filter((r) => r.state !== 'waiting')
+  const back = queued.filter((e) => states.done[e.id])
   const failures = check(model).failures
+  const startedAt = (e) => parseStarted(e.fields.started)
+  const longWorking = working.filter((e) => (hoursSince(now, startedAt(e).at) ?? 0) >= 1)
 
   // When each shown rule was first asked: the date of the first review that showed it.
   const firstShown = (id) => model.reviews.find((r) => ids(r.fields.shown).includes(id))?.fields.date
@@ -158,6 +173,14 @@ export function wallFeed(model, { at = new Date(), sequence, flows } = {}) {
         ...(episodeDate(r.episode) ? { openedAt: String(episodeDate(r.episode)) } : {}),
       }
     }),
+    ...longWorking.map((e) => ({
+      id: `${e.id}:agent`,
+      type: 'agent',
+      step: 'working',
+      ref: e.id,
+      text: `${e.id}: started ${startedAt(e).at}${startedAt(e).by ? ` by ${startedAt(e).by}` : ''} and not stopped; check the agent, then holdfast stop`,
+      openedAt: startedAt(e).at,
+    })),
     ...failures.map((f) => ({
       id: `check-${f.check}:${f.id}`,
       type: 'check',
@@ -169,7 +192,8 @@ export function wallFeed(model, { at = new Date(), sequence, flows } = {}) {
 
   const ages = {
     shown: oldest(now, status('shown').map((r) => firstShown(r.id))),
-    changing: oldest(now, open.map((e) => e.fields.date)),
+    changing: oldest(now, queued.map((e) => e.fields.date)),
+    working: oldest(now, working.map((e) => startedAt(e).at)),
     waiting: oldest(now, waiting.map((r) => episodeDate(r.episode))),
   }
 
@@ -186,8 +210,10 @@ export function wallFeed(model, { at = new Date(), sequence, flows } = {}) {
       confirmed_n: status('confirmed').length,
       locked_n: status('locked').length,
       checks_failing: failures.length,
-      changing_n: open.length,
+      changing_n: queued.length,
       back_n: back.length,
+      working_n: working.length,
+      working_long: longWorking.length,
       waiting_n: waiting.length,
       owners_n: waiting.filter((r) => r.to === 'owners').length,
       integration_n: waiting.filter((r) => r.to === 'integration').length,
@@ -204,28 +230,41 @@ export function wallFeed(model, { at = new Date(), sequence, flows } = {}) {
 const SETTLED = ['confirmed', 'locked']
 
 /**
- * Where each rule and episode is now, as much as flows need: a rule's status, and an
- * episode's state (open, waiting on someone, back to an agent, or closed).
+ * Each episode's place on the wall: closed; working (an agent has started on it and
+ * not stopped); waiting (blocked, nobody acting); or queued (open, no agent on it,
+ * including one handed back). `done` marks episodes whose blocked block has a done line.
  */
+export function episodeStates(model) {
+  const waiting = new Set(requests(model).filter((r) => r.state === 'waiting').map((r) => r.episode))
+  const state = {}, done = {}
+  for (const e of Object.values(model.episodes)) {
+    done[e.id] = Boolean(e.fields.blocked && subfields(e.fields.blocked).done)
+    state[e.id] = e.fields.status !== 'open' ? 'closed'
+      : e.fields.started ? 'working'
+      : waiting.has(e.id) ? 'waiting'
+      : 'queued'
+  }
+  return { state, done }
+}
+
+/** Where each rule and episode is now, as much as flows need. */
 export function wallState(model) {
-  const reqs = Object.fromEntries(requests(model).map((r) => [r.episode, r.state === 'waiting' ? 'waiting' : 'back']))
+  const { state, done } = episodeStates(model)
   return {
     rules: Object.fromEntries(Object.values(model.rules).map((r) => [r.id, r.fields.status])),
-    episodes: Object.fromEntries(Object.values(model.episodes).map((e) => [
-      e.id,
-      e.fields.status === 'open' ? (reqs[e.id] ?? 'open') : 'closed',
-    ])),
+    episodes: state,
+    done,
   }
 }
 
 /**
  * How many rules and episodes moved along each connector between two states, and in
  * total since the window began (`before`, the previous flows, carries the totals).
- * A rule or episode seen for the first time has not moved, except an episode that
- * arrives open: an answer opened it.
+ * A rule seen for the first time has not moved. An episode seen for the first time
+ * was opened by an answer, and counts on each arrow it has already passed.
  */
 export function wallFlows(prev, cur, before = {}) {
-  const n = { asked: 0, answered: 0, corrected: 0, blocked: 0, handled: 0, next: 0 }
+  const n = { asked: 0, answered: 0, opened: 0, taken: 0, blocked: 0, handled: 0, next: 0 }
   for (const [id, status] of Object.entries(cur.rules)) {
     const was = prev.rules[id]
     if (was === undefined) continue
@@ -234,9 +273,16 @@ export function wallFlows(prev, cur, before = {}) {
   }
   for (const [id, state] of Object.entries(cur.episodes)) {
     const was = prev.episodes[id]
-    if (was === undefined) { if (state !== 'closed') n.corrected++; if (state === 'waiting') n.blocked++; continue }
+    if (was === undefined) {
+      if (state === 'closed') continue
+      n.opened++
+      if (state === 'working') n.taken++
+      if (state === 'waiting') n.blocked++
+      continue
+    }
+    if (was !== 'working' && state === 'working') n.taken++
     if (was !== 'waiting' && was !== 'closed' && state === 'waiting') n.blocked++
-    if (was === 'waiting' && state !== 'waiting') n.handled++
+    if (!prev.done?.[id] && cur.done?.[id]) n.handled++
     if (was !== 'closed' && state === 'closed') n.next++
   }
   return Object.fromEntries(Object.entries(n).map(([k, v]) => [k, {
@@ -282,7 +328,7 @@ export function watchWall(dir, out, { everyMinutes = 60, debounceMs = 300, pollM
     writeAtomic(join(out, 'wall.feed.json'), JSON.stringify(feed, null, 2) + '\n')
     const moved = Object.entries(flows).filter(([, f]) => f.sinceLastUpdate).map(([k, f]) => `${k} ${f.sinceLastUpdate}`)
     const v = feed.values
-    log(`#${sequence} ${why}: waiting ${v.waiting_n} (owners ${v.owners_n}), episodes open ${v.changing_n}, settled ${v.settled_n}${moved.length ? ` · moved: ${moved.join(', ')}` : ''}`)
+    log(`#${sequence} ${why}: queued ${v.changing_n}, agent working ${v.working_n}, waiting ${v.waiting_n} (owners ${v.owners_n}), settled ${v.settled_n}${moved.length ? ` · moved: ${moved.join(', ')}` : ''}`)
   }
   write('start')
   const watcher = watch(dir, (_, file) => {

@@ -1,6 +1,6 @@
 # Contract change
 **Holdfast agent prompt**
-**Version 0.1**
+**Version 0.2**
 
 Runs for one open episode that a feedback agent left blocked with `to: plan`: the owner's answer changed a rule built into a frozen contract. It does the plan's part of the change, re-freezing the contract at a new version, and records it in the episode's `done:` line. A feedback agent then rebuilds the lanes that use the contract and closes the episode.
 
@@ -16,7 +16,7 @@ FEEDBACK              →  rebuilds each lane that uses the contract, closes the
 
 ```
 AGENT: Contract change
-VERSION: 0.1
+VERSION: 0.2
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -45,7 +45,11 @@ BEFORE YOU START
 
 1. Run holdfast requests on the spec folder with
    --to plan. Your episode must be listed as waiting. If
-   it is handled, or not listed, stop and say so.
+   it is handled, or not listed, stop and say so. If it
+   is listed as WORKING, another agent has it: stop and
+   say so. Otherwise run holdfast start on the spec
+   folder and the episode with --by "contract agent"; if
+   it refuses, stop and say why.
 2. Read the episode: change, affects, and the blocked
    block. The request says what changes in the contract
    and its tests, and which lanes use it. It may suggest
@@ -152,6 +156,11 @@ lanes and closes it.
 ─────────────────────────────────────────────────────────
 
 REPORT
+
+Before the report, whatever happened (closed, blocked,
+stopped early), run holdfast stop on the spec folder and
+the episode, so the wall and holdfast requests no longer
+show an agent on it.
 
 End with a short summary for the person who runs you:
   - the episode, the rule, and the contract

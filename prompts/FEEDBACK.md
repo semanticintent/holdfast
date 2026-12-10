@@ -1,6 +1,6 @@
 # Feedback
 **Holdfast agent prompt**
-**Version 0.12**
+**Version 0.13**
 
 Runs for one open episode, after `holdfast answer` has opened it and the rule's new version has been written. It changes only what the episode touches, keeps the tests of everything the business has already confirmed, and closes the episode, so that `holdfast next-review` lists the change in the next review build.
 
@@ -14,7 +14,7 @@ holdfast next-review → the next review shows the change
 
 ```
 AGENT: Feedback
-VERSION: 0.12
+VERSION: 0.13
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -44,7 +44,11 @@ BEFORE YOU START
    done line, the request is still waiting: stop and say
    so. If its affects says "new version needed",
    stop: the rule has no new version yet. Say so and do
-   nothing else.
+   nothing else. If it has a started line, another agent
+   has it: stop and say so. Otherwise run holdfast start
+   on the spec folder and the episode with --by "feedback
+   agent" before you go on; if it refuses, stop and say
+   why.
 2. Read the rule file the episode changes. The statement
    and examples are the new version. The source names
    the old version, and revised-in names the review whose
@@ -463,6 +467,11 @@ next review is not the feedback agent's work.
 ─────────────────────────────────────────────────────────
 
 REPORT
+
+Before the report, whatever happened (closed, blocked,
+stopped early), run holdfast stop on the spec folder and
+the episode, so the wall and holdfast requests no longer
+show an agent on it.
 
 End with a short summary for the person who runs you:
   - the episode, the rule and its new version

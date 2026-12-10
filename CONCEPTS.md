@@ -66,7 +66,7 @@ A short guide to every term Holdfast uses: what it is here, where it comes from,
 
 **Next review.** `holdfast next-review` writes the next review from the rules still pending, the closed episodes, and any question for the owners. The loop starts again.
 
-**Wall.** `holdfast wall` writes where things stand as a feed for a wall: rules by status, open episodes, blocked ones by who must act, failing checks. The wall stays grey while work flows and lights only the step where a person must act; it compares snapshots to show what changed. *From:* the andon board on a factory floor, by way of [WALL Pattern](https://github.com/semanticintent/wall-pattern) (Workflow At-a-glance, Live & Legible). *Why:* the commands answer when someone runs them; a wall answers without being asked.
+**Wall.** `holdfast wall` writes where things stand as a feed for a wall: rules by status, episodes queued, taken by an agent (`holdfast start` and `holdfast stop`) or blocked, by who must act, and failing checks. The wall stays grey while work flows and lights only the step where a person must act; it compares snapshots to show what changed. *From:* the andon board on a factory floor, by way of [WALL Pattern](https://github.com/semanticintent/wall-pattern) (Workflow At-a-glance, Live & Legible). *Why:* the commands answer when someone runs them; a wall answers without being asked.
 
 ## Where Holdfast sits
 

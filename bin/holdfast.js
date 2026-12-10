@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
 import { load, check, render, buildOrder } from '../src/index.js'
-import { impact, impactLines, applyAnswers, applyAnswersToDir, nextReview, nextReviewToDir, requests, REQUEST_TO } from '../src/feedback.js'
+import { impact, impactLines, applyAnswers, applyAnswersToDir, nextReview, nextReviewToDir, requests, REQUEST_TO, startEpisodeInDir, stopEpisodeInDir } from '../src/feedback.js'
 import { ids, list } from '../src/model.js'
 import { wallConfig, wallFeed, watchWall } from '../src/wall.js'
 import { mkdirSync } from 'node:fs'
@@ -42,6 +42,13 @@ const USAGE = `holdfast: Reaction-Driven Delivery tools
       to line of the blocked block), the request, and whether it is
       handled (a done line). A handled episode goes back to a feedback
       agent. Exits 1 if any request is still waiting.
+
+  holdfast start <dir> <episode-id> [--by <who>]
+  holdfast stop <dir> <episode-id>
+      An agent runs start when it takes an open episode and stop when it
+      stops, however it ended. start writes a started line (the time and
+      who) and refuses an episode another agent has started; stop removes
+      the line. requests and wall show the episode as being worked on.
 
   holdfast wall <dir> [--at <ISO date-time>] [--sequence <n>] [--out <folder>] [--watch [--every <min>]]
       Where the rules stand and who must act, as a feed for a WALL Pattern
@@ -166,15 +173,23 @@ if (cmd === 'check') {
   if (!rs.length) { console.log(to ? `No blocked episodes waiting on ${to}.` : 'No blocked episodes.'); process.exit(0) }
   const first = (s) => s.split('\n')[0]
   for (const r of rs) {
-    console.log(`${r.episode}  ${r.rules.join(', ')}  to: ${r.to}${r.unknownTo ? ' (unknown: use ' + REQUEST_TO.join(', ') + ')' : ''}  ${r.state === 'handled' ? 'HANDLED: back to a feedback agent' : r.state === 'after' ? `AFTER ${r.after.join(', ')}: back to a feedback agent once ${r.after.length > 1 ? 'they close' : 'it closes'}` : 'waiting'}`)
+    console.log(`${r.episode}  ${r.rules.join(', ')}  to: ${r.to}${r.unknownTo ? ' (unknown: use ' + REQUEST_TO.join(', ') + ')' : ''}  ${r.state === 'working' ? `WORKING: started ${r.started.at}${r.started.by ? ' by ' + r.started.by : ''}` : r.state === 'handled' ? 'HANDLED: back to a feedback agent' : r.state === 'after' ? `AFTER ${r.after.join(', ')}: back to a feedback agent once ${r.after.length > 1 ? 'they close' : 'it closes'}` : 'waiting'}`)
     console.log(`  reason:  ${first(r.reason)}`)
     if (r.request) console.log(`  request: ${first(r.request)}`)
     if (r.done) console.log(`  done:    ${first(r.done)}`)
   }
   const waiting = rs.filter((r) => r.state === 'waiting').length
   const after = rs.filter((r) => r.state === 'after').length
-  console.log(`\n${rs.length} blocked, ${waiting} waiting, ${after ? `${after} after another episode, ` : ''}${rs.length - waiting - after} handled`)
+  const working = rs.filter((r) => r.state === 'working').length
+  console.log(`\n${rs.length} blocked, ${waiting} waiting, ${working ? `${working} being worked on, ` : ''}${after ? `${after} after another episode, ` : ''}${rs.length - waiting - after - working} handled`)
   process.exit(waiting ? 1 : 0)
+} else if (cmd === 'start' || cmd === 'stop') {
+  const id = rest[0]
+  if (!id || id.startsWith('--')) { process.stderr.write(`give the episode: holdfast ${cmd} <dir> <episode-id>\n`); process.exit(2) }
+  const res = cmd === 'start' ? startEpisodeInDir(dir, id, { by: opt('--by') ?? 'agent' }) : stopEpisodeInDir(dir, id)
+  if (!res.ok) { process.stderr.write(`${res.error}\n`); process.exit(1) }
+  console.log(cmd === 'start' ? `${id} started: ${res.text.match(/^started:\s+(.*)$/m)[1]}` : res.unchanged ? `${id} had no started line` : `${id} stopped`)
+  process.exit(0)
 } else if (cmd === 'wall') {
   if (rest.includes('--watch')) {
     const out = opt('--out')

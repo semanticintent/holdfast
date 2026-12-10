@@ -1,6 +1,6 @@
 # Integration request
 **Holdfast agent prompt**
-**Version 0.3**
+**Version 0.4**
 
 Runs for one open episode that a feedback agent left blocked with `to: integration`: the change it was making needs a file the integration pass owns, most often an end-to-end test that writes a rule's old value as a literal. It changes only the integration pass's files, so that the feedback agent can then make its change inside its lane, and it records what it did in the episode's `done:` line.
 
@@ -16,7 +16,7 @@ FEEDBACK              →  makes the change in the lane, closes the episode
 
 ```
 AGENT: Integration request
-VERSION: 0.3
+VERSION: 0.4
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -45,7 +45,10 @@ BEFORE YOU START
 1. Run holdfast requests on the spec folder with
    --to integration. Your episode must be listed as
    waiting. If it is handled, or not listed, stop and
-   say so.
+   say so. If it is listed as WORKING, another agent has
+   it: stop and say so. Otherwise run holdfast start on
+   the spec folder and the episode with --by
+   "integration agent"; if it refuses, stop and say why.
 2. Read the episode: change, affects, and the blocked
    block (reason, request, unblock). The request says
    what is in the way; it may also suggest a fix. You
@@ -201,6 +204,11 @@ it goes back to a feedback agent.
 ─────────────────────────────────────────────────────────
 
 REPORT
+
+Before the report, whatever happened (closed, blocked,
+stopped early), run holdfast stop on the spec folder and
+the episode, so the wall and holdfast requests no longer
+show an agent on it.
 
 End with a short summary for the person who runs you:
   - the episode, the rule, and what the request asked

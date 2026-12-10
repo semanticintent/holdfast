@@ -13,6 +13,8 @@
     "checks_failing": 0,
     "changing_n": 5,
     "back_n": 1,
+    "working_n": 0,
+    "working_long": 0,
     "waiting_n": 0,
     "owners_n": 0,
     "integration_n": 0,

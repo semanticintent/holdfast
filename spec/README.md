@@ -126,6 +126,17 @@ A feedback agent that cannot finish inside its scope leaves the episode `open` w
 
 ---
 
+### An agent at work
+
+An agent that takes an open episode runs `holdfast start <dir> <episode> --by <who>`, which adds a `started:` line under `status:` with the time and who:
+
+```
+status:   open
+started:  2026-12-10T14:05:00.000Z · feedback agent
+```
+
+It runs `holdfast stop <dir> <episode>` when it stops, however the work ended, and the line goes. While the line is there, `holdfast requests` lists the episode as `WORKING` instead of waiting, and `holdfast wall` counts it under *Agent working*; one held for over an hour is flagged, in case the agent stopped without saying so. `holdfast start` refuses an episode another agent has started, a closed one, and one waiting on the owners, whose answer comes from the review page.
+
 ## Changes to `spec`
 
 `rules:` lists rule IDs, each with a short label. The rule files hold the detail.

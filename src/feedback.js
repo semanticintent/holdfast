@@ -529,6 +529,7 @@ export function requests(model, { to } = {}) {
     const after = b.done
       ? [...new Set(b.done.match(/\bep-\d+\b/g) ?? [])].filter((id) => id !== ep.id && model.episodes[id]?.fields.status === 'open')
       : []
+    const started = parseStarted(ep.fields.started)
     out.push({
       episode: ep.id,
       rules: ids(ep.fields.change),
@@ -536,11 +537,59 @@ export function requests(model, { to } = {}) {
       reason: b.reason ?? '',
       request: b.request ?? '',
       done: b.done,
-      state: !b.done ? 'waiting' : after.length ? 'after' : 'handled',
+      // An agent that has started on the episode is acting on it: it is not waiting.
+      state: started ? 'working' : !b.done ? 'waiting' : after.length ? 'after' : 'handled',
+      started,
       after,
       unknownTo: who !== 'unrouted' && !REQUEST_TO.includes(who),
       toText: raw,
     })
   }
   return out
+}
+
+// ─── who is working on an episode ───────────────────────────────────────────
+
+/** "2026-12-10T14:05:00.000Z · feedback agent" → { at, by }; undefined if absent. */
+export function parseStarted(v) {
+  if (!v) return undefined
+  const [at, ...by] = String(v).split(' · ')
+  return { at: at.trim(), by: by.join(' · ').trim() }
+}
+
+/**
+ * Mark an open episode as taken by an agent: a started line with the time and who.
+ * Refuses an episode another agent has started, so two agents never take the same
+ * one. Returns { ok, error?, file?, text? } and writes nothing itself.
+ */
+export function startEpisode(dir, id, { by = 'agent', at = new Date() } = {}) {
+  const file = filesById(dir)[id]
+  if (!file || !/^ep-/.test(id)) return { ok: false, error: `no episode ${id} in ${dir}` }
+  const text = readFileSync(join(dir, file), 'utf8')
+  const status = text.match(/^status:\s+(\S+)/m)?.[1]
+  if (status !== 'open') return { ok: false, error: `${id} is ${status ?? 'without a status'}, not open` }
+  const blocked = subfields(text.match(/^blocked:\n((?:[ \t]+.*\n?)*)/m)?.[1].replace(/^[ \t]+/gm, ''))
+  if ((blocked.to ?? '').trim().split(/\s+/)[0] === 'owners' && !blocked.done) {
+    return { ok: false, error: `${id} is waiting on the owners: their answer comes from the review page, not an agent` }
+  }
+  const cur = parseStarted(text.match(/^started:\s+(.*)$/m)?.[1])
+  if (cur) return { ok: false, error: `${id} was started at ${cur.at} by ${cur.by || 'someone'}; if that agent has stopped, run holdfast stop first` }
+  return { ok: true, file, text: setField(text, 'started', `${new Date(at).toISOString()} · ${by}`, 'status') }
+}
+
+/** Remove an episode's started line: the agent has stopped, however it ended. */
+export function stopEpisode(dir, id) {
+  const file = filesById(dir)[id]
+  if (!file || !/^ep-/.test(id)) return { ok: false, error: `no episode ${id} in ${dir}` }
+  const text = readFileSync(join(dir, file), 'utf8')
+  if (!/^started:/m.test(text)) return { ok: true, file, text, unchanged: true }
+  return { ok: true, file, text: text.replace(/^started:.*\n/m, '') }
+}
+
+/** startEpisode or stopEpisode, written to the folder when it succeeds. */
+export function startEpisodeInDir(dir, id, opts) { return writeResult(dir, startEpisode(dir, id, opts)) }
+export function stopEpisodeInDir(dir, id) { return writeResult(dir, stopEpisode(dir, id)) }
+function writeResult(dir, res) {
+  if (res.ok && !res.unchanged) writeFileSync(join(dir, res.file), res.text)
+  return res
 }

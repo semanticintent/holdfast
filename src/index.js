@@ -1,5 +1,6 @@
 export { load, parseAnswer, pending, buildOrder } from './model.js'
 export { check } from './check.js'
 export { render } from './render.js'
+export { startEpisode, stopEpisode, startEpisodeInDir, stopEpisodeInDir, parseStarted } from './feedback.js'
 export { impact, impactLines, applyAnswers, applyAnswersToDir, nextReview, nextReviewToDir, requests, subfields, ownerQuestions, keepGreen, REQUEST_TO } from './feedback.js'
 export { wallConfig, wallFeed, wallState, wallFlows, watchWall, WALL_ID } from './wall.js'

@@ -108,8 +108,8 @@
     },
     {
       "id": "changing",
-      "name": "Changing",
-      "subtitle": "Episodes open",
+      "name": "Queued",
+      "subtitle": "Open, no agent on it",
       "loop": "loop",
       "hero": {
         "id": "changing_n",
@@ -119,13 +119,39 @@
       "indicators": [
         {
           "id": "back_n",
-          "label": "Back to an agent",
+          "label": "Handed back",
           "goodDirection": "neutral"
         }
       ],
       "age": {
-        "label": "Oldest open",
+        "label": "Oldest queued",
         "targetHours": 72
+      }
+    },
+    {
+      "id": "working",
+      "name": "Agent working",
+      "subtitle": "Started, not yet stopped",
+      "loop": "loop",
+      "hero": {
+        "id": "working_n",
+        "label": "Episodes",
+        "goodDirection": "neutral"
+      },
+      "indicators": [
+        {
+          "id": "working_long",
+          "label": "Working over an hour",
+          "goodDirection": "down",
+          "thresholds": {
+            "watch": 1,
+            "act": 2
+          }
+        }
+      ],
+      "age": {
+        "label": "Longest working",
+        "targetHours": 1
       }
     },
     {
@@ -195,7 +221,7 @@
       "showFlow": false
     },
     {
-      "id": "corrected",
+      "id": "opened",
       "from": "settled",
       "to": "changing",
       "caption": "answer",
@@ -203,8 +229,16 @@
       "showFlow": false
     },
     {
-      "id": "blocked",
+      "id": "taken",
       "from": "changing",
+      "to": "working",
+      "caption": "taken",
+      "loop": "loop",
+      "showFlow": false
+    },
+    {
+      "id": "blocked",
+      "from": "working",
       "to": "waiting",
       "caption": "blocked",
       "loop": "loop",
@@ -226,7 +260,7 @@
     },
     {
       "id": "next",
-      "from": "changing",
+      "from": "working",
       "to": "shown",
       "caption": "closed → next review",
       "loop": "loop",
@@ -263,6 +297,11 @@
         "id": "check",
         "label": "A check fails",
         "shortLabel": "Check"
+      },
+      {
+        "id": "agent",
+        "label": "An agent may be stuck",
+        "shortLabel": "Agent"
       }
     ],
     "thresholds": {
