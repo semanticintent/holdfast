@@ -1,6 +1,6 @@
 # Integration request
 **Holdfast agent prompt**
-**Version 0.5**
+**Version 0.6**
 
 Runs for one open episode that a feedback agent left blocked with `to: integration`: the change it was making needs a file the integration pass owns, most often an end-to-end test that writes a rule's old value as a literal. It changes only the integration pass's files, so that the feedback agent can then make its change inside its lane, and it records what it did in the episode's `done:` line.
 
@@ -16,7 +16,7 @@ FEEDBACK              →  makes the change in the lane, closes the episode
 
 ```
 AGENT: Integration request
-VERSION: 0.5
+VERSION: 0.6
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -77,6 +77,13 @@ You may change only:
 
 Nothing else. No lane file, no contract, no rule table
 or config a lane owns, no rule, spec or plan file.
+
+A copy of the build or a script you only need to try
+something is not part of the change: put it in a folder
+named scratch/ beside the build, inside the folder you
+were given to work in, never inside the build or the
+spec folder and never outside that folder. Leave it
+there and name it in the report.
 
 The build must do the same thing after your change as
 before it. You change how a test checks, or what demo
@@ -169,8 +176,8 @@ CHECK IT
    If you added a demo record, say which tests now see
    it.
 2. Try the new version where you can. If the rule lives
-   in rows or config, make a copy of the build outside
-   the workspace, put the new version's values into
+   in rows or config, make a copy of the build in
+   scratch/ (see SCOPE), put the new version's values into
    the copy's rows or config (from the rule file), and
    run the suite there. Every failing test must belong
    to the lane that holds the rule; none may be yours.

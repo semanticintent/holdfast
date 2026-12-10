@@ -135,7 +135,9 @@ status:   open
 started:  2026-12-10T14:05:00.000Z · feedback agent
 ```
 
-It runs `holdfast stop <dir> <episode>` when it stops, however the work ended, and the line goes. While the line is there, `holdfast requests` lists the episode as `WORKING` instead of waiting, and `holdfast wall` counts it under *Agent working*; one held for over an hour is flagged, in case the agent stopped without saying so. `holdfast start` refuses an episode another agent has started, a closed one, and one waiting on the owners, whose answer comes from the review page.
+It runs `holdfast stop <dir> <episode>` when it stops, however the work ended, and the line goes; an agent that found another agent's line, or whose `start` was refused, leaves the line alone. While the line is there, `holdfast requests` lists the episode as `WORKING` instead of waiting, and `holdfast wall` counts it under *Agent working*; one held for over an hour is flagged, in case the agent stopped without saying so. `holdfast start` refuses an episode another agent has started, a closed one, and one waiting on the owners, whose answer comes from the review page.
+
+Whoever launches agents can run `holdfast requests` first and skip a `WORKING` episode: an agent sent to one stops at its first step, but has already cost what starting an agent costs (about 50k tokens in [wall run 2](../experiments/wall-run-2/)). On the wall, an agent that takes a waiting episode and stops without handling it puts the episode back where it was; that is not counted as a new block.
 
 ## Changes to `spec`
 

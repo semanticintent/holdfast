@@ -155,6 +155,16 @@ test('wallFlows: nothing moves between a state and itself; a new rule has not mo
   assert.deepEqual([f.answered.sinceLastUpdate, f.opened.sinceLastUpdate, f.taken.sinceLastUpdate, f.blocked.sinceLastUpdate, f.next.sinceLastUpdate], [0, 2, 1, 1, 0])
 })
 
+test('wallFlows: a claim released on a waiting episode is not a new block; a different block is', () => {
+  const held = { rules: {}, episodes: { 'ep-1': 'working' }, done: {}, blocks: { 'ep-1': 'integration|tests write $10' } }
+  const released = { ...held, episodes: { 'ep-1': 'waiting' } }
+  assert.equal(wallFlows(held, released).blocked.sinceLastUpdate, 0, 'same block as before it was taken')
+  const reblocked = { ...released, blocks: { 'ep-1': 'plan|contract change' } }
+  assert.equal(wallFlows(held, reblocked).blocked.sinceLastUpdate, 1, 'blocked again, for something else')
+  const fresh = { ...held, blocks: {} }
+  assert.equal(wallFlows(fresh, released).blocked.sinceLastUpdate, 1, 'blocked for the first time')
+})
+
 test('wallState: an episode is queued, working, waiting, or closed', (t) => {
   const dir = copy(t)
   writeFileSync(join(dir, 'ep-009.sil'), episode('ep-009', 'open', ['reason:    x', 'to:        owners']))

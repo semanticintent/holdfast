@@ -236,24 +236,27 @@ const SETTLED = ['confirmed', 'locked']
  */
 export function episodeStates(model) {
   const waiting = new Set(requests(model).filter((r) => r.state === 'waiting').map((r) => r.episode))
-  const state = {}, done = {}
+  const state = {}, done = {}, blocks = {}
   for (const e of Object.values(model.episodes)) {
-    done[e.id] = Boolean(e.fields.blocked && subfields(e.fields.blocked).done)
+    const b = e.fields.blocked ? subfields(e.fields.blocked) : null
+    done[e.id] = Boolean(b?.done)
+    if (b) blocks[e.id] = `${b.to ?? ''}|${b.request ?? b.ask ?? ''}`
     state[e.id] = e.fields.status !== 'open' ? 'closed'
       : e.fields.started ? 'working'
       : waiting.has(e.id) ? 'waiting'
       : 'queued'
   }
-  return { state, done }
+  return { state, done, blocks }
 }
 
 /** Where each rule and episode is now, as much as flows need. */
 export function wallState(model) {
-  const { state, done } = episodeStates(model)
+  const { state, done, blocks } = episodeStates(model)
   return {
     rules: Object.fromEntries(Object.values(model.rules).map((r) => [r.id, r.fields.status])),
     episodes: state,
     done,
+    blocks,
   }
 }
 
@@ -261,7 +264,9 @@ export function wallState(model) {
  * How many rules and episodes moved along each connector between two states, and in
  * total since the window began (`before`, the previous flows, carries the totals).
  * A rule seen for the first time has not moved. An episode seen for the first time
- * was opened by an answer, and counts on each arrow it has already passed.
+ * was opened by an answer, and counts on each arrow it has already passed. An
+ * episode that goes back to waiting on the same block it had (an agent took a waiting
+ * episode and stopped without handling it) is a released claim, not a new block.
  */
 export function wallFlows(prev, cur, before = {}) {
   const n = { asked: 0, answered: 0, opened: 0, taken: 0, blocked: 0, handled: 0, next: 0 }
@@ -281,7 +286,8 @@ export function wallFlows(prev, cur, before = {}) {
       continue
     }
     if (was !== 'working' && state === 'working') n.taken++
-    if (was !== 'waiting' && was !== 'closed' && state === 'waiting') n.blocked++
+    const sameBlock = prev.blocks?.[id] !== undefined && prev.blocks[id] === cur.blocks?.[id]
+    if (was !== 'waiting' && was !== 'closed' && state === 'waiting' && !sameBlock) n.blocked++
     if (!prev.done?.[id] && cur.done?.[id]) n.handled++
     if (was !== 'closed' && state === 'closed') n.next++
   }

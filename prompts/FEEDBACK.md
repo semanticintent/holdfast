@@ -1,6 +1,6 @@
 # Feedback
 **Holdfast agent prompt**
-**Version 0.14**
+**Version 0.15**
 
 Runs for one open episode, after `holdfast answer` has opened it and the rule's new version has been written. It changes only what the episode touches, keeps the tests of everything the business has already confirmed, and closes the episode, so that `holdfast next-review` lists the change in the next review build.
 
@@ -14,7 +14,7 @@ holdfast next-review → the next review shows the change
 
 ```
 AGENT: Feedback
-VERSION: 0.14
+VERSION: 0.15
 ─────────────────────────────────────────────────────────
 
 YOU ARE
@@ -109,6 +109,13 @@ Nothing else. No contract, no other lane, no integration
 file, no rule or spec file, no plan file. If the change
 seems to need any of these, it is not yours to make: say
 what and why in the episode, leave it open, and stop.
+
+A copy of the build or a script you only need to try
+something is not part of the change: put it in a folder
+named scratch/ beside the build, inside the folder you
+were given to work in, never inside the build or the
+spec folder and never outside that folder. Leave it
+there and name it in the report.
 
 By tier:
 
