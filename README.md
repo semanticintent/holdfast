@@ -142,7 +142,7 @@ What has been tested, and what is still a claim. Updated with each version.
 - `holdfast answer` drives the lifecycle but does not write rules. A No or Corrected becomes a new version only when the answer carries the replacement statement and examples.
 - The clash check at answer time compares only case text written the same way. A clash written differently reaches a feedback agent, which finds it by running the tests.
 - `holdfast check` does not warn when an episode's `affects` and a fresh `holdfast impact` differ; the Feedback prompt tells the agent to trust `impact`.
-- Feedback 0.13 ran in [wall run 1](experiments/wall-run-1/); 0.14, Integration request 0.4 and 0.5, Contract change 0.2 and 0.3, and Build Planner 0.10 have not been run with agents. The changes since Feedback 0.12 only add `holdfast start` and `holdfast stop` around the work, and say an agent removes only its own started line.
+- Feedback 0.13 ran in [wall run 1](experiments/wall-run-1/); Feedback 0.14, Integration request 0.5 and Contract change 0.3 in [wall run 2](experiments/wall-run-2/), Feedback 0.14 only as an agent turned away from a taken episode. Integration request 0.4, Contract change 0.2 and Build Planner 0.10 have not been run with agents. The changes since Feedback 0.12 only add `holdfast start` and `holdfast stop` around the work, and say an agent removes only its own started line.
 
 ## Cite
 

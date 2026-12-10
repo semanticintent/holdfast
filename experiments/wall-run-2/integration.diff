@@ -1,0 +1,102 @@
+diff -ru before/tests/e2e/account.test.ts after/tests/e2e/account.test.ts
+--- before/tests/e2e/account.test.ts	2026-12-10 01:59:42
++++ after/tests/e2e/account.test.ts	2026-12-10 02:02:32
+@@ -1,11 +1,14 @@
+ import { test, after } from 'node:test';
+ import assert from 'node:assert/strict';
+-import { mkdtempSync, rmSync } from 'node:fs';
++import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+ import { tmpdir } from 'node:os';
+ import { join } from 'node:path';
++import { fileURLToPath } from 'node:url';
+ import { createApp, createRequestHandler, seedDemo, start, DEMO_MEMBER_ID, DEMO_MONTH, DEMO_TODAY } from '../../src/app/main.ts';
+ import { createStandInPayments } from '../../src/lanes/membership/index.ts';
+ import { createStandInClasses } from '../../src/lanes/classes/index.ts';
++import { readRuleNumber } from '../../src/contracts/rule-table/index.ts';
++import { formatCents } from '../../src/contracts/account-section/index.ts';
+ 
+ // Every app here uses a temporary data folder; shipped data/ and config/ are only read.
+ const root = mkdtempSync(join(tmpdir(), 'e2e-'));
+@@ -23,6 +26,24 @@
+ const post = (path: string) => new Request(`http://desk.test${path}`, { method: 'POST' });
+ const accountPath = `/members/${DEMO_MEMBER_ID}/account?month=${DEMO_MONTH}`;
+ 
++// Rule values are read from the shipped rows and config (C-02 loader for rule tables), never written here,
++// so an owner's answer changes them in one place. Whether a lane decided rightly is pinned by the lane's own tests.
++const shipped = (rel: string) => fileURLToPath(new URL(`../../${rel}`, import.meta.url));
++/** R-12 fee in force on the date DEMO-BK-1 was cancelled (demo record: 2026-12-03). */
++const lateFeeCents = () => readRuleNumber(shipped('data/rules/R-12.json'), 'R-12', 'feeCents', '2026-12-03');
++/** R-04 discount percent in force on the first day of the demo billing month. */
++const loyaltyPercent = () => readRuleNumber(shipped('data/rules/R-04.json'), 'R-04', 'discountPercent', `${DEMO_MONTH}-01`);
++/** R-07 passes per month, from its config. */
++const guestPassesPerMonth = () => (JSON.parse(readFileSync(shipped('config/guest-passes.json'), 'utf8')) as { passesPerMonth: number }).passesPerMonth;
++const re = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
++/** "$53.10" → 5310 */
++const cents = (money: string) => Math.round(Number(money.replace('$', '')) * 100);
++function shownCents(html: string, label: string): number {
++  const m = new RegExp(`<dt>${label}</dt><dd>(\\$\\d+\\.\\d{2})</dd>`).exec(html);
++  assert.ok(m, `${label} shown`);
++  return cents(m[1]!);
++}
++
+ test('front desk opens one demo member account and sees fee, fees charged, guest passes, freeze weeks remaining and training packs together', async () => {
+   const { handle } = demoApp();
+   const res = await handle(get(accountPath));
+@@ -30,13 +51,24 @@
+   assert.match(res.headers.get('content-type') ?? '', /text\/html/);
+   const html = await res.text();
+ 
+-  assert.match(html, /<dt>Monthly fee<\/dt><dd>\$53\.10<\/dd>/);
+-  assert.match(html, /<dt>Discount applied<\/dt><dd>10% loyalty discount/);
++  // R-04: a discount is shown and the monthly fee is below the base fee (exact amount pinned by L-01's R-04 tests).
++  const monthlyFee = shownCents(html, 'Monthly fee');
++  assert.ok(monthlyFee < shownCents(html, 'Base monthly fee'));
++  assert.match(html, re(`<dt>Discount applied</dt><dd>${loyaltyPercent()}% loyalty discount`));
+   assert.match(html, /Fees charged this month \(2026-12\)/);
+-  assert.match(html, /<td>late-cancellation<\/td><td>2026-12-03T15:05<\/td><td>\$10\.00<\/td>/);
+-  assert.match(html, /<dt>Guest passes remaining this month<\/dt><dd>1 of 2<\/dd>/);
++  assert.match(html, re(`<td>late-cancellation</td><td>2026-12-03T15:05</td><td>${formatCents(lateFeeCents())}</td>`));
++  // The monthly charge shown is the sum of its lines.
++  assert.equal(shownCents(html, 'Monthly charge \\(fee \\+ fees\\)'), monthlyFee + lateFeeCents());
++  // R-07: the Saturday demo visit used a pass (exact count pinned by L-02's R-07 tests).
++  const passes = guestPassesPerMonth();
++  const guest = new RegExp(`<dt>Guest passes remaining this month</dt><dd>(\\d+) of ${passes}</dd>`).exec(html);
++  assert.ok(guest, 'guest passes shown');
++  assert.ok(Number(guest[1]) < passes);
+   assert.match(html, /<dt>Freeze weeks remaining in 2026<\/dt><dd>2 weeks of 3 weeks<\/dd>/);
+-  assert.match(html, /<td>4 of 5<\/td><td>2027-01-31<\/td><td>Active<\/td>/);
++  // R-15: the pack shows an expiry date not before today, and is Active (exact date pinned by L-04's R-15 tests).
++  const pack = /<td>4 of 5<\/td><td>(\d{4}-\d{2}-\d{2})<\/td><td>Active<\/td>/.exec(html);
++  assert.ok(pack, 'active pack shown with an expiry date');
++  assert.ok(pack[1]! >= DEMO_TODAY);
+   assert.match(html, /<td>Expired<\/td>/);
+ 
+   // Sections in the screen file's rule order.
+@@ -52,17 +84,22 @@
+   const body = (await res.json()) as { status: string; totalCents: number; payments: string };
+   assert.equal(body.status, 'charged');
+   assert.equal(body.payments, 'stand-in');
+-  assert.equal(body.totalCents, 5310 + 1000);
+   assert.equal(payments.received.length, 1);
++  const lines = payments.received[0]!.lines;
+   assert.deepEqual(
+-    payments.received[0]!.lines.map((l) => [l.kind, l.amountCents, l.reference]),
++    lines.map((l) => [l.kind, l.reference]),
+     [
+-      ['monthly-fee', 5310, `MC-${DEMO_MEMBER_ID}-${DEMO_MONTH}-FEE`],
+-      ['late-cancellation', 1000, 'LC-DEMO-BK-1'],
++      ['monthly-fee', `MC-${DEMO_MEMBER_ID}-${DEMO_MONTH}-FEE`],
++      ['late-cancellation', 'LC-DEMO-BK-1'],
+     ],
+   );
++  assert.equal(lines[1]!.amountCents, lateFeeCents());
++  assert.equal(body.totalCents, lines.reduce((t, l) => t + l.amountCents, 0));
+   const html = await (await handle(get(accountPath))).text();
+-  assert.match(html, /Charged \$63\.10 for 2026-12/);
++  // The fee shown is the fee charged, and below the base fee (exact amount pinned by L-01's R-04 tests).
++  assert.equal(lines[0]!.amountCents, shownCents(html, 'Monthly fee'));
++  assert.ok(lines[0]!.amountCents < shownCents(html, 'Base monthly fee'));
++  assert.match(html, re(`Charged ${formatCents(body.totalCents)} for 2026-12`));
+ });
+ 
+ test('Classes unavailable at charge time: no charge is sent and the front desk sees why', async () => {

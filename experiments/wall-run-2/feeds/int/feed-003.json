@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0",
+  "wallId": "holdfast",
+  "generatedAt": "2026-12-10T07:00:58.768Z",
+  "sequence": 3,
+  "values": {
+    "assumed_n": 1,
+    "shown_n": 1,
+    "golive_soon": 0,
+    "settled_n": 3,
+    "confirmed_n": 2,
+    "locked_n": 1,
+    "checks_failing": 0,
+    "changing_n": 0,
+    "back_n": 0,
+    "working_n": 0,
+    "working_long": 0,
+    "waiting_n": 1,
+    "owners_n": 0,
+    "integration_n": 1,
+    "plan_n": 0
+  },
+  "ages": {
+    "shown": {
+      "oldestHours": 391
+    },
+    "waiting": {
+      "oldestHours": 31
+    }
+  },
+  "flows": {
+    "asked": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 0
+    },
+    "answered": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 0
+    },
+    "opened": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 0
+    },
+    "taken": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 1
+    },
+    "blocked": {
+      "sinceLastUpdate": 1,
+      "sinceShiftStart": 1
+    },
+    "handled": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 0
+    },
+    "next": {
+      "sinceLastUpdate": 0,
+      "sinceShiftStart": 0
+    }
+  },
+  "exceptions": [
+    {
+      "id": "ep-009:integration",
+      "type": "integration",
+      "step": "waiting",
+      "ref": "ep-009",
+      "text": "ep-009 (R-12): tests/e2e/account.test.ts (owner: the integration pass, end-to-end tests) writes R-12 v1's $10 fee as literals. What these tests check still holds under v2: demo booking DEMO-BK-1 (6:00 pm DEMO Spin cancelled at 3:05 pm, seeded in src/app/main.ts) is still late with a 6-hour window. Only the amount is stale.",
+      "openedAt": "2026-12-09"
+    }
+  ]
+}

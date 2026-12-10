@@ -1,0 +1,19 @@
+== fb
+01:59:58  #1 start: queued 1, agent working 0, waiting 0 (owners 0), settled 6
+02:00:06  #2 ep-011.sil: queued 0, agent working 1, waiting 0 (owners 0), settled 6 · moved: taken 1
+02:00:58  #3 ep-011.sil: queued 1, agent working 0, waiting 0 (owners 0), settled 6
+== int
+01:59:58  #1 start: queued 0, agent working 0, waiting 1 (owners 0), settled 3
+02:00:06  #2 ep-009.sil: queued 0, agent working 1, waiting 0 (owners 0), settled 3 · moved: taken 1
+02:00:58  #3 ep-009.sil: queued 0, agent working 0, waiting 1 (owners 0), settled 3 · moved: blocked 1
+02:01:23  #4 ep-009.sil: queued 0, agent working 1, waiting 0 (owners 0), settled 3 · moved: taken 1
+02:03:00  #5 ep-009.sil: queued 0, agent working 1, waiting 0 (owners 0), settled 3 · moved: handled 1
+02:03:03  #6 ep-009.sil: queued 1, agent working 0, waiting 0 (owners 0), settled 3
+== con
+01:59:58  #1 start: queued 0, agent working 0, waiting 1 (owners 0), settled 2
+02:00:06  #2 ep-009.sil: queued 0, agent working 1, waiting 0 (owners 0), settled 2 · moved: taken 1
+02:00:58  #3 ep-009.sil: queued 0, agent working 0, waiting 1 (owners 0), settled 2 · moved: blocked 1
+02:01:17  #4 ep-009.sil: queued 0, agent working 1, waiting 0 (owners 0), settled 2 · moved: taken 1
+02:01:49  #5 C-04.contract.sil: queued 0, agent working 1, waiting 0 (owners 0), settled 2
+02:01:55  #6 ep-009.sil: queued 0, agent working 1, waiting 0 (owners 0), settled 2 · moved: handled 1
+02:01:56  #7 ep-009.sil: queued 1, agent working 0, waiting 0 (owners 0), settled 2

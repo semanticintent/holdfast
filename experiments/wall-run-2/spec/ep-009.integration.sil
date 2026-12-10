@@ -1,0 +1,33 @@
+CONSTRUCT  episode
+ID         ep-009
+VERSION    1
+─────────────────────────────────────────
+date:     2026-12-09
+trigger:  owner answer in review build v7
+status:   open
+
+change:
+  R-12 Cancelling a class less than 6 hours before it starts costs $15
+
+reason:
+  Studio manager answered Corrected: "$15, and within 6 hours"
+
+affects:
+  R-12               → version 2, confirmed; values only: change its rows or config; no lane code should change if the value names stay the same
+  L-03               → holds it (lane, owns src/lanes/classes/, data/rules/R-12.json, data/classes/): retest
+  membership.account → shows it: its review question changes
+  tests              → keep green: none (no other settled rule in what changes); every other test must still pass unchanged
+  tests              → rewrite from the new examples of R-12
+
+blocked:
+  reason:    an out-of-scope test encoding the old value
+  to:        integration
+  request:   tests/e2e/account.test.ts (owner: the integration pass, end-to-end tests) writes R-12 v1's $10 fee as literals. What these tests check still holds under v2: demo booking DEMO-BK-1 (6:00 pm DEMO Spin cancelled at 3:05 pm, seeded in src/app/main.ts) is still late with a 6-hour window. Only the amount is stale.
+               - test "front desk opens one demo member account and sees fee, fees charged, guest passes, freeze weeks remaining and training packs together": the literal /<td>late-cancellation<\/td><td>2026-12-03T15:05<\/td><td>\$10\.00<\/td>/ should become \$15\.00
+               - test "a late class cancellation appears in the monthly charge": totalCents 5310 + 1000 should become 5310 + 1500; the line ['late-cancellation', 1000, 'LC-DEMO-BK-1'] should become ['late-cancellation', 1500, 'LC-DEMO-BK-1']; /Charged \$63\.10 for 2026-12/ should become \$68\.10
+             A better fix is to read the fee from data/rules/R-12.json (lateTermsOn(DEFAULT_R12_FILE, '2026-12-03').feeCents, exported by src/lanes/classes/index.ts) and not write it as a literal. Then the next R-12 change stays in L-03.
+             What the trial showed: with data/rules/R-12.json set to feeCents 1500 and windowMinutes 360 (both rows kept at effectiveFrom 2026-01-01), the suite gave 76/84. The 6 failures in L-03 are its own R-12 tests, which this episode rewrites. The 2 failures outside L-03 are the e2e tests above, and both failed only on the $10 literals. The trial was undone, and the suite is back to 84/84.
+  unblock:   the integration pass changes those two e2e tests as above (preferably reading the fee from the rule table) and adds a done line. Then the feedback agent makes the R-12 row change and rewrites the L-03 tests.
+  questions: none
+  stale:     tests/e2e/account.test.ts ($10.00, 1000 and $63.10 literals for the late-cancellation fee); plan lane L-03 check "cancellation exactly 4 hours before start gets the result chosen for that boundary" (now 6 hours); src/lanes/classes/decisions.ts and README.md text on the 4-hour boundary and the $10/240 values, which are in scope and will change with the row change
+  done:      2026-12-10 integration pass: tests/e2e/account.test.ts only. R-12 fee ($10.00, 1000, $63.10) now read from data/rules/R-12.json through the C-02 loader (readRuleNumber, date of DEMO-BK-1 2026-12-03), formatted with the C-06 formatCents; the charged total is checked as the sum of the charge lines and the "Charged" notice as that total; the page total "Monthly charge (fee + fees)" as monthly fee + late fee. Other literals made to read their values: R-04 "10%" read from data/rules/R-04.json (C-02, 2026-12-01); R-07 "of 2" read from config/guest-passes.json passesPerMonth. Checks moved to "what was decided": R-04 $53.10/5310 → monthly fee shown equals the monthly-fee charge line and is below the base fee shown (pinned by L-01 "R-04 example: member 21 months, froze 3 weeks in July → 10% off" and "R-04 values come from data/rules/R-04.json via C-02..."); R-07 "1 of 2" remaining → fewer than passesPerMonth after the Saturday demo visit (pinned by L-02 "R-07 example: Saturday guest visit → pass used, 1 left"); R-15 2027-01-31 → an ISO expiry not before DEMO_TODAY on the Active pack (pinned by L-04 "R-15 example: 5-pack bought 2 Nov 2026 → expires 31 Jan 2027"). Left as written: R-09 (locked) "2 weeks of 3 weeks"; demo data "4 of 5", 2026-12-03T15:05, references, DEMO IDs; not taken: the suggested call to lateTermsOn (an L-03 function), the C-02 loader is read instead · suite 84/84 before and after · with the new version's values on a copy: not tried, writing a copy outside the workspace was refused by the permission system (the feedback agent's earlier trial put both e2e failures on the $10 literals only, which are now reads)
